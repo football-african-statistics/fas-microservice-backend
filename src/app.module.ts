@@ -1,0 +1,78 @@
+import { Module } from '@nestjs/common';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { CqrsModule } from '@nestjs/cqrs';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { MongooseModule } from '@nestjs/mongoose';
+import { BullModule } from '@nestjs/bull';
+import { GraphQLModule } from '@nestjs/graphql';
+import { ApolloDriver, ApolloDriverConfig } from '@nestjs/apollo';
+import { HealthModule } from './infrastructure/health/health.module';
+import { MessagingModule } from './infrastructure/messaging/messaging.module';
+import { RedisModule } from './infrastructure/persistence/redis/redis.module';
+import { CountryOrmEntity } from './infrastructure/persistence/postgres/entities/country.orm-entity';
+import { CountrySchema } from './infrastructure/persistence/mongo/schemas/country.schema';
+import { CountryResolver } from './interfaces/graphql/country.resolver';
+import { CreateCountryHandler } from './application/commands/handlers/create-country.handler';
+import { GetCountriesHandler } from './application/queries/handlers/get-countries.handler';
+import { GetCountryByIdHandler } from './application/queries/handlers/get-country-by-id.handler';
+import appConfig from './infrastructure/config/app.config';
+import databaseConfig from './infrastructure/config/database.config';
+
+const CommandHandlers = [CreateCountryHandler];
+const QueryHandlers = [GetCountriesHandler, GetCountryByIdHandler];
+
+@Module({
+  imports: [
+    ConfigModule.forRoot({ isGlobal: true, load: [appConfig, databaseConfig] }),
+    CqrsModule,
+
+    // GraphQL (code-first, Apollo Federation)
+    GraphQLModule.forRoot<ApolloDriverConfig>({
+      driver: ApolloDriver,
+      autoSchemaFile: true,
+      playground: true,
+    }),
+
+    // PostgreSQL (Write)
+    TypeOrmModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        type: 'postgres',
+        host: config.get('database.postgres.host'),
+        port: config.get('database.postgres.port'),
+        username: config.get('database.postgres.username'),
+        password: config.get('database.postgres.password'),
+        database: config.get('database.postgres.database'),
+        autoLoadEntities: true,
+        synchronize: config.get('app.nodeEnv') === 'development',
+      }),
+    }),
+    TypeOrmModule.forFeature([CountryOrmEntity]),
+
+    // MongoDB (Read)
+    MongooseModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        uri: config.get('database.mongo.uri'),
+      }),
+    }),
+    MongooseModule.forFeature([{ name: 'Country', schema: CountrySchema }]),
+
+    // Redis / BullMQ
+    BullModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        redis: {
+          host: config.get('database.redis.host'),
+          port: config.get('database.redis.port'),
+        },
+      }),
+    }),
+
+    MessagingModule,
+    RedisModule,
+    HealthModule,
+  ],
+  providers: [CountryResolver, ...CommandHandlers, ...QueryHandlers],
+})
+export class AppModule {}

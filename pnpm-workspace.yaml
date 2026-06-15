@@ -1,0 +1,5 @@
+allowBuilds:
+  '@apollo/protobufjs': true
+  msgpackr-extract: true
+  protobufjs: true
+  unrs-resolver: set this to true or false
