@@ -16,7 +16,7 @@ services:
   geography-service:
     build:
       context: .
-      dockerfile: apps/geography-service/Dockerfile.dev.monorepo
+      dockerfile: apps/geography-service/Dockerfile.dev
     ports:
       - "3000:3000"
     env_file: apps/geography-service/.env.docker

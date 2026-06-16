@@ -2,7 +2,9 @@ FROM node:22-alpine
 RUN corepack enable && corepack prepare pnpm@latest --activate
 WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-RUN pnpm install
-COPY . .
-EXPOSE 3000 9229
-CMD ["pnpm", "start:dev"]
+COPY apps/geography-service/package.json ./apps/geography-service/
+COPY libs/ ./libs/
+RUN pnpm install --filter @fas/geography-service...
+COPY apps/geography-service ./apps/geography-service
+EXPOSE 3000
+CMD ["pnpm", "--filter", "@fas/geography-service", "start:dev"]
