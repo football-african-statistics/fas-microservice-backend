@@ -18,8 +18,8 @@ pnpm install
 pnpm docker:infra
 
 # 3. Configurar variables de entorno
-cp packages/geography-service/.env.example packages/geography-service/.env
-cp packages/auth-service/.env.example packages/auth-service/.env
+cp apps/geography-service/.env.example apps/geography-service/.env
+cp apps/auth-service/.env.example apps/auth-service/.env
 
 # 4. Iniciar todos los servicios en paralelo
 pnpm dev
@@ -115,7 +115,7 @@ REDIS_PORT=6379
 
 ## Crear un nuevo microservicio
 
-1. Crear directorio en `packages/`
+1. Crear directorio en `apps/`
 2. Seguir la estructura hexagonal de arriba
 3. Agregar `package.json` con nombre `@fas/<nombre>-service`
 4. Definir ports en `domain/`, implementar adapters en `infrastructure/`

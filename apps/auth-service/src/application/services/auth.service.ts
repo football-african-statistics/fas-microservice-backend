@@ -1,12 +1,19 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { AUTH_PROVIDER, AuthProvider } from '../../domain/ports/auth-provider.interface';
+import { USER_REPOSITORY, UserRepository } from '../../domain/ports/user-repository.interface';
+import { Role } from '../../domain/entities/user.entity';
 
 @Injectable()
 export class AuthService {
-  constructor(@Inject(AUTH_PROVIDER) private readonly authProvider: AuthProvider) {}
+  constructor(
+    @Inject(AUTH_PROVIDER) private readonly authProvider: AuthProvider,
+    @Inject(USER_REPOSITORY) private readonly userRepository: UserRepository,
+  ) {}
 
-  signUp(email: string, password: string, role: string) {
-    return this.authProvider.signUp(email, password, role);
+  async signUp(email: string, password: string, role: string) {
+    const result = await this.authProvider.signUp(email, password, role);
+    await this.userRepository.create(result.userSub, email, [role as Role]);
+    return result;
   }
 
   confirmSignUp(email: string, code: string) {
