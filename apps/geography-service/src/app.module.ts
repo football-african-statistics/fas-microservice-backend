@@ -4,8 +4,10 @@ import { CqrsModule } from '@nestjs/cqrs';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { MongooseModule } from '@nestjs/mongoose';
 import { BullModule } from '@nestjs/bull';
+import { PassportModule } from '@nestjs/passport';
 import { GraphQLModule } from '@nestjs/graphql';
-import { ApolloDriver, ApolloDriverConfig } from '@nestjs/apollo';
+import { ApolloFederationDriver, ApolloFederationDriverConfig } from '@nestjs/apollo';
+import { JwtStrategy } from '@fas/shared';
 import { HealthModule } from './infrastructure/health/health.module';
 import { MessagingModule } from './infrastructure/messaging/messaging.module';
 import { RedisModule } from './infrastructure/persistence/redis/redis.module';
@@ -13,12 +15,14 @@ import { CountryOrmEntity } from './infrastructure/persistence/postgres/entities
 import { CountrySchema } from './infrastructure/persistence/mongo/schemas/country.schema';
 import { CountryResolver } from './interfaces/graphql/country.resolver';
 import { CreateCountryHandler } from './application/commands/handlers/create-country.handler';
+import { UpdateCountryHandler } from './application/commands/handlers/update-country.handler';
+import { DeleteCountryHandler } from './application/commands/handlers/delete-country.handler';
 import { GetCountriesHandler } from './application/queries/handlers/get-countries.handler';
 import { GetCountryByIdHandler } from './application/queries/handlers/get-country-by-id.handler';
 import appConfig from './infrastructure/config/app.config';
 import databaseConfig from './infrastructure/config/database.config';
 
-const CommandHandlers = [CreateCountryHandler];
+const CommandHandlers = [CreateCountryHandler, UpdateCountryHandler, DeleteCountryHandler];
 const QueryHandlers = [GetCountriesHandler, GetCountryByIdHandler];
 
 @Module({
@@ -27,9 +31,9 @@ const QueryHandlers = [GetCountriesHandler, GetCountryByIdHandler];
     CqrsModule,
 
     // GraphQL (code-first, Apollo Federation)
-    GraphQLModule.forRoot<ApolloDriverConfig>({
-      driver: ApolloDriver,
-      autoSchemaFile: true,
+    GraphQLModule.forRoot<ApolloFederationDriverConfig>({
+      driver: ApolloFederationDriver,
+      autoSchemaFile: { federation: 2 },
       playground: true,
     }),
 
@@ -72,7 +76,8 @@ const QueryHandlers = [GetCountriesHandler, GetCountryByIdHandler];
     MessagingModule,
     RedisModule,
     HealthModule,
+    PassportModule.register({ defaultStrategy: 'jwt' }),
   ],
-  providers: [CountryResolver, ...CommandHandlers, ...QueryHandlers],
+  providers: [CountryResolver, JwtStrategy, ...CommandHandlers, ...QueryHandlers],
 })
 export class AppModule {}
