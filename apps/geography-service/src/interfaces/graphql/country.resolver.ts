@@ -1,7 +1,7 @@
-import { Resolver, Query, Args, Mutation, ID } from '@nestjs/graphql';
+import { Resolver, Query, Args, Mutation, ID, Int, ObjectType } from '@nestjs/graphql';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { UseGuards } from '@nestjs/common';
-import { JwtAuthGuard, RolesGuard, Roles } from '@fas/shared';
+import { JwtAuthGuard, RolesGuard, Roles, Paginated } from '@fas/shared';
 import { CountryType } from './types/country.type';
 import { GetCountriesQuery } from '../../application/queries/get-countries.query';
 import { GetCountryByIdQuery } from '../../application/queries/get-country-by-id.query';
@@ -11,6 +11,9 @@ import { DeleteCountryCommand } from '../../application/commands/delete-country.
 import { CreateCountryInput } from './inputs/create-country.input';
 import { UpdateCountryInput } from './inputs/update-country.input';
 
+@ObjectType()
+class CountriesResponse extends Paginated(CountryType) {}
+
 @Resolver(() => CountryType)
 export class CountryResolver {
   constructor(
@@ -18,9 +21,15 @@ export class CountryResolver {
     private readonly commandBus: CommandBus,
   ) {}
 
-  @Query(() => [CountryType], { name: 'countries', description: 'List all African countries' })
-  async getCountries(): Promise<CountryType[]> {
-    return this.queryBus.execute(new GetCountriesQuery());
+  @Query(() => CountriesResponse, {
+    name: 'countries',
+    description: 'List all African countries (paginated)',
+  })
+  async getCountries(
+    @Args('page', { type: () => Int, defaultValue: 1 }) page: number,
+    @Args('limit', { type: () => Int, defaultValue: 20 }) limit: number,
+  ) {
+    return this.queryBus.execute(new GetCountriesQuery(page, limit));
   }
 
   @Query(() => CountryType, {
