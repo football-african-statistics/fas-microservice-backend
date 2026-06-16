@@ -3,7 +3,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { PassportModule } from '@nestjs/passport';
 import { GraphQLModule } from '@nestjs/graphql';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { ApolloDriver, ApolloDriverConfig } from '@nestjs/apollo';
+import { ApolloFederationDriver, ApolloFederationDriverConfig } from '@nestjs/apollo';
 import { JwtStrategy } from '@fas/shared';
 import { AUTH_PROVIDER } from './domain/ports/auth-provider.interface';
 import { USER_REPOSITORY } from './domain/ports/user-repository.interface';
@@ -34,9 +34,9 @@ import cognitoConfig from './infrastructure/config/cognito.config';
     }),
     TypeOrmModule.forFeature([UserOrmEntity]),
     PassportModule.register({ defaultStrategy: 'jwt' }),
-    GraphQLModule.forRoot<ApolloDriverConfig>({
-      driver: ApolloDriver,
-      autoSchemaFile: true,
+    GraphQLModule.forRoot<ApolloFederationDriverConfig>({
+      driver: ApolloFederationDriver,
+      autoSchemaFile: { federation: 2 },
       playground: true,
     }),
   ],

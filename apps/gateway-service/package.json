@@ -1,0 +1,36 @@
+{
+  "name": "@fas/gateway-service",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "nest build",
+    "start:dev": "nest start --watch --builder swc --type-check",
+    "start:prod": "node dist/main",
+    "lint": "eslint 'src/**/*.ts'"
+  },
+  "dependencies": {
+    "@apollo/composition": "^2.9.0",
+    "@apollo/gateway": "^2.9.0",
+    "@apollo/server": "^4.11.0",
+    "@as-integrations/fastify": "^2.1.0",
+    "@fastify/helmet": "^12.0.0",
+    "@fastify/rate-limit": "^10.2.0",
+    "@nestjs/apollo": "^13.4.2",
+    "@nestjs/common": "^11.1.0",
+    "@nestjs/config": "^4.0.0",
+    "@nestjs/core": "^11.1.0",
+    "@nestjs/graphql": "^13.4.2",
+    "@nestjs/platform-fastify": "^11.1.0",
+    "fastify": "^5.8.0",
+    "graphql": "^16.14.0",
+    "graphql-request": "^7.1.0",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.0"
+  },
+  "devDependencies": {
+    "@nestjs/cli": "^11.0.0",
+    "@swc/cli": "^0.8.1",
+    "@swc/core": "^1.15.41",
+    "typescript": "~5.7.3"
+  }
+}

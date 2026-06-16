@@ -8,10 +8,13 @@
     "dev": "turbo run dev",
     "dev:auth": "pnpm --filter @fas/auth-service start:dev",
     "dev:geography": "pnpm --filter @fas/geography-service start:dev",
+    "dev:gateway": "pnpm --filter @fas/gateway-service start:dev",
     "docker:infra": "docker compose up -d postgres mongo redis",
     "docker:up": "docker compose up -d",
     "docker:down": "docker compose down",
     "lint": "turbo run lint",
+    "docs": "spectaql spectaql.yml -t docs",
+    "docs:dev": "spectaql spectaql.yml -D",
     "format": "prettier --write '{apps,libs}/*/src/**/*.ts'",
     "prepare": "husky"
   },
@@ -23,6 +26,7 @@
     "husky": "^9.1.0",
     "lint-staged": "^17.0.0",
     "prettier": "^3.5.0",
+    "spectaql": "^3.0.9",
     "turbo": "^2.5.0",
     "typescript": "~5.7.3"
   },

@@ -1,4 +1,17 @@
 services:
+  gateway:
+    build:
+      context: .
+      dockerfile: apps/gateway-service/Dockerfile.dev
+    ports:
+      - "3010:3010"
+    env_file: apps/gateway-service/.env.docker
+    volumes:
+      - ./apps/gateway-service/src:/app/apps/gateway-service/src
+    depends_on:
+      - auth-service
+      - geography-service
+
   auth-service:
     build:
       context: .
