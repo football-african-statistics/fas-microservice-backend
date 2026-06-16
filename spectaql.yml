@@ -1,0 +1,47 @@
+spectaql:
+  displayAllServers: true
+
+introspection:
+  url: http://localhost:3010/graphql
+  headers:
+    Content-Type: application/json
+
+info:
+  title: FAS Platform — GraphQL API
+  description: |
+    Football African Statistics API.
+    
+    The definitive big data platform for professional African football.
+    54 nations, 1,240+ clubs, 48,000+ players.
+
+    ## Authentication
+    
+    Protected mutations require a valid JWT token in the Authorization header:
+    ```
+    Authorization: Bearer <token>
+    ```
+    
+    Obtain tokens via the `signIn` mutation.
+
+    ## Roles
+    
+    | Role | Access |
+    |------|--------|
+    | SUPER_ADMIN | Full CRUD on all resources |
+    | ADMIN | Read/write on content |
+    | EDITOR | Read/write on assigned content |
+    | VIEWER | Read-only |
+
+  version: 1.0.0
+  contact:
+    name: FAS Platform Team
+    url: https://fas-africa.com
+    email: api@fas-africa.com
+
+servers:
+  - url: http://localhost:3010/graphql
+    description: Development (Gateway)
+    production: false
+  - url: https://api.fas-africa.com/graphql
+    description: Production
+    production: true
