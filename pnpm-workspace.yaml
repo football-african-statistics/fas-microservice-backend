@@ -1,5 +1,7 @@
+packages:
+  - "packages/*"
 allowBuilds:
   '@apollo/protobufjs': true
+  '@swc/core': true
   msgpackr-extract: true
   protobufjs: true
-  unrs-resolver: set this to true or false

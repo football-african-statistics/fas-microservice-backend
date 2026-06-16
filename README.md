@@ -1,83 +1,122 @@
-# FAS Microservice Boilerplate
+# FAS Platform — Backend Monorepo
 
-Plantilla base para microservicios de la plataforma Football African Statistics.
+Monorepo de microservicios para Football African Statistics.
+
+## Requisitos
+
+- Node.js 20+
+- pnpm 11+
+- Docker (para infraestructura local)
 
 ## Quick Start
 
 ```bash
-# Solo infraestructura (para desarrollo local con pnpm start:dev)
+# 1. Instalar dependencias
+pnpm install
+
+# 2. Levantar infraestructura (PostgreSQL, MongoDB, Redis)
 pnpm docker:infra
 
-# Desarrollo completo con Docker (hot-reload)
-pnpm docker:dev
+# 3. Configurar variables de entorno
+cp packages/geography-service/.env.example packages/geography-service/.env
+cp packages/auth-service/.env.example packages/auth-service/.env
 
-# Producción
-pnpm docker:prod
+# 4. Iniciar todos los servicios en paralelo
+pnpm dev
 
-# Bajar todo
-pnpm docker:down
+# O iniciar un servicio específico:
+pnpm dev:auth          # Auth service → http://localhost:3001/graphql
+pnpm dev:geography     # Geography service → http://localhost:3000/graphql
 ```
+
+## Servicios
+
+| Servicio | Puerto | Descripción |
+|----------|--------|-------------|
+| `@fas/auth-service` | 3001 | Autenticación (Cognito), MFA, permisos |
+| `@fas/geography-service` | 3000 | Países, regiones, datos geográficos |
+| `@fas/shared` | — | Guards, estrategias JWT, interfaces comunes |
 
 ## Arquitectura
 
+Cada servicio sigue arquitectura hexagonal:
+
 ```
 src/
-├── domain/                    # Núcleo (sin dependencias externas)
-│   ├── entities/              # Aggregates y entidades
-│   ├── value-objects/         # Objetos de valor inmutables
-│   ├── repositories/          # Puertos (interfaces)
-│   ├── events/                # Eventos de dominio
-│   └── services/              # Servicios de dominio
-├── application/               # CQRS
-│   ├── commands/ + handlers/  # Escritura → PostgreSQL → emite eventos
-│   ├── queries/ + handlers/   # Lectura → MongoDB
-│   └── dto/
-├── infrastructure/            # Adaptadores
-│   ├── persistence/postgres/  # TypeORM (write model)
-│   ├── persistence/mongo/     # Mongoose (read model)
-│   ├── persistence/redis/     # Cache + BullMQ
-│   ├── messaging/             # Event bus, colas
-│   └── config/
-└── interfaces/                # Puertos de entrada
-    ├── rest/                  # Controllers
-    ├── graphql/               # Resolvers Apollo Federation
-    ├── grpc/                  # Inter-service communication
-    └── consumers/             # Event consumers
+├── domain/           # Núcleo de negocio (sin dependencias externas)
+│   ├── entities/     # Entidades y aggregates
+│   ├── ports/        # Interfaces (contratos)
+│   └── services/     # Servicios de dominio
+├── application/      # Casos de uso
+│   ├── commands/     # Escritura (CQRS, solo geography)
+│   ├── queries/      # Lectura (CQRS, solo geography)
+│   └── services/     # Servicios de aplicación (auth)
+├── infrastructure/   # Adaptadores (implementaciones)
+│   ├── persistence/  # PostgreSQL, MongoDB, Redis
+│   ├── cognito/      # AWS Cognito adapter (auth)
+│   ├── messaging/    # Event bus
+│   └── config/       # Configuración
+└── interfaces/       # Puertos de entrada
+    └── graphql/      # Resolvers, types, inputs
 ```
 
-## Flujo CQRS
+### Flujo CQRS (geography-service)
 
 ```
-[Command] → Handler → PostgreSQL (write) → Domain Event → Sync → MongoDB (read)
-[Query]   → Handler → MongoDB (read) → Response
+[Mutation] → CommandHandler → PostgreSQL (write) → Event → MongoDB (read)
+[Query]    → QueryHandler → MongoDB (read) → Response
 ```
 
-## Docker
+### Flujo hexagonal (auth-service)
+
+```
+[Mutation] → Resolver → AuthService → AuthProvider (port) → CognitoAdapter
+```
+
+## Comandos
 
 | Comando | Descripción |
 |---------|-------------|
-| `pnpm docker:infra` | Levanta solo PostgreSQL + MongoDB + Redis |
-| `pnpm docker:dev` | App + infra con hot-reload (monta src/) |
-| `pnpm docker:prod` | Build de producción multi-stage |
-| `pnpm docker:down` | Baja todos los contenedores |
+| `pnpm dev` | Todos los servicios con hot-reload |
+| `pnpm dev:auth` | Solo auth-service |
+| `pnpm dev:geography` | Solo geography-service |
+| `pnpm build` | Build de todos los paquetes |
+| `pnpm lint` | Lint de todos los paquetes |
+| `pnpm docker:infra` | Levanta PostgreSQL + MongoDB + Redis |
+| `pnpm docker:down` | Baja contenedores de infraestructura |
 
-## Desarrollo sin Docker
+## Variables de entorno
 
-```bash
-pnpm install
-pnpm start:dev
+### auth-service (`.env`)
+
+```env
+PORT=3001
+JWT_SECRET=your-jwt-secret
+AWS_REGION=us-east-1
+COGNITO_USER_POOL_ID=us-east-1_XXXXXXX
+COGNITO_CLIENT_ID=your-client-id
+```
+
+### geography-service (`.env`)
+
+```env
+NODE_ENV=development
+PORT=3000
+SERVICE_NAME=fas-geography
+POSTGRES_HOST=localhost
+POSTGRES_PORT=5432
+POSTGRES_USER=fas
+POSTGRES_PASSWORD=fas
+POSTGRES_DB=fas_db
+MONGO_URI=mongodb://localhost:27017/fas_reads
+REDIS_HOST=localhost
+REDIS_PORT=6379
 ```
 
 ## Crear un nuevo microservicio
 
-1. `cp -r fas-microservice-boilerplate fas-<nombre>-service`
-2. Editar `name` en `package.json`
-3. Editar `SERVICE_NAME` y `POSTGRES_DB` en `.env`
-4. Definir entidades en `src/domain/entities/`
-5. Crear commands/queries en `src/application/`
-6. Implementar adapters en `src/infrastructure/persistence/`
-7. Exponer endpoints en `src/interfaces/`
-
-## Variables de entorno
-
-Copiar `.env.example` a `.env`. Los hosts `postgres`, `mongo`, `redis` son los nombres de servicio en Docker Compose.
+1. Crear directorio en `packages/`
+2. Seguir la estructura hexagonal de arriba
+3. Agregar `package.json` con nombre `@fas/<nombre>-service`
+4. Definir ports en `domain/`, implementar adapters en `infrastructure/`
+5. Exponer via GraphQL en `interfaces/graphql/`
