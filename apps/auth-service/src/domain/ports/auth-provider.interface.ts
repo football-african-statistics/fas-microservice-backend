@@ -20,7 +20,7 @@ export interface SignInResult {
 export const AUTH_PROVIDER = 'AUTH_PROVIDER';
 
 export interface AuthProvider {
-  signUp(email: string, password: string, role: string): Promise<SignUpResult>;
+  signUp(email: string, password: string, phone: string, role: string): Promise<SignUpResult>;
   confirmSignUp(email: string, code: string): Promise<{ confirmed: boolean }>;
   signIn(email: string, password: string): Promise<SignInResult>;
   verifyMfa(email: string, code: string, session: string): Promise<AuthTokens>;

@@ -1,5 +1,6 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { createHmac } from 'crypto';
 import {
   CognitoIdentityProviderClient,
   SignUpCommand,
@@ -66,22 +67,37 @@ const PLAN_PERMISSIONS: Record<string, string[]> = {
 export class CognitoAdapter implements AuthProvider {
   private readonly client: CognitoIdentityProviderClient;
   private readonly clientId: string;
+  private readonly clientSecret: string;
 
   constructor(private readonly config: ConfigService) {
     this.clientId = this.config.get<string>('cognito.clientId')!;
+    this.clientSecret = this.config.get<string>('cognito.clientSecret')!;
     this.client = new CognitoIdentityProviderClient({
       region: this.config.get<string>('cognito.region'),
     });
   }
 
-  async signUp(email: string, password: string, role: string): Promise<SignUpResult> {
+  private secretHash(username: string): string {
+    return createHmac('sha256', this.clientSecret)
+      .update(username + this.clientId)
+      .digest('base64');
+  }
+
+  async signUp(
+    email: string,
+    password: string,
+    phone: string,
+    role: string,
+  ): Promise<SignUpResult> {
     const result = await this.client.send(
       new SignUpCommand({
         ClientId: this.clientId,
+        SecretHash: this.secretHash(email),
         Username: email,
         Password: password,
         UserAttributes: [
           { Name: 'email', Value: email },
+          { Name: 'phone_number', Value: phone },
           { Name: 'custom:role', Value: role },
         ],
       }),
@@ -93,6 +109,7 @@ export class CognitoAdapter implements AuthProvider {
     await this.client.send(
       new ConfirmSignUpCommand({
         ClientId: this.clientId,
+        SecretHash: this.secretHash(email),
         Username: email,
         ConfirmationCode: code,
       }),
@@ -105,7 +122,11 @@ export class CognitoAdapter implements AuthProvider {
       new InitiateAuthCommand({
         ClientId: this.clientId,
         AuthFlow: AuthFlowType.USER_PASSWORD_AUTH,
-        AuthParameters: { USERNAME: email, PASSWORD: password },
+        AuthParameters: {
+          USERNAME: email,
+          PASSWORD: password,
+          SECRET_HASH: this.secretHash(email),
+        },
       }),
     );
 
@@ -129,7 +150,11 @@ export class CognitoAdapter implements AuthProvider {
         ClientId: this.clientId,
         ChallengeName: ChallengeNameType.SOFTWARE_TOKEN_MFA,
         Session: session,
-        ChallengeResponses: { USERNAME: email, SOFTWARE_TOKEN_MFA_CODE: code },
+        ChallengeResponses: {
+          USERNAME: email,
+          SOFTWARE_TOKEN_MFA_CODE: code,
+          SECRET_HASH: this.secretHash(email),
+        },
       }),
     );
 

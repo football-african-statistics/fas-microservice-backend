@@ -23,7 +23,7 @@ export class AuthResolver {
 
   @Mutation(() => SignUpResponse)
   signUp(@Args('input') input: SignUpInput): Promise<SignUpResponse> {
-    return this.authService.signUp(input.email, input.password, input.role);
+    return this.authService.signUp(input.email, input.password, input.phone, input.role);
   }
 
   @Mutation(() => ConfirmResponse)

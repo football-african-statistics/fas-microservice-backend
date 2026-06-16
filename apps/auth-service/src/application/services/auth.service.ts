@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, BadRequestException } from '@nestjs/common';
 import { AUTH_PROVIDER, AuthProvider } from '../../domain/ports/auth-provider.interface';
 import { USER_REPOSITORY, UserRepository } from '../../domain/ports/user-repository.interface';
 import { Role } from '../../domain/entities/user.entity';
@@ -10,8 +10,13 @@ export class AuthService {
     @Inject(USER_REPOSITORY) private readonly userRepository: UserRepository,
   ) {}
 
-  async signUp(email: string, password: string, role: string) {
-    const result = await this.authProvider.signUp(email, password, role);
+  async signUp(email: string, password: string, phone: string, role: string) {
+    if (!Object.values(Role).includes(role as Role)) {
+      throw new BadRequestException(
+        `Invalid role: ${role}. Must be one of: ${Object.values(Role).join(', ')}`,
+      );
+    }
+    const result = await this.authProvider.signUp(email, password, phone, role);
     await this.userRepository.create(result.userSub, email, [role as Role]);
     return result;
   }

@@ -12,6 +12,10 @@ export class SignUpInput {
   @MinLength(8)
   password!: string;
 
+  @Field({ description: 'Phone number in E.164 format (e.g. +237612345678)' })
+  @IsString()
+  phone!: string;
+
   @Field()
   @IsString()
   role!: string;
