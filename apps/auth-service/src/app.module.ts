@@ -10,7 +10,7 @@ import { USER_REPOSITORY } from './domain/ports/user-repository.interface';
 import { AuthService } from './application/services/auth.service';
 import { CognitoAdapter } from './infrastructure/cognito/cognito.adapter';
 import { PostgresUserRepository } from './infrastructure/persistence/adapters/postgres-user.repository';
-import { UserOrmEntity } from './infrastructure/persistence/user.orm-entity';
+import { UserOrmEntity } from './infrastructure/persistence/postgres/entities/user.orm-entity';
 import { AuthResolver } from './interfaces/graphql/auth.resolver';
 import cognitoConfig from './infrastructure/config/cognito.config';
 
