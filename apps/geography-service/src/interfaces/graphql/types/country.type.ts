@@ -1,4 +1,5 @@
 import { ObjectType, Field, ID } from '@nestjs/graphql';
+import { ContinentType } from './continent.type';
 
 @ObjectType({ description: 'African country tracked by the FAS platform' })
 export class CountryType {
@@ -16,4 +17,7 @@ export class CountryType {
 
   @Field({ description: 'Whether the country is a CAF confederation member' })
   cafMember!: boolean;
+
+  @Field(() => ContinentType, { nullable: true, description: 'Continent this country belongs to' })
+  continent?: ContinentType;
 }

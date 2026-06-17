@@ -12,18 +12,37 @@ import { HealthModule } from './infrastructure/health/health.module';
 import { MessagingModule } from './infrastructure/messaging/messaging.module';
 import { RedisModule } from './infrastructure/persistence/redis/redis.module';
 import { CountryOrmEntity } from './infrastructure/persistence/postgres/entities/country.orm-entity';
+import { ContinentOrmEntity } from './infrastructure/persistence/postgres/entities/continent.orm-entity';
 import { CountrySchema } from './infrastructure/persistence/mongo/schemas/country.schema';
 import { CountryResolver } from './interfaces/graphql/country.resolver';
+import { ContinentResolver } from './interfaces/graphql/continent.resolver';
 import { CreateCountryHandler } from './application/commands/handlers/create-country.handler';
 import { UpdateCountryHandler } from './application/commands/handlers/update-country.handler';
 import { DeleteCountryHandler } from './application/commands/handlers/delete-country.handler';
+import { CreateContinentHandler } from './application/commands/handlers/create-continent.handler';
+import { UpdateContinentHandler } from './application/commands/handlers/update-continent.handler';
+import { DeleteContinentHandler } from './application/commands/handlers/delete-continent.handler';
 import { GetCountriesHandler } from './application/queries/handlers/get-countries.handler';
 import { GetCountryByIdHandler } from './application/queries/handlers/get-country-by-id.handler';
+import { GetContinentsHandler } from './application/queries/handlers/get-continents.handler';
+import { GetContinentByIdHandler } from './application/queries/handlers/get-continent-by-id.handler';
 import appConfig from './infrastructure/config/app.config';
 import databaseConfig from './infrastructure/config/database.config';
 
-const CommandHandlers = [CreateCountryHandler, UpdateCountryHandler, DeleteCountryHandler];
-const QueryHandlers = [GetCountriesHandler, GetCountryByIdHandler];
+const CommandHandlers = [
+  CreateCountryHandler,
+  UpdateCountryHandler,
+  DeleteCountryHandler,
+  CreateContinentHandler,
+  UpdateContinentHandler,
+  DeleteContinentHandler,
+];
+const QueryHandlers = [
+  GetCountriesHandler,
+  GetCountryByIdHandler,
+  GetContinentsHandler,
+  GetContinentByIdHandler,
+];
 
 @Module({
   imports: [
@@ -51,7 +70,7 @@ const QueryHandlers = [GetCountriesHandler, GetCountryByIdHandler];
         synchronize: config.get('app.nodeEnv') === 'development',
       }),
     }),
-    TypeOrmModule.forFeature([CountryOrmEntity]),
+    TypeOrmModule.forFeature([CountryOrmEntity, ContinentOrmEntity]),
 
     // MongoDB (Read)
     MongooseModule.forRootAsync({
@@ -78,6 +97,12 @@ const QueryHandlers = [GetCountriesHandler, GetCountryByIdHandler];
     HealthModule,
     PassportModule.register({ defaultStrategy: 'jwt' }),
   ],
-  providers: [CountryResolver, JwtStrategy, ...CommandHandlers, ...QueryHandlers],
+  providers: [
+    CountryResolver,
+    ContinentResolver,
+    JwtStrategy,
+    ...CommandHandlers,
+    ...QueryHandlers,
+  ],
 })
 export class AppModule {}
