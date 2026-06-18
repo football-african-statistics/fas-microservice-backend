@@ -12,6 +12,7 @@
     "@apollo/server": "^5.5.1",
     "@apollo/subgraph": "^2.14.1",
     "@as-integrations/fastify": "^3.1.0",
+    "@fas/helpers": "workspace:*",
     "@fas/shared": "workspace:*",
     "@grpc/grpc-js": "^1.12.6",
     "@grpc/proto-loader": "^0.7.15",

@@ -13,11 +13,9 @@ export class GetContinentsHandler implements IQueryHandler<GetContinentsQuery> {
   ) {}
 
   async execute(query: GetContinentsQuery) {
-    const page = Math.max(1, query.page);
-    const limit = Math.max(1, Math.min(100, query.limit));
-    const skip = (page - 1) * limit;
+    const { page, limit } = query;
 
-    const [items, total] = await this.repo.findAndCount({ skip, take: limit });
+    const [items, total] = await this.repo.findAndCount({ skip: page, take: limit });
 
     return { items, meta: buildPaginationMeta(total, page, limit) };
   }

@@ -6,6 +6,8 @@ import {
   UpdateDateColumn,
   ManyToOne,
   JoinColumn,
+  BeforeInsert,
+  BeforeUpdate,
 } from 'typeorm';
 import { ContinentOrmEntity } from './continent.orm-entity';
 
@@ -17,11 +19,11 @@ export class CountryOrmEntity {
   @Column()
   name!: string;
 
+  @Column()
+  flagUrl!: string;
+
   @Column({ unique: true })
   isoCode!: string;
-
-  @Column({ nullable: true })
-  flagEmoji?: string;
 
   @Column({ default: false })
   cafMember!: boolean;
@@ -38,4 +40,10 @@ export class CountryOrmEntity {
 
   @UpdateDateColumn({ type: 'timestamptz' })
   updatedAt!: Date;
+
+  @BeforeInsert()
+  @BeforeUpdate()
+  generateSlug() {
+    this.flagUrl = `https://flagcdn.com/w320/${this.isoCode.toLocaleLowerCase()}.webp`;
+  }
 }

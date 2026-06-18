@@ -1,7 +1,7 @@
-import { Resolver, Query, Args, Mutation, ID, Int, ObjectType } from '@nestjs/graphql';
+import { Resolver, Query, Args, Mutation, ID, ObjectType } from '@nestjs/graphql';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { UseGuards } from '@nestjs/common';
-import { JwtAuthGuard, RolesGuard, Roles, Paginated } from '@fas/shared';
+import { JwtAuthGuard, RolesGuard, Roles, Paginated, PaginationArgs } from '@fas/shared';
 import { CountryType } from './types/country.type';
 import { GetCountriesQuery } from '../../application/queries/get-countries.query';
 import { GetCountryByIdQuery } from '../../application/queries/get-country-by-id.query';
@@ -25,10 +25,7 @@ export class CountryResolver {
     name: 'countries',
     description: 'List all African countries (paginated)',
   })
-  async getCountries(
-    @Args('page', { type: () => Int, defaultValue: 1 }) page: number,
-    @Args('limit', { type: () => Int, defaultValue: 20 }) limit: number,
-  ) {
+  async getCountries(@Args() { page, limit }: PaginationArgs) {
     return this.queryBus.execute(new GetCountriesQuery(page, limit));
   }
 
@@ -48,9 +45,7 @@ export class CountryResolver {
     description: 'Create a new country. Requires SUPER_ADMIN.',
   })
   async countryCreate(@Args('input') input: CreateCountryInput): Promise<CountryType> {
-    return this.commandBus.execute(
-      new CreateCountryCommand(input.name, input.isoCode, input.flagEmoji, input.cafMember),
-    );
+    return this.commandBus.execute(new CreateCountryCommand({ ...input }));
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
@@ -64,7 +59,7 @@ export class CountryResolver {
     @Args('input') input: UpdateCountryInput,
   ): Promise<CountryType> {
     return this.commandBus.execute(
-      new UpdateCountryCommand(id, input.name, input.isoCode, input.flagEmoji, input.cafMember),
+      new UpdateCountryCommand(id, input.name, input.isoCode, input.cafMember, input.continentId),
     );
   }
 

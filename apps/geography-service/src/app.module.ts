@@ -8,6 +8,7 @@ import { PassportModule } from '@nestjs/passport';
 import { GraphQLModule } from '@nestjs/graphql';
 import { ApolloFederationDriver, ApolloFederationDriverConfig } from '@nestjs/apollo';
 import { JwtStrategy } from '@fas/shared';
+import { HelpersModule } from '@fas/helpers';
 import { HealthModule } from './infrastructure/health/health.module';
 import { MessagingModule } from './infrastructure/messaging/messaging.module';
 import { RedisModule } from './infrastructure/persistence/redis/redis.module';
@@ -95,6 +96,7 @@ const QueryHandlers = [
     MessagingModule,
     RedisModule,
     HealthModule,
+    HelpersModule,
     PassportModule.register({ defaultStrategy: 'jwt' }),
   ],
   providers: [

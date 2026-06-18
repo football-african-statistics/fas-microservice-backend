@@ -1,7 +1,7 @@
-import { Resolver, Query, Args, Mutation, ID, Int, ObjectType } from '@nestjs/graphql';
+import { Resolver, Query, Args, Mutation, ID, ObjectType } from '@nestjs/graphql';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { UseGuards } from '@nestjs/common';
-import { JwtAuthGuard, RolesGuard, Roles, Paginated } from '@fas/shared';
+import { JwtAuthGuard, RolesGuard, Roles, Paginated, PaginationArgs } from '@fas/shared';
 import { ContinentType } from './types/continent.type';
 import { GetContinentsQuery } from '../../application/queries/get-continents.query';
 import { GetContinentByIdQuery } from '../../application/queries/get-continent-by-id.query';
@@ -25,10 +25,7 @@ export class ContinentResolver {
     name: 'continents',
     description: 'List all continents (paginated)',
   })
-  async getContinents(
-    @Args('page', { type: () => Int, defaultValue: 1 }) page: number,
-    @Args('limit', { type: () => Int, defaultValue: 20 }) limit: number,
-  ) {
+  async getContinents(@Args() { page, limit }: PaginationArgs) {
     return this.queryBus.execute(new GetContinentsQuery(page, limit));
   }
 

@@ -10,12 +10,10 @@ export class GetCountriesHandler implements IQueryHandler<GetCountriesQuery> {
   constructor(@InjectModel('Country') private readonly countryModel: Model<CountryReadModel>) {}
 
   async execute(query: GetCountriesQuery) {
-    const page = Math.max(1, query.page);
-    const limit = Math.max(1, Math.min(100, query.limit));
-    const skip = (page - 1) * limit;
+    const { page, limit } = query;
 
     const [items, total] = await Promise.all([
-      this.countryModel.find().skip(skip).limit(limit).lean().exec(),
+      this.countryModel.find().skip(page).limit(limit).lean().exec(),
       this.countryModel.countDocuments().exec(),
     ]);
 

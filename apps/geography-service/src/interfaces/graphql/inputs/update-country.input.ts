@@ -1,5 +1,5 @@
 import { InputType, Field } from '@nestjs/graphql';
-import { IsString, IsBoolean, IsOptional, Length } from 'class-validator';
+import { IsString, IsBoolean, IsOptional, IsUUID, Length } from 'class-validator';
 
 @InputType()
 export class UpdateCountryInput {
@@ -16,11 +16,11 @@ export class UpdateCountryInput {
 
   @Field({ nullable: true })
   @IsOptional()
-  @IsString()
-  flagEmoji?: string;
+  @IsBoolean()
+  cafMember?: boolean;
 
   @Field({ nullable: true })
   @IsOptional()
-  @IsBoolean()
-  cafMember?: boolean;
+  @IsUUID()
+  continentId?: string;
 }
