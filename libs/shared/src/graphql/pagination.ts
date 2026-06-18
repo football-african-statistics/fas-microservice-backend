@@ -35,11 +35,6 @@ export function Paginated<T>(classRef: Type<T>): Type<any> {
   return PaginatedType as Type<any>;
 }
 
-export interface PaginationArgs {
-  page?: number;
-  limit?: number;
-}
-
 export function buildPaginationMeta(total: number, page: number, limit: number): PaginationMeta {
   const totalPages = Math.ceil(total / limit);
   return {
