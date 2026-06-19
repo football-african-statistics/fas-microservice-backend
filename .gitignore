@@ -5,6 +5,7 @@ dist/
 coverage/
 .turbo/
 docs/
+public/
 
 tsconfig.build.tsbuildinfo
 *.tsbuildinfo
