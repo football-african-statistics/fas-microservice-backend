@@ -1,4 +1,5 @@
-import { User, Role } from '../entities/user.entity';
+import { Role } from '@fas/shared';
+import { User } from '../entities/user.entity';
 
 export const USER_REPOSITORY = 'USER_REPOSITORY';
 

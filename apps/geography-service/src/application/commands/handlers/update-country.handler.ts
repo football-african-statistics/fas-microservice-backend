@@ -28,7 +28,6 @@ export class UpdateCountryHandler implements ICommandHandler<UpdateCountryComman
       id: saved.id,
       name: saved.name,
       isoCode: saved.isoCode,
-      flagEmoji: saved.flagEmoji,
       cafMember: saved.cafMember,
     });
     return saved;

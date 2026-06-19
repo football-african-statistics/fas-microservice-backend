@@ -15,7 +15,7 @@
     "lint": "turbo run lint",
     "docs": "spectaql spectaql.yml -t docs",
     "docs:dev": "spectaql spectaql.yml -D",
-    "format": "prettier --write '{apps,libs}/*/src/**/*.ts'",
+    "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\" \"libs/**/*.ts\"",
     "prepare": "husky"
   },
   "devDependencies": {
@@ -42,5 +42,13 @@
       "prettier --write",
       "eslint --fix"
     ]
+  },
+  "dependencies": {
+    "@nestjs/common": "^11.1.0",
+    "@nestjs/config": "^4.0.0",
+    "@nestjs/core": "^11.1.0",
+    "typeorm": "^1.0.0",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.14.4"
   }
 }
