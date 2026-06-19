@@ -1,16 +1,11 @@
-import { InputType, Field } from '@nestjs/graphql';
-import { IsString, IsOptional, Length } from 'class-validator';
+import { CreateContinentInput } from '@interfaces/graphql/inputs/create-continent.input';
+import { InputType, Field, PartialType } from '@nestjs/graphql';
+import { IsNotEmpty, IsUUID } from 'class-validator';
 
 @InputType()
-export class UpdateContinentInput {
-  @Field({ nullable: true })
-  @IsOptional()
-  @IsString()
-  name?: string;
-
-  @Field({ nullable: true })
-  @IsOptional()
-  @IsString()
-  @Length(2, 2)
-  code?: string;
+export class UpdateContinentInput extends PartialType(CreateContinentInput) {
+  @Field()
+  @IsNotEmpty()
+  @IsUUID()
+  id!: string;
 }

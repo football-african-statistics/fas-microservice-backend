@@ -1,6 +1,5 @@
+import { CreateContinentInput } from '@interfaces/graphql/inputs/create-continent.input';
+
 export class CreateContinentCommand {
-  constructor(
-    public readonly name: string,
-    public readonly code: string,
-  ) {}
+  constructor(public readonly input: CreateContinentInput) {}
 }

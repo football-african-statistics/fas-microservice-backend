@@ -14,9 +14,11 @@ export class CreateContinentHandler implements ICommandHandler<CreateContinentCo
   ) {}
 
   async execute(command: CreateContinentCommand) {
+    const { input } = command;
+
     const continent = this.repo.create({
-      name: command.name,
-      code: command.code,
+      name: input.name,
+      code: input.code,
     });
 
     const saved = await this.repo.save(continent);

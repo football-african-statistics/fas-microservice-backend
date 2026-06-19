@@ -1,7 +1,5 @@
+import { UpdateContinentInput } from '@interfaces/graphql/inputs/update-continent.input';
+
 export class UpdateContinentCommand {
-  constructor(
-    public readonly id: string,
-    public readonly name?: string,
-    public readonly code?: string,
-  ) {}
+  constructor(public readonly input: UpdateContinentInput) {}
 }

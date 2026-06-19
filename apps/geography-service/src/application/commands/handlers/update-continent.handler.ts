@@ -15,15 +15,17 @@ export class UpdateContinentHandler implements ICommandHandler<UpdateContinentCo
   ) {}
 
   async execute(command: UpdateContinentCommand) {
-    const { id, ...updates } = command;
-    const continent = await this.repo.findOne({ where: { id } });
-    if (!continent) throw new NotFoundException(`Continent ${id} not found`);
+    const { input } = command;
 
-    Object.assign(
-      continent,
-      Object.fromEntries(Object.entries(updates).filter(([, v]) => v !== undefined)),
-    );
-    const saved = await this.repo.save(continent);
+    const preload = await this.repo.preload({
+      ...input,
+    });
+
+    if (!preload) {
+      throw new NotFoundException(`Continent with id: ${input.id} not found`);
+    }
+
+    const saved = await this.repo.save(preload);
     await this.events.publish('continent.updated', {
       id: saved.id,
       name: saved.name,

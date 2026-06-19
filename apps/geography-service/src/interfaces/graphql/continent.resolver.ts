@@ -45,7 +45,7 @@ export class ContinentResolver {
     description: 'Create a new continent. Requires SUPER_ADMIN.',
   })
   async continentCreate(@Args('input') input: CreateContinentInput) {
-    return this.commandBus.execute(new CreateContinentCommand(input.name, input.code));
+    return this.commandBus.execute(new CreateContinentCommand(input));
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
@@ -54,11 +54,8 @@ export class ContinentResolver {
     name: 'continentUpdate',
     description: 'Update an existing continent. Requires SUPER_ADMIN.',
   })
-  async continentUpdate(
-    @Args('id', { type: () => ID }) id: string,
-    @Args('input') input: UpdateContinentInput,
-  ) {
-    return this.commandBus.execute(new UpdateContinentCommand(id, input.name, input.code));
+  async continentUpdate(@Args('input') input: UpdateContinentInput) {
+    return this.commandBus.execute(new UpdateContinentCommand(input));
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
