@@ -1,5 +1,7 @@
 import { Role } from '@fas/shared';
 
+export { Role };
+
 export class User {
   constructor(
     public readonly id: string,

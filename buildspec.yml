@@ -2,9 +2,16 @@ version: 0.2
 
 # Variables requeridas en CodeBuild Environment Variables:
 # - ENVIRONMENT: development | production
-# - AWS_ACCOUNT_ID: tu account ID de AWS
-# - AWS_REGION: (opcional, usa AWS_DEFAULT_REGION si no se define)
+# - AWS_REGION: la región (eu-west-3)
 # - ECR_REPO_PREFIX: (opcional, default: fas)
+
+env:
+  exported-variables:
+    - AWS_ACCOUNT_ID
+    - ECR_REGISTRY
+    - ECR_PREFIX
+    - IMAGE_TAG
+    - NODE_ENV
 
 phases:
   install:
@@ -12,7 +19,7 @@ phases:
       - echo "Environment => $ENVIRONMENT | Region => $AWS_REGION"
       - |
         if [ -z "$ENVIRONMENT" ]; then
-          echo "ERROR: ENVIRONMENT variable not set in CodeBuild"
+          echo "ERROR: ENVIRONMENT variable not set"
           exit 1
         fi
       - |
@@ -26,21 +33,27 @@ phases:
       - export ECR_REGISTRY="${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
       - export ECR_PREFIX="${ECR_REPO_PREFIX:-fas}"
       - export IMAGE_TAG="${ENVIRONMENT}-$(echo $CODEBUILD_RESOLVED_SOURCE_VERSION | cut -c1-7)"
+      - |
+        if [ "$ENVIRONMENT" = "production" ]; then
+          export NODE_ENV="production"
+        else
+          export NODE_ENV="development"
+        fi
+      - echo "ECR_REGISTRY=$ECR_REGISTRY | IMAGE_TAG=$IMAGE_TAG"
 
   pre_build:
     commands:
-      - export SECRET_NAME="fas/${ENVIRONMENT}"
-      - echo "Fetching secrets from Secrets Manager => $SECRET_NAME"
+      - echo "Fetching secrets from Secrets Manager => fas/${ENVIRONMENT}"
       - |
         aws secretsmanager get-secret-value \
-          --secret-id "$SECRET_NAME" \
+          --secret-id "fas/${ENVIRONMENT}" \
           --region "$AWS_REGION" \
           --query SecretString \
           --output text | python3 -c "
         import json, sys, os
         data = json.load(sys.stdin)
         env = os.environ.get('ENVIRONMENT', 'development')
-        region = os.environ.get('AWS_REGION', 'us-east-1')
+        region = os.environ.get('AWS_REGION', 'eu-west-3')
         with open('.env', 'w') as f:
             for k, v in data.items():
                 v_str = str(v)
@@ -52,34 +65,34 @@ phases:
             f.write(f'AWS_REGION={region}\n')
         "
       - echo "Secrets written to .env ($(wc -l < .env) vars)"
-      - echo "Logging in to ECR..."
+      - echo "Logging in to ECR => $ECR_REGISTRY"
       - aws ecr get-login-password --region $AWS_REGION | docker login --username AWS --password-stdin $ECR_REGISTRY
 
   build:
     commands:
-      - echo "Building Docker images..."
-      - docker build --target gateway -t ${ECR_REGISTRY}/${ECR_PREFIX}/gateway:${IMAGE_TAG} -t ${ECR_REGISTRY}/${ECR_PREFIX}/gateway:latest .
-      - docker build --target auth -t ${ECR_REGISTRY}/${ECR_PREFIX}/auth:${IMAGE_TAG} -t ${ECR_REGISTRY}/${ECR_PREFIX}/auth:latest .
-      - docker build --target geography -t ${ECR_REGISTRY}/${ECR_PREFIX}/geography:${IMAGE_TAG} -t ${ECR_REGISTRY}/${ECR_PREFIX}/geography:latest .
+      - echo "Building Docker images [$IMAGE_TAG]..."
+      - docker build --target gateway -t $ECR_REGISTRY/$ECR_PREFIX/gateway:$IMAGE_TAG -t $ECR_REGISTRY/$ECR_PREFIX/gateway:latest .
+      - docker build --target auth -t $ECR_REGISTRY/$ECR_PREFIX/auth:$IMAGE_TAG -t $ECR_REGISTRY/$ECR_PREFIX/auth:latest .
+      - docker build --target geography -t $ECR_REGISTRY/$ECR_PREFIX/geography:$IMAGE_TAG -t $ECR_REGISTRY/$ECR_PREFIX/geography:latest .
 
   post_build:
     commands:
-      - echo "Pushing images to ECR..."
-      - docker push ${ECR_REGISTRY}/${ECR_PREFIX}/gateway:${IMAGE_TAG}
-      - docker push ${ECR_REGISTRY}/${ECR_PREFIX}/gateway:latest
-      - docker push ${ECR_REGISTRY}/${ECR_PREFIX}/auth:${IMAGE_TAG}
-      - docker push ${ECR_REGISTRY}/${ECR_PREFIX}/auth:latest
-      - docker push ${ECR_REGISTRY}/${ECR_PREFIX}/geography:${IMAGE_TAG}
-      - docker push ${ECR_REGISTRY}/${ECR_PREFIX}/geography:latest
-      - echo "Generating deploy compose file..."
       - |
-        if [ "$ENVIRONMENT" = "production" ]; then
-          export NODE_ENV="production"
-        else
-          export NODE_ENV="development"
+        if [ "$CODEBUILD_BUILD_SUCCEEDING" = "0" ]; then
+          echo "Build failed, skipping push and deploy artifact generation"
+          exit 1
         fi
+      - echo "Pushing images to ECR..."
+      - docker push $ECR_REGISTRY/$ECR_PREFIX/gateway:$IMAGE_TAG
+      - docker push $ECR_REGISTRY/$ECR_PREFIX/gateway:latest
+      - docker push $ECR_REGISTRY/$ECR_PREFIX/auth:$IMAGE_TAG
+      - docker push $ECR_REGISTRY/$ECR_PREFIX/auth:latest
+      - docker push $ECR_REGISTRY/$ECR_PREFIX/geography:$IMAGE_TAG
+      - docker push $ECR_REGISTRY/$ECR_PREFIX/geography:latest
+      - echo "Generating deploy compose file..."
       - envsubst < docker-compose.deploy.tpl.yml > docker-compose.deploy.yml
-      - echo "Build and push completed on $(date)"
+      - cat docker-compose.deploy.yml
+      - echo "Done on $(date)"
 
 artifacts:
   base-directory: "."
