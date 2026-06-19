@@ -2,3 +2,16 @@ node_modules/
 dist/
 *.log
 coverage/
+.git
+.gitignore
+.husky
+.turbo
+.env
+.env.*
+!.env.example
+docker-compose.yml
+docker-compose.dev.yml
+docs/
+*.md
+.platform
+.ebextensions

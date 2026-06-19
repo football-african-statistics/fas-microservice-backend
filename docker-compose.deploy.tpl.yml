@@ -1,0 +1,59 @@
+# Template procesado por envsubst en CodeBuild
+# Las variables ${...} se reemplazan con los valores reales
+services:
+  gateway:
+    image: ${ECR_REGISTRY}/${ECR_PREFIX}/gateway:${IMAGE_TAG}
+    ports:
+      - "3000:3000"
+    env_file: .env
+    environment:
+      - NODE_ENV=${NODE_ENV}
+      - GATEWAY_PORT=3000
+      - AUTH_SERVICE_URL=http://auth:3001/graphql
+      - GEOGRAPHY_SERVICE_URL=http://geography:3002/graphql
+    depends_on:
+      auth:
+        condition: service_healthy
+      geography:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3000/.well-known/apollo/server-health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    restart: always
+
+  auth:
+    image: ${ECR_REGISTRY}/${ECR_PREFIX}/auth:${IMAGE_TAG}
+    ports:
+      - "3001:3001"
+    env_file: .env
+    environment:
+      - NODE_ENV=${NODE_ENV}
+      - PORT=3001
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3001/.well-known/apollo/server-health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    restart: always
+
+  geography:
+    image: ${ECR_REGISTRY}/${ECR_PREFIX}/geography:${IMAGE_TAG}
+    ports:
+      - "3002:3002"
+    env_file: .env
+    environment:
+      - NODE_ENV=${NODE_ENV}
+      - PORT=3002
+    volumes:
+      - /etc/ssl/certs/global-bundle.pem:/app/certs/global-bundle.pem:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3002/.well-known/apollo/server-health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    restart: always
