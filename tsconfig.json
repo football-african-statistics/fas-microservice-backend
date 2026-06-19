@@ -1,0 +1,27 @@
+{
+  "compilerOptions": {
+    "module": "commonjs",
+    "declaration": true,
+    "emitDecoratorMetadata": true,
+    "experimentalDecorators": true,
+    "allowSyntheticDefaultImports": true,
+    "target": "ES2022",
+    "skipLibCheck": true,
+    "strictNullChecks": true,
+    "noImplicitAny": true,
+    "baseUrl": ".",
+    "paths": {
+      "@fas/shared": ["libs/shared/src"],
+      "@fas/shared/*": ["libs/shared/src/*"],
+      "@fas/helpers": ["libs/helpers/src"],
+      "@fas/helpers/*": ["libs/helpers/src/*"]
+    }
+  },
+  "references": [
+    { "path": "libs/shared" },
+    { "path": "libs/helpers" },
+    { "path": "apps/auth-service" },
+    { "path": "apps/geography-service" },
+    { "path": "apps/gateway-service" }
+  ]
+}

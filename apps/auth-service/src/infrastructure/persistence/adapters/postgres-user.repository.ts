@@ -1,9 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { User, Role } from '../../../domain/entities/user.entity';
+import { User } from '../../../domain/entities/user.entity';
 import { UserRepository } from '../../../domain/ports/user-repository.interface';
-import { UserOrmEntity } from '../user.orm-entity';
+import { UserOrmEntity } from '../postgres/entities/user.orm-entity';
+import { Role } from '@fas/shared';
 
 @Injectable()
 export class PostgresUserRepository implements UserRepository {
