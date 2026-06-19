@@ -8,8 +8,6 @@ version: 0.2
 
 phases:
   install:
-    runtime-versions:
-      docker: latest
     commands:
       - echo "Environment => $ENVIRONMENT | Region => $AWS_REGION"
       - |
@@ -21,6 +19,7 @@ phases:
         if [ -z "$AWS_REGION" ]; then
           export AWS_REGION="$AWS_DEFAULT_REGION"
         fi
+      - docker --version
       - export AWS_ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
       - export ECR_REGISTRY="${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
       - export ECR_PREFIX="${ECR_REPO_PREFIX:-fas}"
