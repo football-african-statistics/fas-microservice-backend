@@ -19,6 +19,8 @@ phases:
         if [ -z "$AWS_REGION" ]; then
           export AWS_REGION="$AWS_DEFAULT_REGION"
         fi
+      - export AWS_REGION=$(echo "$AWS_REGION" | tr -d '[:space:]')
+      - export ENVIRONMENT=$(echo "$ENVIRONMENT" | tr -d '[:space:]')
       - docker --version
       - export AWS_ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
       - export ECR_REGISTRY="${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
