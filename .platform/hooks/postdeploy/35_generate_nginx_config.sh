@@ -14,12 +14,10 @@ fi
 
 echo "Generating multi-domain Nginx configuration for Docker services"
 
-# Los servicios Docker exponen puertos en el host
-GATEWAY_PORT="${GATEWAY_PORT:-3010}"
+GATEWAY_PORT="${GATEWAY_PORT:-3000}"
 AUTH_PORT="${AUTH_SERVICE_PORT:-3001}"
-GEOGRAPHY_PORT="${GEOGRAPHY_SERVICE_PORT:-3000}"
+GEOGRAPHY_PORT="${GEOGRAPHY_SERVICE_PORT:-3002}"
 
-# Mapeo dominio -> puerto del host
 declare -A DOMAIN_MAP
 [ -n "$GATEWAY_DOMAIN" ] && DOMAIN_MAP["$GATEWAY_DOMAIN"]="$GATEWAY_PORT"
 [ -n "$AUTH_SERVICE_DOMAIN" ] && DOMAIN_MAP["$AUTH_SERVICE_DOMAIN"]="$AUTH_PORT"
@@ -30,7 +28,6 @@ if [ ${#DOMAIN_MAP[@]} -eq 0 ]; then
   exit 0
 fi
 
-# Generar configuración
 NGINX_CONF=""
 
 for domain in "${!DOMAIN_MAP[@]}"; do
@@ -103,7 +100,6 @@ done
 
 echo "$NGINX_CONF" | sudo tee /etc/nginx/conf.d/proxy.conf > /dev/null
 
-# Validar y reiniciar nginx
 if sudo nginx -t 2>&1; then
   sudo service nginx restart
   echo "Nginx configuration updated and restarted."
