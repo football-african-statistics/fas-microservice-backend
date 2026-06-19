@@ -5,3 +5,6 @@ export * from './auth/roles.guard';
 export * from './auth/permissions.decorator';
 export * from './auth/permissions.guard';
 export * from './interfaces/jwt-payload.interface';
+export * from './graphql/pagination';
+export * from './enums/roles.enum';
+export * from './graphql/pagination.args';

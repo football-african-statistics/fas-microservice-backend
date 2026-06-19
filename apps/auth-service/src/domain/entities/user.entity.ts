@@ -1,9 +1,4 @@
-export enum Role {
-  SUPER_ADMIN = 'SUPER_ADMIN',
-  ADMIN = 'ADMIN',
-  EDITOR = 'EDITOR',
-  VIEWER = 'VIEWER',
-}
+import { Role } from '@fas/shared';
 
 export class User {
   constructor(

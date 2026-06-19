@@ -1,16 +1,11 @@
-import { InputType, Field } from '@nestjs/graphql';
+import { CreateCountryInput } from '@interfaces/graphql/inputs/create-country.input';
+import { InputType, Field, PartialType } from '@nestjs/graphql';
+import { IsUUID, IsNotEmpty } from 'class-validator';
 
 @InputType()
-export class UpdateCountryInput {
-  @Field({ nullable: true })
-  name?: string;
-
-  @Field({ nullable: true })
-  isoCode?: string;
-
-  @Field({ nullable: true })
-  flagEmoji?: string;
-
-  @Field({ nullable: true })
-  cafMember?: boolean;
+export class UpdateCountryInput extends PartialType(CreateCountryInput) {
+  @Field()
+  @IsNotEmpty()
+  @IsUUID()
+  id?: string;
 }

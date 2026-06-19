@@ -1,0 +1,19 @@
+{
+  "name": "@fas/helpers",
+  "version": "1.0.0",
+  "private": true,
+  "main": "./dist/index.js",
+  "types": "./src/index.ts",
+  "scripts": {
+    "build": "tsc",
+    "lint": "eslint 'src/**/*.ts'"
+  },
+  "dependencies": {
+    "@nestjs/common": "^11.1.0",
+    "class-validator": "^0.14.4",
+    "typeorm": "^0.3.30"
+  },
+  "devDependencies": {
+    "typescript": "~5.7.3"
+  }
+}

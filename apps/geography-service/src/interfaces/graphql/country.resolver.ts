@@ -1,7 +1,7 @@
-import { Resolver, Query, Args, Mutation, ID } from '@nestjs/graphql';
+import { Resolver, Query, Args, Mutation, ID, ObjectType } from '@nestjs/graphql';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { UseGuards } from '@nestjs/common';
-import { JwtAuthGuard, RolesGuard, Roles } from '@fas/shared';
+import { JwtAuthGuard, RolesGuard, Roles, Paginated, PaginationArgs } from '@fas/shared';
 import { CountryType } from './types/country.type';
 import { GetCountriesQuery } from '../../application/queries/get-countries.query';
 import { GetCountryByIdQuery } from '../../application/queries/get-country-by-id.query';
@@ -11,6 +11,9 @@ import { DeleteCountryCommand } from '../../application/commands/delete-country.
 import { CreateCountryInput } from './inputs/create-country.input';
 import { UpdateCountryInput } from './inputs/update-country.input';
 
+@ObjectType()
+class CountriesResponse extends Paginated(CountryType) {}
+
 @Resolver(() => CountryType)
 export class CountryResolver {
   constructor(
@@ -18,9 +21,12 @@ export class CountryResolver {
     private readonly commandBus: CommandBus,
   ) {}
 
-  @Query(() => [CountryType], { name: 'countries', description: 'List all African countries' })
-  async getCountries(): Promise<CountryType[]> {
-    return this.queryBus.execute(new GetCountriesQuery());
+  @Query(() => CountriesResponse, {
+    name: 'countries',
+    description: 'List all African countries (paginated)',
+  })
+  async getCountries(@Args() { page, limit }: PaginationArgs) {
+    return this.queryBus.execute(new GetCountriesQuery(page, limit));
   }
 
   @Query(() => CountryType, {
@@ -39,9 +45,7 @@ export class CountryResolver {
     description: 'Create a new country. Requires SUPER_ADMIN.',
   })
   async countryCreate(@Args('input') input: CreateCountryInput): Promise<CountryType> {
-    return this.commandBus.execute(
-      new CreateCountryCommand(input.name, input.isoCode, input.flagEmoji, input.cafMember),
-    );
+    return this.commandBus.execute(new CreateCountryCommand({ ...input }));
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
@@ -55,7 +59,7 @@ export class CountryResolver {
     @Args('input') input: UpdateCountryInput,
   ): Promise<CountryType> {
     return this.commandBus.execute(
-      new UpdateCountryCommand(id, input.name, input.isoCode, input.flagEmoji, input.cafMember),
+      new UpdateCountryCommand(id, input.name, input.isoCode, input.cafMember, input.continentId),
     );
   }
 

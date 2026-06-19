@@ -1,3 +1,4 @@
+import { Role } from '@fas/shared';
 import {
   Entity,
   PrimaryGeneratedColumn,
@@ -5,7 +6,6 @@ import {
   CreateDateColumn,
   UpdateDateColumn,
 } from 'typeorm';
-import { Role } from '../../domain/entities/user.entity';
 
 @Entity('users')
 export class UserOrmEntity {

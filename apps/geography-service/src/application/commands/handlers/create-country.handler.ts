@@ -15,9 +15,9 @@ export class CreateCountryHandler implements ICommandHandler<CreateCountryComman
 
   async execute(command: CreateCountryCommand) {
     const country = this.repo.create({
+      continentId: command.continentId,
       name: command.name,
-      isoCode: command.isoCode,
-      flagEmoji: command.flagEmoji,
+      isoCode: command.isoCode.toUpperCase(),
       cafMember: command.cafMember,
     });
 
