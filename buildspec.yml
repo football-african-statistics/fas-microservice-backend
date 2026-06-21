@@ -90,14 +90,14 @@ phases:
       - docker push $ECR_REGISTRY/$ECR_PREFIX/geography:$IMAGE_TAG
       - docker push $ECR_REGISTRY/$ECR_PREFIX/geography:latest
       - echo "Generating deploy compose file..."
-      - envsubst < docker-compose.deploy.tpl.yml > docker-compose.deploy.yml
-      - cat docker-compose.deploy.yml
+      - envsubst < docker-compose.deploy.tpl.yml > docker-compose.yml
+      - cat docker-compose.yml
       - echo "Done on $(date)"
 
 artifacts:
   base-directory: "."
   files:
-    - "docker-compose.deploy.yml"
+    - "docker-compose.yml"
     - ".env"
     - ".platform/**/*"
     - ".ebextensions/**/*"
