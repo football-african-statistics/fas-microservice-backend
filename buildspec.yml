@@ -70,25 +70,20 @@ phases:
 
   build:
     commands:
-      - echo "Building Docker images [$IMAGE_TAG]..."
-      - docker build --target gateway -t $ECR_REGISTRY/$ECR_PREFIX/gateway:$IMAGE_TAG -t $ECR_REGISTRY/$ECR_PREFIX/gateway:latest .
-      - docker build --target auth -t $ECR_REGISTRY/$ECR_PREFIX/auth:$IMAGE_TAG -t $ECR_REGISTRY/$ECR_PREFIX/auth:latest .
-      - docker build --target geography -t $ECR_REGISTRY/$ECR_PREFIX/geography:$IMAGE_TAG -t $ECR_REGISTRY/$ECR_PREFIX/geography:latest .
+      - echo "Building Docker images [$IMAGE_TAG] for linux/arm64..."
+      - docker buildx create --use --name arm_builder || docker buildx use arm_builder
+      - docker buildx build --platform linux/arm64 --target gateway -t $ECR_REGISTRY/$ECR_PREFIX/gateway:$IMAGE_TAG -t $ECR_REGISTRY/$ECR_PREFIX/gateway:latest --push .
+      - docker buildx build --platform linux/arm64 --target auth -t $ECR_REGISTRY/$ECR_PREFIX/auth:$IMAGE_TAG -t $ECR_REGISTRY/$ECR_PREFIX/auth:latest --push .
+      - docker buildx build --platform linux/arm64 --target geography -t $ECR_REGISTRY/$ECR_PREFIX/geography:$IMAGE_TAG -t $ECR_REGISTRY/$ECR_PREFIX/geography:latest --push .
 
   post_build:
     commands:
       - |
         if [ "$CODEBUILD_BUILD_SUCCEEDING" = "0" ]; then
-          echo "Build failed, skipping push and deploy artifact generation"
+          echo "Build failed, skipping deploy artifact generation"
           exit 1
         fi
-      - echo "Pushing images to ECR..."
-      - docker push $ECR_REGISTRY/$ECR_PREFIX/gateway:$IMAGE_TAG
-      - docker push $ECR_REGISTRY/$ECR_PREFIX/gateway:latest
-      - docker push $ECR_REGISTRY/$ECR_PREFIX/auth:$IMAGE_TAG
-      - docker push $ECR_REGISTRY/$ECR_PREFIX/auth:latest
-      - docker push $ECR_REGISTRY/$ECR_PREFIX/geography:$IMAGE_TAG
-      - docker push $ECR_REGISTRY/$ECR_PREFIX/geography:latest
+      - echo "Images pushed to ECR during build phase"
       - echo "Generating deploy compose file..."
       - envsubst < docker-compose.deploy.tpl.yml > docker-compose.yml
       - cat docker-compose.yml
