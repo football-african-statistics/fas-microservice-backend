@@ -38,6 +38,8 @@ ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY --from=deps /app/apps/gateway-service/node_modules ./apps/gateway-service/node_modules
+COPY --from=deps /app/libs/shared/node_modules ./libs/shared/node_modules
+COPY --from=deps /app/libs/helpers/node_modules ./libs/helpers/node_modules
 COPY --from=build /app/apps/gateway-service/dist ./apps/gateway-service/dist
 COPY --from=build /app/apps/gateway-service/package.json ./apps/gateway-service/
 COPY --from=build /app/libs/shared/dist ./libs/shared/dist
@@ -55,6 +57,8 @@ ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY --from=deps /app/apps/auth-service/node_modules ./apps/auth-service/node_modules
+COPY --from=deps /app/libs/shared/node_modules ./libs/shared/node_modules
+COPY --from=deps /app/libs/helpers/node_modules ./libs/helpers/node_modules
 COPY --from=build /app/apps/auth-service/dist ./apps/auth-service/dist
 COPY --from=build /app/apps/auth-service/package.json ./apps/auth-service/
 COPY --from=build /app/libs/shared/dist ./libs/shared/dist
@@ -72,6 +76,8 @@ ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY --from=deps /app/apps/geography-service/node_modules ./apps/geography-service/node_modules
+COPY --from=deps /app/libs/shared/node_modules ./libs/shared/node_modules
+COPY --from=deps /app/libs/helpers/node_modules ./libs/helpers/node_modules
 COPY --from=build /app/apps/geography-service/dist ./apps/geography-service/dist
 COPY --from=build /app/apps/geography-service/package.json ./apps/geography-service/
 COPY --from=build /app/libs/shared/dist ./libs/shared/dist
