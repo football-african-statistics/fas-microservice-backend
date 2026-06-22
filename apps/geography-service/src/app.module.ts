@@ -69,6 +69,9 @@ const QueryHandlers = [
         database: config.get('database.postgres.database'),
         autoLoadEntities: true,
         synchronize: config.get('app.nodeEnv') === 'development',
+        ssl: {
+          rejectUnauthorized: false,
+        },
       }),
     }),
     TypeOrmModule.forFeature([CountryOrmEntity, ContinentOrmEntity]),
