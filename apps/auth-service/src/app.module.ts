@@ -25,7 +25,7 @@ import cognitoConfig from './infrastructure/config/cognito.config';
         port: config.get<number>('POSTGRES_PORT', 5432),
         username: config.get('POSTGRES_USER', 'fas'),
         password: config.get('POSTGRES_PASSWORD', 'fas'),
-        database: config.get('POSTGRES_DB', 'fas_auth'),
+        database: config.get('AUTH_POSTGRES_DB', config.get('POSTGRES_DB', 'fas_auth')),
         entities: [UserOrmEntity],
         synchronize: config.get('NODE_ENV') !== 'production',
         migrationsRun: config.get('NODE_ENV') === 'production',

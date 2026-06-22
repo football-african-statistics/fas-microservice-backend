@@ -6,7 +6,7 @@ export default registerAs('database', () => ({
     port: parseInt(process.env.POSTGRES_PORT ?? '5432', 10),
     username: process.env.POSTGRES_USER || 'fas',
     password: process.env.POSTGRES_PASSWORD || 'fas',
-    database: process.env.POSTGRES_DB || 'fas_db',
+    database: process.env.GEO_POSTGRES_DB || process.env.POSTGRES_DB || 'fas_geography',
   },
   mongo: {
     uri: process.env.MONGO_URI || 'mongodb://localhost:27017/fas_reads',

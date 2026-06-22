@@ -3,6 +3,12 @@ set -e
 
 CERT_PATH="/etc/ssl/certs/global-bundle.pem"
 
+# Si existe como directorio (error de un deploy previo), eliminarlo
+if [ -d "$CERT_PATH" ]; then
+  echo "Removing directory at $CERT_PATH (created by Docker mount)"
+  rm -rf "$CERT_PATH"
+fi
+
 if [ -f "$CERT_PATH" ]; then
   echo "DocumentDB certificate already exists at $CERT_PATH"
   exit 0
