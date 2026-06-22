@@ -66,7 +66,7 @@ const QueryHandlers = [
         port: config.get('database.postgres.port'),
         username: config.get('database.postgres.username'),
         password: config.get('database.postgres.password'),
-        database: config.get('database.postgres.database'),
+        database: config.get('database.postgres.database', 'fas_geography'),
         autoLoadEntities: true,
         synchronize: config.get('app.nodeEnv') === 'development',
         ssl: {
