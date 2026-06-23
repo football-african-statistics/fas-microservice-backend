@@ -101,9 +101,7 @@ done
 echo "$NGINX_CONF" | sudo tee /etc/nginx/conf.d/proxy.conf > /dev/null
 
 # Aumentar hash bucket size para dominios largos
-if ! grep -q "server_names_hash_bucket_size" /etc/nginx/nginx.conf; then
-  sudo sed -i '/http {/a \    server_names_hash_bucket_size 128;' /etc/nginx/nginx.conf
-fi
+echo "server_names_hash_bucket_size 128;" | sudo tee /etc/nginx/conf.d/00_hash_bucket.conf > /dev/null
 
 if sudo nginx -t 2>&1; then
   sudo service nginx restart
