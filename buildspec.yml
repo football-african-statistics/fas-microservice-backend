@@ -96,6 +96,8 @@ artifacts:
     - ".env"
     - ".platform/**/*"
     - ".ebextensions/**/*"
+    - "spectaql.yml"
+    - "package.json"
   discard-paths: no
 
 cache:

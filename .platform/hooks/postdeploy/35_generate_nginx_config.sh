@@ -59,6 +59,11 @@ server {
 
     client_max_body_size 50M;
 
+    location /docs {
+        alias /var/app/current/docs;
+        index index.html;
+    }
+
     location / {
         proxy_pass http://${name};
         proxy_http_version 1.1;
@@ -80,6 +85,11 @@ server {
     server_name ${domain};
 
     client_max_body_size 50M;
+
+    location /docs {
+        alias /var/app/current/docs;
+        index index.html;
+    }
 
     location / {
         proxy_pass http://${name};
