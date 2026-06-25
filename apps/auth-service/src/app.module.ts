@@ -30,9 +30,7 @@ import cognitoConfig from './infrastructure/config/cognito.config';
         synchronize: config.get('NODE_ENV') !== 'production',
         migrationsRun: config.get('NODE_ENV') === 'production',
         migrations: ['dist/infrastructure/persistence/migrations/*.js'],
-        ssl: {
-          rejectUnauthorized: false,
-        },
+        ssl: config.get('POSTGRES_SSL', 'false') === 'true' ? { rejectUnauthorized: false } : false,
       }),
     }),
     TypeOrmModule.forFeature([UserOrmEntity]),
