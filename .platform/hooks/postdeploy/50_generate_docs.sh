@@ -4,6 +4,7 @@ set -e
 echo "Generating SpectaQL API documentation..."
 
 DOCS_DIR="/var/app/current/docs"
+SPECTAQL_YML="/var/app/current/spectaql.yml"
 
 # Verificar que el gateway está respondiendo
 MAX_RETRIES=10
@@ -18,18 +19,11 @@ until curl -sf -X POST http://localhost:3000/graphql -H 'Content-Type: applicati
   sleep 3
 done
 
-# Instalar spectaql si no existe
-if ! command -v npx &> /dev/null; then
-  echo "npx not available, skipping docs generation"
-  exit 0
-fi
+# Copiar spectaql.yml al container y ajustar URL
+docker cp "$SPECTAQL_YML" current-gateway-1:/tmp/spectaql.yml
+docker exec current-gateway-1 sh -c "sed 's|localhost:3010|localhost:3000|g' /tmp/spectaql.yml > /tmp/spectaql-local.yml && npx spectaql /tmp/spectaql-local.yml -t /tmp/docs"
 
-# Generar docs estáticos apuntando al gateway local
-cd /var/app/current
-npx spectaql spectaql.yml -t "$DOCS_DIR" \
-  -C introspection.url=http://localhost:3000/graphql 2>&1 || {
-  echo "WARNING: SpectaQL generation failed, skipping"
-  exit 0
-}
+# Copiar docs generados al host
+docker cp current-gateway-1:/tmp/docs "$DOCS_DIR"
 
 echo "API docs generated at $DOCS_DIR"
