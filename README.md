@@ -7,6 +7,7 @@ Monorepo de microservicios para Football African Statistics.
 - Node.js 20+
 - pnpm 11+
 - Docker (para infraestructura local)
+- Turbo (incluido como devDependency)
 
 ## Quick Start
 
@@ -24,9 +25,10 @@ cp apps/auth-service/.env.example apps/auth-service/.env
 # 4. Iniciar todos los servicios en paralelo
 pnpm dev
 
-# O iniciar un servicio específico:
+# O iniciar un servicio específico (compila libs automáticamente):
 pnpm dev:auth          # Auth service → http://localhost:3001/graphql
 pnpm dev:geography     # Geography service → http://localhost:3000/graphql
+pnpm dev:gateway       # Gateway service → http://localhost:4000/graphql
 ```
 
 ## Servicios
@@ -35,7 +37,67 @@ pnpm dev:geography     # Geography service → http://localhost:3000/graphql
 |----------|--------|-------------|
 | `@fas/auth-service` | 3001 | Autenticación (Cognito), MFA, permisos |
 | `@fas/geography-service` | 3000 | Países, regiones, datos geográficos |
-| `@fas/shared` | — | Guards, estrategias JWT, interfaces comunes |
+| `@fas/gateway-service` | 4000 | Apollo Gateway (composición de subgrafos) |
+
+## Librerías compartidas
+
+| Paquete | Descripción |
+|---------|-------------|
+| `@fas/shared` | Módulo NestJS con auth (JWT strategy, guards, decorators), paginación GraphQL, enums y validators |
+| `@fas/helpers` | Utilidades y helpers comunes entre servicios |
+
+### `@fas/shared` — Estructura
+
+```
+libs/shared/src/
+├── shared.module.ts              ← SharedModule.forRoot() (global, DynamicModule)
+├── auth/
+│   ├── strategies/
+│   │   └── jwt.strategy.ts       ← Passport JWT con JWKS de Cognito
+│   ├── guards/
+│   │   ├── jwt-auth.guard.ts     ← Guard para proteger endpoints
+│   │   ├── roles.guard.ts        ← Guard basado en roles
+│   │   └── permissions.guard.ts  ← Guard basado en permisos granulares
+│   ├── decorators/
+│   │   ├── roles.decorator.ts    ← @Roles('ADMIN', 'EDITOR')
+│   │   └── permissions.decorator.ts ← @RequirePermissions('players:read')
+│   └── interfaces/
+│       └── jwt-payload.interface.ts
+├── graphql/
+│   ├── pagination.ts             ← Paginated<T> genérico + PaginationMeta
+│   └── pagination.args.ts        ← PaginationArgs (page, limit)
+├── enums/
+│   └── roles.enum.ts
+├── validators/
+│   └── value-exists.validator.ts ← Validador async para existencia en DB
+└── index.ts                      ← Barrel exports
+```
+
+### Uso de `SharedModule`
+
+```typescript
+import { SharedModule } from '@fas/shared';
+
+@Module({
+  imports: [
+    ConfigModule.forRoot({ isGlobal: true }),
+    SharedModule.forRoot(), // Registra JwtStrategy + Guards (global)
+    // ...
+  ],
+})
+export class AppModule {}
+```
+
+`SharedModule.forRoot()` registra automáticamente:
+- `JwtStrategy` (Passport + Cognito JWKS)
+- `JwtAuthGuard`, `RolesGuard`, `PermissionsGuard`
+- `PassportModule` con estrategia por defecto `jwt`
+
+Los decorators y utilidades de GraphQL se importan directamente:
+
+```typescript
+import { Roles, RequirePermissions, JwtAuthGuard, PaginationArgs, Paginated } from '@fas/shared';
+```
 
 ## Arquitectura
 
@@ -73,27 +135,54 @@ src/
 [Mutation] → Resolver → AuthService → AuthProvider (port) → CognitoAdapter
 ```
 
+## Pipeline de Turbo
+
+Los comandos `dev:*` pasan por Turbo, que se encarga de compilar las dependencias del workspace (`@fas/shared`, `@fas/helpers`) antes de arrancar cada servicio.
+
+```jsonc
+// turbo.json
+{
+  "tasks": {
+    "build": { "dependsOn": ["^build"], "outputs": ["dist/**"] },
+    "start:dev": { "dependsOn": ["^build"], "cache": false, "persistent": true },
+    "lint": { "dependsOn": ["^build"] },
+    "dev": { "cache": false, "persistent": true }
+  }
+}
+```
+
+Esto garantiza que si modificas código en `libs/shared/src/`, al reiniciar el servicio Turbo recompile la lib automáticamente.
+
 ## Comandos
 
 | Comando | Descripción |
 |---------|-------------|
 | `pnpm dev` | Todos los servicios con hot-reload |
-| `pnpm dev:auth` | Solo auth-service |
-| `pnpm dev:geography` | Solo geography-service |
+| `pnpm dev:auth` | Solo auth-service (compila libs primero) |
+| `pnpm dev:geography` | Solo geography-service (compila libs primero) |
+| `pnpm dev:gateway` | Solo gateway-service |
 | `pnpm build` | Build de todos los paquetes |
 | `pnpm lint` | Lint de todos los paquetes |
 | `pnpm docker:infra` | Levanta PostgreSQL + MongoDB + Redis |
-| `pnpm docker:down` | Baja contenedores de infraestructura |
+| `pnpm docker:up` | Levanta toda la infraestructura + servicios |
+| `pnpm docker:down` | Baja contenedores |
 
 ## Variables de entorno
 
 ### auth-service (`.env`)
 
 ```env
+NODE_ENV=development
 PORT=3001
-AWS_REGION=us-east-1
-COGNITO_USER_POOL_ID=us-east-1_XXXXXXX
+POSTGRES_HOST=localhost
+POSTGRES_PORT=5432
+POSTGRES_USER=fas
+POSTGRES_PASSWORD=fas
+POSTGRES_DB=fas_auth
+AWS_REGION=eu-west-3
+COGNITO_USER_POOL_ID=eu-west-3_XXXXXXX
 COGNITO_CLIENT_ID=your-client-id
+COGNITO_CLIENT_SECRET=your-client-secret
 ```
 
 ### geography-service (`.env`)
@@ -106,7 +195,7 @@ POSTGRES_HOST=localhost
 POSTGRES_PORT=5432
 POSTGRES_USER=fas
 POSTGRES_PASSWORD=fas
-POSTGRES_DB=fas_db
+POSTGRES_DB=fas_geography
 MONGO_URI=mongodb://localhost:27017/fas_reads
 REDIS_HOST=localhost
 REDIS_PORT=6379
@@ -114,8 +203,10 @@ REDIS_PORT=6379
 
 ## Crear un nuevo microservicio
 
-1. Crear directorio en `apps/`
-2. Seguir la estructura hexagonal de arriba
-3. Agregar `package.json` con nombre `@fas/<nombre>-service`
-4. Definir ports en `domain/`, implementar adapters en `infrastructure/`
-5. Exponer via GraphQL en `interfaces/graphql/`
+1. Crear directorio en `apps/<nombre>-service/`
+2. Agregar `package.json` con nombre `@fas/<nombre>-service`
+3. Seguir la estructura hexagonal
+4. Importar `SharedModule.forRoot()` para auth
+5. Definir ports en `domain/`, implementar adapters en `infrastructure/`
+6. Exponer via GraphQL Federation en `interfaces/graphql/`
+7. Agregar script en el `package.json` raíz: `"dev:<nombre>": "turbo run start:dev --filter=@fas/<nombre>-service"`
