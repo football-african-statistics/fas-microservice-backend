@@ -1,10 +1,9 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
-import { PassportModule } from '@nestjs/passport';
 import { GraphQLModule } from '@nestjs/graphql';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ApolloFederationDriver, ApolloFederationDriverConfig } from '@nestjs/apollo';
-import { JwtStrategy } from '@fas/shared';
+import { SharedModule } from '@fas/shared';
 import { AUTH_PROVIDER } from './domain/ports/auth-provider.interface';
 import { USER_REPOSITORY } from './domain/ports/user-repository.interface';
 import { AuthService } from './application/services/auth.service';
@@ -17,6 +16,7 @@ import cognitoConfig from './infrastructure/config/cognito.config';
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true, load: [cognitoConfig] }),
+    SharedModule.forRoot(),
     TypeOrmModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
@@ -34,7 +34,6 @@ import cognitoConfig from './infrastructure/config/cognito.config';
       }),
     }),
     TypeOrmModule.forFeature([UserOrmEntity]),
-    PassportModule.register({ defaultStrategy: 'jwt' }),
     GraphQLModule.forRoot<ApolloFederationDriverConfig>({
       driver: ApolloFederationDriver,
       autoSchemaFile: { federation: 2 },
@@ -46,7 +45,6 @@ import cognitoConfig from './infrastructure/config/cognito.config';
     { provide: USER_REPOSITORY, useClass: PostgresUserRepository },
     AuthService,
     AuthResolver,
-    JwtStrategy,
   ],
 })
 export class AppModule {}

@@ -4,10 +4,9 @@ import { CqrsModule } from '@nestjs/cqrs';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { MongooseModule } from '@nestjs/mongoose';
 import { BullModule } from '@nestjs/bull';
-import { PassportModule } from '@nestjs/passport';
 import { GraphQLModule } from '@nestjs/graphql';
 import { ApolloFederationDriver, ApolloFederationDriverConfig } from '@nestjs/apollo';
-import { JwtStrategy } from '@fas/shared';
+import { SharedModule } from '@fas/shared';
 import { HelpersModule } from '@fas/helpers';
 import { HealthModule } from './infrastructure/health/health.module';
 import { MessagingModule } from './infrastructure/messaging/messaging.module';
@@ -98,14 +97,8 @@ const QueryHandlers = [
     RedisModule,
     HealthModule,
     HelpersModule,
-    PassportModule.register({ defaultStrategy: 'jwt' }),
+    SharedModule.forRoot(),
   ],
-  providers: [
-    CountryResolver,
-    ContinentResolver,
-    JwtStrategy,
-    ...CommandHandlers,
-    ...QueryHandlers,
-  ],
+  providers: [CountryResolver, ContinentResolver, ...CommandHandlers, ...QueryHandlers],
 })
 export class AppModule {}
