@@ -5,7 +5,6 @@ import { JwtStrategy } from './auth/strategies/jwt.strategy';
 import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
 import { RolesGuard } from './auth/guards/roles.guard';
 import { PermissionsGuard } from './auth/guards/permissions.guard';
-import { ValueExistsValidator } from './auth/validators/value-exists.validator';
 
 @Module({})
 export class SharedModule {
@@ -17,15 +16,8 @@ export class SharedModule {
     return {
       module: SharedModule,
       imports: [ConfigModule, PassportModule.register({ defaultStrategy: 'jwt' })],
-      providers: [JwtStrategy, JwtAuthGuard, RolesGuard, PermissionsGuard, ValueExistsValidator],
-      exports: [
-        PassportModule,
-        JwtStrategy,
-        JwtAuthGuard,
-        RolesGuard,
-        PermissionsGuard,
-        ValueExistsValidator,
-      ],
+      providers: [JwtStrategy, JwtAuthGuard, RolesGuard, PermissionsGuard],
+      exports: [PassportModule, JwtStrategy, JwtAuthGuard, RolesGuard, PermissionsGuard],
       global: true,
     };
   }

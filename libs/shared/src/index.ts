@@ -1,19 +1,19 @@
 // Module
 export * from './shared.module';
 
-// Strategies
+// Auth - Strategies
 export * from './auth/strategies/jwt.strategy';
 
-// Guards
+// Auth - Guards
 export * from './auth/guards/jwt-auth.guard';
 export * from './auth/guards/roles.guard';
 export * from './auth/guards/permissions.guard';
 
-// Decorators
+// Auth - Decorators
 export * from './auth/decorators/roles.decorator';
 export * from './auth/decorators/permissions.decorator';
 
-// Interfaces
+// Auth - Interfaces
 export * from './auth/interfaces/jwt-payload.interface';
 
 // Enums
