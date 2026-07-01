@@ -5,6 +5,7 @@ import { JwtStrategy } from './auth/strategies/jwt.strategy';
 import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
 import { RolesGuard } from './auth/guards/roles.guard';
 import { PermissionsGuard } from './auth/guards/permissions.guard';
+import { CommonModule } from './common/common.module';
 
 @Module({})
 export class SharedModule {
@@ -15,7 +16,7 @@ export class SharedModule {
   static forRoot(): DynamicModule {
     return {
       module: SharedModule,
-      imports: [ConfigModule, PassportModule.register({ defaultStrategy: 'jwt' })],
+      imports: [ConfigModule, PassportModule.register({ defaultStrategy: 'jwt' }), CommonModule],
       providers: [JwtStrategy, JwtAuthGuard, RolesGuard, PermissionsGuard],
       exports: [PassportModule, JwtStrategy, JwtAuthGuard, RolesGuard, PermissionsGuard],
       global: true,
