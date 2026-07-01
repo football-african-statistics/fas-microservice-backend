@@ -9,6 +9,7 @@ import {
   BeforeInsert,
   BeforeUpdate,
 } from 'typeorm';
+import slugify from 'slugify';
 import { ContinentOrmEntity } from './continent.orm-entity';
 
 @Entity('countries')
@@ -35,6 +36,9 @@ export class CountryOrmEntity {
   @Column({ nullable: true })
   continentId?: string;
 
+  @Column({ type: 'text', nullable: true })
+  slug!: string;
+
   @CreateDateColumn({ type: 'timestamptz' })
   createdAt!: Date;
 
@@ -43,7 +47,13 @@ export class CountryOrmEntity {
 
   @BeforeInsert()
   @BeforeUpdate()
-  generateSlug() {
+  generateFlagUrl() {
     this.flagUrl = `https://flagcdn.com/w320/${this.isoCode.toLocaleLowerCase()}.webp`;
+  }
+
+  @BeforeInsert()
+  @BeforeUpdate()
+  generateSlug() {
+    this.slug = slugify(this.name, { lower: true });
   }
 }

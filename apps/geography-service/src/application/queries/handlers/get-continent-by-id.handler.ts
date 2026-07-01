@@ -8,10 +8,10 @@ import { ContinentOrmEntity } from '../../../infrastructure/persistence/postgres
 export class GetContinentByIdHandler implements IQueryHandler<GetContinentByIdQuery> {
   constructor(
     @InjectRepository(ContinentOrmEntity)
-    private readonly repo: Repository<ContinentOrmEntity>,
+    private readonly repository: Repository<ContinentOrmEntity>,
   ) {}
 
   async execute(query: GetContinentByIdQuery) {
-    return this.repo.findOne({ where: { id: query.id } });
+    return this.repository.findOne({ where: { id: query.id } });
   }
 }
