@@ -1,7 +1,9 @@
 import { Inject, Injectable, BadRequestException } from '@nestjs/common';
 import { AUTH_PROVIDER, AuthProvider } from '../../domain/ports/auth-provider.interface';
 import { USER_REPOSITORY, UserRepository } from '../../domain/ports/user-repository.interface';
+import { SignInCredentials } from '../../domain/ports/interfaces';
 import { Role } from '../../domain/entities/user.entity';
+import { SignUpInput } from '../../interfaces/graphql/inputs/signup.input';
 
 @Injectable()
 export class AuthService {
@@ -10,13 +12,15 @@ export class AuthService {
     @Inject(USER_REPOSITORY) private readonly userRepository: UserRepository,
   ) {}
 
-  async signUp(email: string, password: string, phone: string, role: string) {
+  async signUp(input: SignUpInput) {
+    const { role, email } = input;
+
     if (!Object.values(Role).includes(role as Role)) {
       throw new BadRequestException(
         `Invalid role: ${role}. Must be one of: ${Object.values(Role).join(', ')}`,
       );
     }
-    const result = await this.authProvider.signUp(email, password, phone, role);
+    const result = await this.authProvider.signUp(input);
     await this.userRepository.create(result.userSub, email, [role as Role]);
     return result;
   }
@@ -25,8 +29,8 @@ export class AuthService {
     return this.authProvider.confirmSignUp(email, code);
   }
 
-  signIn(email: string, password: string) {
-    return this.authProvider.signIn(email, password);
+  signIn(credentials: SignInCredentials) {
+    return this.authProvider.signIn(credentials);
   }
 
   verifyMfa(email: string, code: string, session: string) {

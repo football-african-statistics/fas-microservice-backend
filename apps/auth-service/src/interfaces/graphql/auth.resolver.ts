@@ -1,13 +1,6 @@
 import { Resolver, Mutation, Query, Args } from '@nestjs/graphql';
 import { AuthService } from '../../application/services/auth.service';
-import {
-  SignUpInput,
-  SignInInput,
-  ConfirmSignUpInput,
-  VerifyMfaInput,
-  SetupMfaInput,
-  VerifyMfaSetupInput,
-} from './inputs/auth.inputs';
+
 import {
   SignUpResponse,
   ConfirmResponse,
@@ -16,6 +9,12 @@ import {
   MfaSetupResponse,
   MfaEnabledResponse,
 } from './types/auth.types';
+import { SignUpInput } from './inputs/signup.input';
+import { ConfirmSignUpInput } from './inputs/confirm-signup.input';
+import { SignInInput } from './inputs/signin.input';
+import { VerifyMfaInput } from './inputs/verify-mfa.input';
+import { SetupMfaInput } from './inputs/setup-mfa.input';
+import { VerifyMfaSetupInput } from './inputs/verify-mfa-setup-input';
 
 @Resolver()
 export class AuthResolver {
@@ -23,7 +22,7 @@ export class AuthResolver {
 
   @Mutation(() => SignUpResponse)
   signUp(@Args('input') input: SignUpInput): Promise<SignUpResponse> {
-    return this.authService.signUp(input.email, input.password, input.phone, input.role);
+    return this.authService.signUp(input);
   }
 
   @Mutation(() => ConfirmResponse)
@@ -33,7 +32,7 @@ export class AuthResolver {
 
   @Mutation(() => SignInResponse)
   signIn(@Args('input') input: SignInInput): Promise<SignInResponse> {
-    return this.authService.signIn(input.email, input.password);
+    return this.authService.signIn(input);
   }
 
   @Mutation(() => AuthTokensResponse)

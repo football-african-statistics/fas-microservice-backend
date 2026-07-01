@@ -13,12 +13,14 @@ import {
   AuthFlowType,
   ChallengeNameType,
 } from '@aws-sdk/client-cognito-identity-provider';
+import { AuthProvider } from '../../domain/ports/auth-provider.interface';
 import {
-  AuthProvider,
   SignUpResult,
   SignInResult,
+  SignInCredentials,
   AuthTokens,
-} from '../../domain/ports/auth-provider.interface';
+} from '../../domain/ports/interfaces';
+import { SignUpCredentials } from '../../domain/ports/interfaces/sign-up-credentials.interface';
 
 const PLAN_PERMISSIONS: Record<string, string[]> = {
   admin: ['*'],
@@ -83,12 +85,9 @@ export class CognitoAdapter implements AuthProvider {
       .digest('base64');
   }
 
-  async signUp(
-    email: string,
-    password: string,
-    phone: string,
-    role: string,
-  ): Promise<SignUpResult> {
+  async signUp(credentials: SignUpCredentials): Promise<SignUpResult> {
+    const { email, password, role, phone } = credentials;
+
     const result = await this.client.send(
       new SignUpCommand({
         ClientId: this.clientId,
@@ -97,7 +96,7 @@ export class CognitoAdapter implements AuthProvider {
         Password: password,
         UserAttributes: [
           { Name: 'email', Value: email },
-          { Name: 'phone_number', Value: phone },
+          ...(phone ? [{ Name: 'phone_number', Value: phone }] : []),
           { Name: 'custom:role', Value: role },
         ],
       }),
@@ -117,7 +116,7 @@ export class CognitoAdapter implements AuthProvider {
     return { confirmed: true };
   }
 
-  async signIn(email: string, password: string): Promise<SignInResult> {
+  async signIn({ email, password }: SignInCredentials): Promise<SignInResult> {
     const result = await this.client.send(
       new InitiateAuthCommand({
         ClientId: this.clientId,
