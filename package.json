@@ -6,9 +6,9 @@
   "scripts": {
     "build": "turbo run build",
     "dev": "turbo run dev",
-    "dev:auth": "turbo run start:dev --filter=@fas/auth-service",
-    "dev:geography": "turbo run start:dev --filter=@fas/geography-service",
-    "dev:gateway": "turbo run start:dev --filter=@fas/gateway-service",
+    "dev:auth": "turbo run start:dev --filter=@fas/auth-service --force",
+    "dev:geography": "turbo run start:dev --filter=@fas/geography-service --force",
+    "dev:gateway": "turbo run start:dev --filter=@fas/gateway-service --force",
     "docker:infra": "docker compose up -d postgres mongo redis",
     "docker:up": "docker compose up -d",
     "docker:down": "docker compose down",

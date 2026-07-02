@@ -1,9 +1,9 @@
 import { Module } from '@nestjs/common';
 import { ValueExistsValidator } from './validators/value-exists.validator';
-import { IsUniqueExceptSelfConstraint } from './validators/is-unique-except-self.validator';
+import { IsUniqueConstraint } from './validators/is-unique.validator';
 
 @Module({
-  providers: [ValueExistsValidator, IsUniqueExceptSelfConstraint],
-  exports: [ValueExistsValidator, IsUniqueExceptSelfConstraint],
+  providers: [ValueExistsValidator, IsUniqueConstraint],
+  exports: [ValueExistsValidator, IsUniqueConstraint],
 })
 export class HelpersModule {}

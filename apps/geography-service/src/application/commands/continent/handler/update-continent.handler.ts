@@ -29,7 +29,7 @@ export class UpdateContinentHandler implements ICommandHandler<UpdateContinentCo
     await this.events.publish('continent.updated', {
       id: saved.id,
       name: saved.name,
-      code: saved.code,
+      code: saved.code.toUpperCase(),
     });
     return saved;
   }
