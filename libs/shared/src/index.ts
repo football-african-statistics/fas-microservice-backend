@@ -18,6 +18,7 @@ export * from './auth/interfaces/jwt-payload.interface';
 
 // Enums
 export * from './auth/enums/roles.enum';
+export * from './common/enums';
 
 // Common
 export * from './common/dto/pagination-meta';
@@ -25,6 +26,3 @@ export * from './common/dto/build-pagination-meta';
 export * from './common/dto/args/search.args';
 export * from './common/dto/args/pagination.args';
 export * from './common/dto/args/paginated-search.args';
-
-// Validators
-export * from './auth/validators/value-exists.validator';
