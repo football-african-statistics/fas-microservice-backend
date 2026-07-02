@@ -1,5 +1,6 @@
-import { ValueExistsValidator } from '@fas/helpers';
-import { ContinentOrmEntity } from '@infrastructure/persistence/postgres/entities/continent.orm-entity';
+import { IsUnique, ValueExistsValidator } from '@fas/helpers';
+import { ContinentOrmEntity } from '../../../infrastructure/persistence/postgres/entities/continent.orm-entity';
+import { CountryOrmEntity } from '../../../infrastructure/persistence/postgres/entities/country.orm-entity';
 import { InputType, Field } from '@nestjs/graphql';
 import { IsString, IsBoolean, Length, IsNotEmpty, IsUUID, Validate } from 'class-validator';
 
@@ -15,11 +16,14 @@ export class CreateCountryInput {
 
   @Field()
   @IsString()
+  @IsNotEmpty()
+  @IsUnique(CountryOrmEntity, 'name', { message: 'Country name already exists' })
   name!: string;
 
   @Field()
   @IsString()
   @Length(2, 2)
+  @IsUnique(CountryOrmEntity, 'isoCode', { message: 'ISO code already exists' })
   isoCode!: string;
 
   @Field({ defaultValue: false })
