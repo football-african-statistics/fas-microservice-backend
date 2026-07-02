@@ -1,8 +1,8 @@
 import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { CountryOrmEntity } from '../../../infrastructure/persistence/postgres/entities/country.orm-entity';
-import { EventPublisher } from '../../../infrastructure/messaging/event-publisher';
+import { CountryOrmEntity } from '../../../../infrastructure/persistence/postgres/entities/country.orm-entity';
+import { EventPublisher } from '../../../../infrastructure/messaging/event-publisher';
 import { CreateCountryCommand } from '../create-country.command';
 
 @CommandHandler(CreateCountryCommand)
@@ -15,10 +15,12 @@ export class CreateCountryHandler implements ICommandHandler<CreateCountryComman
 
   async execute(command: CreateCountryCommand) {
     const country = this.repo.create({
-      continentId: command.continentId,
       name: command.name,
       isoCode: command.isoCode.toUpperCase(),
       cafMember: command.cafMember,
+      continent: {
+        id: command.continentId,
+      },
     });
 
     const saved = await this.repo.save(country);

@@ -1,8 +1,8 @@
 import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { ContinentOrmEntity } from '../../../infrastructure/persistence/postgres/entities/continent.orm-entity';
-import { EventPublisher } from '../../../infrastructure/messaging/event-publisher';
+import { ContinentOrmEntity } from '../../../../infrastructure/persistence/postgres/entities/continent.orm-entity';
+import { EventPublisher } from '../../../../infrastructure/messaging/event-publisher';
 import { CreateContinentCommand } from '../create-continent.command';
 
 @CommandHandler(CreateContinentCommand)

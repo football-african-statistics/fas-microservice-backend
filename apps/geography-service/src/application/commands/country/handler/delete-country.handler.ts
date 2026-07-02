@@ -2,8 +2,8 @@ import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { NotFoundException } from '@nestjs/common';
-import { CountryOrmEntity } from '../../../infrastructure/persistence/postgres/entities/country.orm-entity';
-import { EventPublisher } from '../../../infrastructure/messaging/event-publisher';
+import { CountryOrmEntity } from '../../../../infrastructure/persistence/postgres/entities/country.orm-entity';
+import { EventPublisher } from '../../../../infrastructure/messaging/event-publisher';
 import { DeleteCountryCommand } from '../delete-country.command';
 
 @CommandHandler(DeleteCountryCommand)

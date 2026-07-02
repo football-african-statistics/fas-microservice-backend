@@ -5,9 +5,9 @@ import { JwtAuthGuard, RolesGuard, Roles, Paginated, PaginatedSearchArgs } from 
 import { ContinentType } from './types/continent.type';
 import { GetContinentsQuery } from '../../application/queries/get-continents.query';
 import { GetContinentByIdQuery } from '../../application/queries/get-continent-by-id.query';
-import { CreateContinentCommand } from '../../application/commands/create-continent.command';
-import { UpdateContinentCommand } from '../../application/commands/update-continent.command';
-import { DeleteContinentCommand } from '../../application/commands/delete-continent.command';
+import { CreateContinentCommand } from '../../application/commands/continent/create-continent.command';
+import { UpdateContinentCommand } from '../../application/commands/continent/update-continent.command';
+import { DeleteContinentCommand } from '../../application/commands/continent/delete-continent.command';
 import { CreateContinentInput } from './inputs/create-continent.input';
 import { UpdateContinentInput } from './inputs/update-continent.input';
 

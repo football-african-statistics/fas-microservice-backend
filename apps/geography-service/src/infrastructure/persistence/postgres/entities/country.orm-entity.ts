@@ -14,7 +14,7 @@ import { ContinentOrmEntity } from './continent.orm-entity';
 
 @Entity('countries')
 export class CountryOrmEntity {
-  @PrimaryGeneratedColumn('uuid')
+  @PrimaryGeneratedColumn('uuid', { name: 'country_id' })
   id!: string;
 
   @Column()
@@ -33,16 +33,13 @@ export class CountryOrmEntity {
   @JoinColumn({ name: 'continentId' })
   continent!: ContinentOrmEntity;
 
-  @Column({ nullable: true })
-  continentId?: string;
-
   @Column({ type: 'text', nullable: true })
   slug!: string;
 
-  @CreateDateColumn({ type: 'timestamptz' })
+  @CreateDateColumn()
   createdAt!: Date;
 
-  @UpdateDateColumn({ type: 'timestamptz' })
+  @UpdateDateColumn()
   updatedAt!: Date;
 
   @BeforeInsert()

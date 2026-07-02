@@ -5,9 +5,9 @@ import { JwtAuthGuard, RolesGuard, Roles, Paginated, PaginationArgs } from '@fas
 import { CountryType } from './types/country.type';
 import { GetCountriesQuery } from '../../application/queries/get-countries.query';
 import { GetCountryByIdQuery } from '../../application/queries/get-country-by-id.query';
-import { CreateCountryCommand } from '../../application/commands/create-country.command';
-import { UpdateCountryCommand } from '../../application/commands/update-country.command';
-import { DeleteCountryCommand } from '../../application/commands/delete-country.command';
+import { CreateCountryCommand } from '../../application/commands/country/create-country.command';
+import { UpdateCountryCommand } from '../../application/commands/country/update-country.command';
+import { DeleteCountryCommand } from '../../application/commands/country/delete-country.command';
 import { CreateCountryInput } from './inputs/create-country.input';
 import { UpdateCountryInput } from './inputs/update-country.input';
 
