@@ -6,7 +6,11 @@
     "build": "nest build",
     "start:dev": "nest start --watch --builder swc --type-check",
     "start:prod": "node dist/main",
-    "lint": "eslint 'src/**/*.ts'"
+    "lint": "eslint 'src/**/*.ts'",
+    "migration:generate": "typeorm-ts-node-commonjs migration:generate -d src/infrastructure/config/data-source.ts",
+    "migration:run": "typeorm-ts-node-commonjs migration:run -d src/infrastructure/config/data-source.ts",
+    "migration:revert": "typeorm-ts-node-commonjs migration:revert -d src/infrastructure/config/data-source.ts",
+    "seed": "ts-node src/infrastructure/persistence/seeds/seed.ts"
   },
   "dependencies": {
     "@apollo/server": "^5.5.1",
@@ -49,6 +53,8 @@
     "@swc/cli": "^0.8.1",
     "@swc/core": "^1.15.41",
     "@types/passport-jwt": "^4.0.0",
+    "dotenv": "^17.4.2",
+    "ts-node": "^10.9.2",
     "typescript": "~5.7.3"
   }
 }
