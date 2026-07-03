@@ -6,7 +6,10 @@ import {
   ManyToOne,
   JoinColumn,
   UpdateDateColumn,
+  BeforeInsert,
+  BeforeUpdate,
 } from 'typeorm';
+import slugify from 'slugify';
 import type { Relation } from 'typeorm';
 import type { ConfederationOrmEntity } from './confederation.orm-entity';
 
@@ -31,9 +34,18 @@ export class FederationOrmEntity {
   @Column({ name: 'confederation_id' })
   confederationId!: string;
 
+  @Column({ type: 'text', nullable: true })
+  slug!: string;
+
   @CreateDateColumn()
   createdAt!: Date;
 
   @UpdateDateColumn()
   updatedAt!: Date;
+
+  @BeforeInsert()
+  @BeforeUpdate()
+  generateSlug() {
+    this.slug = slugify(this.name, { lower: true });
+  }
 }

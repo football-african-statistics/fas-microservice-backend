@@ -30,8 +30,11 @@ export class CountryOrmEntity {
   cafMember!: boolean;
 
   @ManyToOne(() => ContinentOrmEntity, (continent) => continent.countries)
-  @JoinColumn({ name: 'continentId' })
+  @JoinColumn({ name: 'continent_id' })
   continent!: ContinentOrmEntity;
+
+  @Column({ name: 'continent_id', nullable: true })
+  continentId?: string;
 
   @Column({ type: 'text', nullable: true })
   slug!: string;

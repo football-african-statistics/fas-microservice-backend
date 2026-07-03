@@ -5,7 +5,10 @@ import {
   CreateDateColumn,
   OneToMany,
   UpdateDateColumn,
+  BeforeInsert,
+  BeforeUpdate,
 } from 'typeorm';
+import slugify from 'slugify';
 import { FederationOrmEntity } from './federation.orm-entity';
 
 @Entity('governance_confederation')
@@ -22,9 +25,18 @@ export class ConfederationOrmEntity {
   @OneToMany(() => FederationOrmEntity, (federation) => federation.confederation)
   federations!: FederationOrmEntity[];
 
+  @Column({ type: 'text', nullable: true })
+  slug!: string;
+
   @CreateDateColumn()
   createdAt!: Date;
 
   @UpdateDateColumn()
   updatedAt!: Date;
+
+  @BeforeInsert()
+  @BeforeUpdate()
+  generateSlug() {
+    this.slug = slugify(this.name, { lower: true });
+  }
 }
