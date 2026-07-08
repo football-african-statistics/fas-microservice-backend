@@ -1,20 +1,21 @@
 import 'dotenv/config';
-import dataSource from '../../config/data-source';
+
 import { ContinentOrmEntity } from '../postgres/entities/continent.orm-entity';
 import { CountryOrmEntity } from '../postgres/entities/country.orm-entity';
 import { ConfederationOrmEntity } from '../postgres/entities/confederation.orm-entity';
 import { FederationOrmEntity } from '../postgres/entities/federation.orm-entity';
+import { connectionSource } from '../../config/typeorm.config';
 
 async function seed() {
-  await dataSource.initialize();
-  await dataSource.dropDatabase();
-  await dataSource.synchronize();
+  await connectionSource.initialize();
+  await connectionSource.dropDatabase();
+  await connectionSource.synchronize();
   console.log('🌱 Seeding geography database...');
 
-  const continentRepo = dataSource.getRepository(ContinentOrmEntity);
-  const countryRepo = dataSource.getRepository(CountryOrmEntity);
-  const confederationRepo = dataSource.getRepository(ConfederationOrmEntity);
-  const federationRepo = dataSource.getRepository(FederationOrmEntity);
+  const continentRepo = connectionSource.getRepository(ContinentOrmEntity);
+  const countryRepo = connectionSource.getRepository(CountryOrmEntity);
+  const confederationRepo = connectionSource.getRepository(ConfederationOrmEntity);
+  const federationRepo = connectionSource.getRepository(FederationOrmEntity);
 
   const continents = await continentRepo.save(
     continentRepo.create([{ name: 'Africa', code: 'AF' }]),
@@ -155,7 +156,7 @@ async function seed() {
   console.log(`  ✓ ${federations.length} federations`);
 
   console.log('✅ Seed completed!');
-  await dataSource.destroy();
+  await connectionSource.destroy();
 }
 
 seed().catch((err) => {

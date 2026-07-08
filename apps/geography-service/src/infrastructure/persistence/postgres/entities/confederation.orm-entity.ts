@@ -10,6 +10,7 @@ import {
 } from 'typeorm';
 import slugify from 'slugify';
 import { FederationOrmEntity } from './federation.orm-entity';
+import { AssociationOrmEntity } from './association.orm.entity';
 
 @Entity('governance_confederation')
 export class ConfederationOrmEntity {
@@ -24,6 +25,9 @@ export class ConfederationOrmEntity {
 
   @OneToMany(() => FederationOrmEntity, (federation) => federation.confederation)
   federations!: FederationOrmEntity[];
+
+  @OneToMany(() => AssociationOrmEntity, (association) => association.confederation)
+  associations!: AssociationOrmEntity[];
 
   @Column({ type: 'text', nullable: true })
   slug!: string;
