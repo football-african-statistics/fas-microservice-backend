@@ -6,6 +6,7 @@ import { MongooseModule } from '@nestjs/mongoose';
 import { BullModule } from '@nestjs/bull';
 import { GraphQLModule } from '@nestjs/graphql';
 import { ApolloFederationDriver, ApolloFederationDriverConfig } from '@nestjs/apollo';
+import { ScheduleModule } from '@nestjs/schedule';
 import { SharedModule } from '@fas/shared';
 import { HelpersModule } from '@fas/helpers';
 import { HealthModule } from './infrastructure/health/health.module';
@@ -21,6 +22,7 @@ import { AssociationOrmEntity } from './infrastructure/persistence/postgres/enti
 
 import { mongooseAsyncConfig } from './infrastructure/config/mongoose.config';
 import { CountrySchema } from './infrastructure/persistence/mongo/schemas/country.schema';
+import { CountryStatsSchema } from './infrastructure/persistence/mongo/schemas/country-stats.schema';
 
 // Resolvers
 import { CountryResolver } from './interfaces/graphql/country.resolver';
@@ -28,6 +30,7 @@ import { ContinentResolver } from './interfaces/graphql/continent.resolver';
 import { ConfederationResolver } from './interfaces/graphql/confederation.resolver';
 import { FederationResolver } from './interfaces/graphql/federation.resolver';
 import { AssociationResolver } from './interfaces/graphql/association.resolver';
+import { ContinentMapResolver } from './interfaces/graphql/continent-map.resolver';
 
 // Command Handlers
 import { CreateCountryHandler } from './application/commands/country/handler/create-country.handler';
@@ -57,6 +60,9 @@ import { GetFederationsHandler } from './application/queries/federation/handler/
 import { GetFederationByIdHandler } from './application/queries/federation/handler/get-federation-by-id.handler';
 import { GetAssociationsHandler } from './application/queries/association/handler/get-associations.handler';
 import { GetAssociationByIdHandler } from './application/queries/association/handler/get-association-by-id.handler';
+import { GetContinentMapHandler } from './application/queries/continent-map/handler/get-continent-map.handler';
+
+import { ContinentMapSyncJob } from './application/jobs/continent-map-sync.job';
 
 import appConfig from './infrastructure/config/app.config';
 import { typeOrmAsyncConfig } from './infrastructure/config/typeorm.config';
@@ -91,12 +97,14 @@ const QueryHandlers = [
   GetFederationByIdHandler,
   GetAssociationsHandler,
   GetAssociationByIdHandler,
+  GetContinentMapHandler,
 ];
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true, load: [appConfig] }),
     CqrsModule,
+    ScheduleModule.forRoot(),
     GraphQLModule.forRoot<ApolloFederationDriverConfig>({
       driver: ApolloFederationDriver,
       autoSchemaFile: { federation: 2 },
@@ -111,7 +119,10 @@ const QueryHandlers = [
       AssociationOrmEntity,
     ]),
     MongooseModule.forRootAsync(mongooseAsyncConfig),
-    MongooseModule.forFeature([{ name: 'Country', schema: CountrySchema }]),
+    MongooseModule.forFeature([
+      { name: 'Country', schema: CountrySchema },
+      { name: 'CountryStats', schema: CountryStatsSchema },
+    ]),
     BullModule.forRootAsync(bullAsyncConfig),
     MessagingModule,
     RedisModule,
@@ -125,6 +136,8 @@ const QueryHandlers = [
     ConfederationResolver,
     FederationResolver,
     AssociationResolver,
+    ContinentMapResolver,
+    ContinentMapSyncJob,
     ...CommandHandlers,
     ...QueryHandlers,
   ],

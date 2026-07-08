@@ -31,6 +31,7 @@
     "@nestjs/mongoose": "^11.0.3",
     "@nestjs/passport": "^11.0.0",
     "@nestjs/platform-fastify": "^11.1.0",
+    "@nestjs/schedule": "^6.1.3",
     "@nestjs/typeorm": "11.0.1",
     "bullmq": "^5.56.0",
     "class-transformer": "^0.5.1",
