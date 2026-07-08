@@ -4,7 +4,7 @@ import { ILike, Repository } from 'typeorm';
 import slugify from 'slugify';
 import { buildPaginationMeta } from '@fas/shared';
 import { GetContinentsQuery } from '../get-continents.query';
-import { ContinentOrmEntity } from '../../../infrastructure/persistence/postgres/entities/continent.orm-entity';
+import { ContinentOrmEntity } from '@infrastructure/persistence/postgres/entities/continent.orm-entity';
 
 @QueryHandler(GetContinentsQuery)
 export class GetContinentsHandler implements IQueryHandler<GetContinentsQuery> {

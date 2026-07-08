@@ -3,7 +3,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { buildPaginationMeta } from '@fas/shared';
 import { GetCountriesQuery } from '../get-countries.query';
-import { CountryReadModel } from '../../../infrastructure/persistence/mongo/schemas/country.schema';
+import { CountryReadModel } from '../../../../infrastructure/persistence/mongo/schemas/country.schema';
 
 @QueryHandler(GetCountriesQuery)
 export class GetCountriesHandler implements IQueryHandler<GetCountriesQuery> {
