@@ -2,14 +2,14 @@ import { Resolver, Query, Args, Mutation, ID, ObjectType } from '@nestjs/graphql
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { UseGuards } from '@nestjs/common';
 import { JwtAuthGuard, RolesGuard, Roles, Paginated, PaginationArgs } from '@fas/shared';
-import { CountryType } from './types/country.type';
-import { GetCountriesQuery } from '../../application/queries/country/get-countries.query';
-import { GetCountryByIdQuery } from '../../application/queries/country/get-country-by-id.query';
-import { CreateCountryCommand } from '../../application/commands/country/create-country.command';
-import { UpdateCountryCommand } from '../../application/commands/country/update-country.command';
-import { DeleteCountryCommand } from '../../application/commands/country/delete-country.command';
-import { CreateCountryInput } from './inputs/create-country.input';
-import { UpdateCountryInput } from './inputs/update-country.input';
+import { CountryType } from '@interfaces/graphql/types/country.type';
+import { GetCountriesQuery } from '@application/queries/country/get-countries.query';
+import { GetCountryByIdQuery } from '@application/queries/country/get-country-by-id.query';
+import { CreateCountryInput } from '@interfaces/graphql/inputs/create-country.input';
+import { CreateCountryCommand } from '@application/commands/country/create-country.command';
+import { UpdateCountryInput } from '@interfaces/graphql/inputs/update-country.input';
+import { UpdateCountryCommand } from '@application/commands/country/update-country.command';
+import { DeleteCountryCommand } from '@application/commands/country/delete-country.command';
 
 @ObjectType()
 class CountriesResponse extends Paginated(CountryType) {}

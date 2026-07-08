@@ -2,14 +2,14 @@ import { Resolver, Query, Args, Mutation, ID, ObjectType } from '@nestjs/graphql
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { UseGuards } from '@nestjs/common';
 import { JwtAuthGuard, RolesGuard, Roles, Paginated, PaginationArgs } from '@fas/shared';
-import { FederationType } from './types/federation.type';
-import { GetFederationsQuery } from '../../application/queries/federation/get-federations.query';
-import { GetFederationByIdQuery } from '../../application/queries/federation/get-federation-by-id.query';
-import { CreateFederationCommand } from '../../application/commands/federation/create-federation.command';
-import { UpdateFederationCommand } from '../../application/commands/federation/update-federation.command';
-import { DeleteFederationCommand } from '../../application/commands/federation/delete-federation.command';
-import { CreateFederationInput } from './inputs/create-federation.input';
-import { UpdateFederationInput } from './inputs/update-federation.input';
+import { FederationType } from '@interfaces/graphql/types/federation.type';
+import { GetFederationsQuery } from '@application/queries/federation/get-federations.query';
+import { GetFederationByIdQuery } from '@application/queries/federation/get-federation-by-id.query';
+import { CreateFederationInput } from '@interfaces/graphql/inputs/create-federation.input';
+import { CreateFederationCommand } from '@application/commands/federation/create-federation.command';
+import { UpdateFederationInput } from '@interfaces/graphql/inputs/update-federation.input';
+import { UpdateFederationCommand } from '@application/commands/federation/update-federation.command';
+import { DeleteFederationCommand } from '@application/commands/federation/delete-federation.command';
 
 @ObjectType()
 class FederationsResponse extends Paginated(FederationType) {}

@@ -2,15 +2,14 @@ import { Resolver, Query, Args, Mutation, ID, ObjectType } from '@nestjs/graphql
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { UseGuards } from '@nestjs/common';
 import { JwtAuthGuard, RolesGuard, Roles, Paginated, PaginatedSearchArgs } from '@fas/shared';
-import { ContinentType } from './types/continent.type';
-import { GetContinentsQuery } from '../../application/queries/continent/get-continents.query';
-import { GetContinentByIdQuery } from '../../application/queries/continent/get-continent-by-id.query';
-import { CreateContinentCommand } from '../../application/commands/continent/create-continent.command';
-import { UpdateContinentCommand } from '../../application/commands/continent/update-continent.command';
-import { DeleteContinentCommand } from '../../application/commands/continent/delete-continent.command';
-import { CreateContinentInput } from './inputs/create-continent.input';
-import { UpdateContinentInput } from './inputs/update-continent.input';
-
+import { ContinentType } from '@interfaces/graphql/types/continent.type';
+import { GetContinentsQuery } from '@application/queries/continent/get-continents.query';
+import { GetContinentByIdQuery } from '@application/queries/continent/get-continent-by-id.query';
+import { CreateContinentInput } from '@interfaces/graphql/inputs/create-continent.input';
+import { CreateContinentCommand } from '@application/commands/continent/create-continent.command';
+import { UpdateContinentInput } from '@interfaces/graphql/inputs/update-continent.input';
+import { UpdateContinentCommand } from '@application/commands/continent/update-continent.command';
+import { DeleteContinentCommand } from '@application/commands/continent/delete-continent.command';
 @ObjectType()
 class ContinentsResponse extends Paginated(ContinentType) {}
 

@@ -2,14 +2,14 @@ import { Resolver, Query, Args, Mutation, ID, ObjectType } from '@nestjs/graphql
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { UseGuards } from '@nestjs/common';
 import { JwtAuthGuard, RolesGuard, Roles, Paginated, PaginationArgs } from '@fas/shared';
-import { ConfederationType } from './types/confederation.type';
-import { GetConfederationsQuery } from '../../application/queries/confederation/get-confederations.query';
-import { GetConfederationByIdQuery } from '../../application/queries/confederation/get-confederation-by-id.query';
-import { CreateConfederationCommand } from '../../application/commands/confederation/create-confederation.command';
-import { UpdateConfederationCommand } from '../../application/commands/confederation/update-confederation.command';
-import { DeleteConfederationCommand } from '../../application/commands/confederation/delete-confederation.command';
-import { CreateConfederationInput } from './inputs/create-confederation.input';
-import { UpdateConfederationInput } from './inputs/update-confederation.input';
+import { ConfederationType } from '@interfaces/graphql/types/confederation.type';
+import { GetConfederationsQuery } from '@application/queries/confederation/get-confederations.query';
+import { GetConfederationByIdQuery } from '@application/queries/confederation/get-confederation-by-id.query';
+import { CreateConfederationInput } from '@interfaces/graphql/inputs/create-confederation.input';
+import { CreateConfederationCommand } from '@application/commands/confederation/create-confederation.command';
+import { UpdateConfederationInput } from '@interfaces/graphql/inputs/update-confederation.input';
+import { UpdateConfederationCommand } from '@application/commands/confederation/update-confederation.command';
+import { DeleteConfederationCommand } from '@application/commands/confederation/delete-confederation.command';
 
 @ObjectType()
 class ConfederationsResponse extends Paginated(ConfederationType) {}
