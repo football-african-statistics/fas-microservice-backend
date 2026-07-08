@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { ConfigModule, ConfigService } from '@nestjs/config';
+import { ConfigModule } from '@nestjs/config';
 import { CqrsModule } from '@nestjs/cqrs';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { MongooseModule } from '@nestjs/mongoose';
@@ -17,8 +17,9 @@ import { CountryOrmEntity } from './infrastructure/persistence/postgres/entities
 import { ContinentOrmEntity } from './infrastructure/persistence/postgres/entities/continent.orm-entity';
 import { ConfederationOrmEntity } from './infrastructure/persistence/postgres/entities/confederation.orm-entity';
 import { FederationOrmEntity } from './infrastructure/persistence/postgres/entities/federation.orm-entity';
+import { AssociationOrmEntity } from './infrastructure/persistence/postgres/entities/association.orm.entity';
 
-// Mongo Schemas
+import { mongooseAsyncConfig } from './infrastructure/config/mongoose.config';
 import { CountrySchema } from './infrastructure/persistence/mongo/schemas/country.schema';
 
 // Resolvers
@@ -26,6 +27,7 @@ import { CountryResolver } from './interfaces/graphql/country.resolver';
 import { ContinentResolver } from './interfaces/graphql/continent.resolver';
 import { ConfederationResolver } from './interfaces/graphql/confederation.resolver';
 import { FederationResolver } from './interfaces/graphql/federation.resolver';
+import { AssociationResolver } from './interfaces/graphql/association.resolver';
 
 // Command Handlers
 import { CreateCountryHandler } from './application/commands/country/handler/create-country.handler';
@@ -40,19 +42,25 @@ import { DeleteConfederationHandler } from './application/commands/confederation
 import { CreateFederationHandler } from './application/commands/federation/handler/create-federation.handler';
 import { UpdateFederationHandler } from './application/commands/federation/handler/update-federation.handler';
 import { DeleteFederationHandler } from './application/commands/federation/handler/delete-federation.handler';
+import { CreateAssociationHandler } from './application/commands/association/handler/create-association.handler';
+import { UpdateAssociationHandler } from './application/commands/association/handler/update-association.handler';
+import { DeleteAssociationHandler } from './application/commands/association/handler/delete-association.handler';
 
 // Query Handlers
-import { GetCountriesHandler } from './application/queries/handlers/get-countries.handler';
-import { GetCountryByIdHandler } from './application/queries/handlers/get-country-by-id.handler';
-import { GetContinentsHandler } from './application/queries/handlers/get-continents.handler';
-import { GetContinentByIdHandler } from './application/queries/handlers/get-continent-by-id.handler';
-import { GetConfederationsHandler } from './application/queries/handlers/get-confederations.handler';
-import { GetConfederationByIdHandler } from './application/queries/handlers/get-confederation-by-id.handler';
-import { GetFederationsHandler } from './application/queries/handlers/get-federations.handler';
-import { GetFederationByIdHandler } from './application/queries/handlers/get-federation-by-id.handler';
+import { GetCountriesHandler } from './application/queries/country/handler/get-countries.handler';
+import { GetCountryByIdHandler } from './application/queries/country/handler/get-country-by-id.handler';
+import { GetContinentsHandler } from './application/queries/continent/handler/get-continents.handler';
+import { GetContinentByIdHandler } from './application/queries/continent/handler/get-continent-by-id.handler';
+import { GetConfederationsHandler } from './application/queries/confederation/handler/get-confederations.handler';
+import { GetConfederationByIdHandler } from './application/queries/confederation/handler/get-confederation-by-id.handler';
+import { GetFederationsHandler } from './application/queries/federation/handler/get-federations.handler';
+import { GetFederationByIdHandler } from './application/queries/federation/handler/get-federation-by-id.handler';
+import { GetAssociationsHandler } from './application/queries/association/handler/get-associations.handler';
+import { GetAssociationByIdHandler } from './application/queries/association/handler/get-association-by-id.handler';
 
 import appConfig from './infrastructure/config/app.config';
-import databaseConfig from './infrastructure/config/database.config';
+import { typeOrmAsyncConfig } from './infrastructure/config/typeorm.config';
+import { bullAsyncConfig } from './infrastructure/config/redis.config';
 
 const CommandHandlers = [
   CreateCountryHandler,
@@ -67,6 +75,9 @@ const CommandHandlers = [
   CreateFederationHandler,
   UpdateFederationHandler,
   DeleteFederationHandler,
+  CreateAssociationHandler,
+  UpdateAssociationHandler,
+  DeleteAssociationHandler,
 ];
 
 const QueryHandlers = [
@@ -78,62 +89,30 @@ const QueryHandlers = [
   GetConfederationByIdHandler,
   GetFederationsHandler,
   GetFederationByIdHandler,
+  GetAssociationsHandler,
+  GetAssociationByIdHandler,
 ];
 
 @Module({
   imports: [
-    ConfigModule.forRoot({ isGlobal: true, load: [appConfig, databaseConfig] }),
+    ConfigModule.forRoot({ isGlobal: true, load: [appConfig] }),
     CqrsModule,
-
-    // GraphQL (code-first, Apollo Federation)
     GraphQLModule.forRoot<ApolloFederationDriverConfig>({
       driver: ApolloFederationDriver,
       autoSchemaFile: { federation: 2 },
       playground: true,
     }),
-
-    // PostgreSQL (Write)
-    TypeOrmModule.forRootAsync({
-      inject: [ConfigService],
-      useFactory: (config: ConfigService) => ({
-        type: 'postgres',
-        host: config.get('database.postgres.host', 'localhost'),
-        port: config.get('database.postgres.port', 5432),
-        username: config.get('database.postgres.username', 'fas'),
-        password: config.get('database.postgres.password', 'fas'),
-        database: config.get('database.postgres.database', 'fas_geography'),
-        autoLoadEntities: true,
-        synchronize: config.get('app.nodeEnv') === 'development',
-        ssl: process.env.POSTGRES_SSL === 'true' ? { rejectUnauthorized: false } : false,
-      }),
-    }),
+    TypeOrmModule.forRootAsync(typeOrmAsyncConfig),
     TypeOrmModule.forFeature([
       CountryOrmEntity,
       ContinentOrmEntity,
       ConfederationOrmEntity,
       FederationOrmEntity,
+      AssociationOrmEntity,
     ]),
-
-    // MongoDB (Read)
-    MongooseModule.forRootAsync({
-      inject: [ConfigService],
-      useFactory: (config: ConfigService) => ({
-        uri: config.get('database.mongo.uri'),
-      }),
-    }),
+    MongooseModule.forRootAsync(mongooseAsyncConfig),
     MongooseModule.forFeature([{ name: 'Country', schema: CountrySchema }]),
-
-    // Redis / BullMQ
-    BullModule.forRootAsync({
-      inject: [ConfigService],
-      useFactory: (config: ConfigService) => ({
-        redis: {
-          host: config.get('database.redis.host'),
-          port: config.get('database.redis.port'),
-        },
-      }),
-    }),
-
+    BullModule.forRootAsync(bullAsyncConfig),
     MessagingModule,
     RedisModule,
     HealthModule,
@@ -145,6 +124,7 @@ const QueryHandlers = [
     ContinentResolver,
     ConfederationResolver,
     FederationResolver,
+    AssociationResolver,
     ...CommandHandlers,
     ...QueryHandlers,
   ],
