@@ -10,6 +10,8 @@ import {
   AssociateSoftwareTokenCommand,
   VerifySoftwareTokenCommand,
   SetUserMFAPreferenceCommand,
+  ForgotPasswordCommand,
+  ConfirmForgotPasswordCommand,
   AuthFlowType,
   ChallengeNameType,
 } from '@aws-sdk/client-cognito-identity-provider';
@@ -141,6 +143,34 @@ export class CognitoAdapter implements AuthProvider {
       idToken: result.AuthenticationResult.IdToken,
       refreshToken: result.AuthenticationResult.RefreshToken,
     };
+  }
+
+  async forgotPassword(email: string): Promise<{ delivered: boolean }> {
+    await this.client.send(
+      new ForgotPasswordCommand({
+        ClientId: this.clientId,
+        SecretHash: this.secretHash(email),
+        Username: email,
+      }),
+    );
+    return { delivered: true };
+  }
+
+  async confirmForgotPassword(
+    email: string,
+    code: string,
+    newPassword: string,
+  ): Promise<{ confirmed: boolean }> {
+    await this.client.send(
+      new ConfirmForgotPasswordCommand({
+        ClientId: this.clientId,
+        SecretHash: this.secretHash(email),
+        Username: email,
+        ConfirmationCode: code,
+        Password: newPassword,
+      }),
+    );
+    return { confirmed: true };
   }
 
   async verifyMfa(email: string, code: string, session: string): Promise<AuthTokens> {

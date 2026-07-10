@@ -12,6 +12,8 @@ import {
 import { SignUpInput } from './inputs/signup.input';
 import { ConfirmSignUpInput } from './inputs/confirm-signup.input';
 import { SignInInput } from './inputs/signin.input';
+import { ForgotPasswordInput } from './inputs/forgot-password.input';
+import { ForgotPasswordConfirmInput } from './inputs/confirm-forgot-password.input';
 import { VerifyMfaInput } from './inputs/verify-mfa.input';
 import { SetupMfaInput } from './inputs/setup-mfa.input';
 import { VerifyMfaSetupInput } from './inputs/verify-mfa-setup-input';
@@ -25,14 +27,28 @@ export class AuthResolver {
     return this.authService.signUp(input);
   }
 
-  @Mutation(() => ConfirmResponse)
+  @Mutation(() => ConfirmResponse, { name: 'signUpConfirm' })
   confirmSignUp(@Args('input') input: ConfirmSignUpInput): Promise<ConfirmResponse> {
     return this.authService.confirmSignUp(input.email, input.code);
   }
 
-  @Mutation(() => SignInResponse)
+  @Mutation(() => SignInResponse, { name: 'signIn' })
   signIn(@Args('input') input: SignInInput): Promise<SignInResponse> {
     return this.authService.signIn(input);
+  }
+
+  @Mutation(() => ConfirmResponse, { name: 'forgotPassword' })
+  forgotPassword(@Args('input') input: ForgotPasswordInput): Promise<ConfirmResponse> {
+    return this.authService
+      .forgotPassword(input.email)
+      .then(({ delivered }) => ({ confirmed: delivered }));
+  }
+
+  @Mutation(() => ConfirmResponse, { name: 'forgotPasswordConfirm' })
+  confirmForgotPassword(
+    @Args('input') input: ForgotPasswordConfirmInput,
+  ): Promise<ConfirmResponse> {
+    return this.authService.confirmForgotPassword(input.email, input.code, input.newPassword);
   }
 
   @Mutation(() => AuthTokensResponse)

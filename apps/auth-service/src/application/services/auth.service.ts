@@ -33,6 +33,14 @@ export class AuthService {
     return this.authProvider.signIn(credentials);
   }
 
+  forgotPassword(email: string) {
+    return this.authProvider.forgotPassword(email);
+  }
+
+  confirmForgotPassword(email: string, code: string, newPassword: string) {
+    return this.authProvider.confirmForgotPassword(email, code, newPassword);
+  }
+
   verifyMfa(email: string, code: string, session: string) {
     return this.authProvider.verifyMfa(email, code, session);
   }

@@ -10,6 +10,12 @@ export interface AuthProvider {
   signUp(credentials: SignUpCredentials): Promise<SignUpResult>;
   confirmSignUp(email: string, code: string): Promise<{ confirmed: boolean }>;
   signIn(credentials: SignInCredentials): Promise<SignInResult>;
+  forgotPassword(email: string): Promise<{ delivered: boolean }>;
+  confirmForgotPassword(
+    email: string,
+    code: string,
+    newPassword: string,
+  ): Promise<{ confirmed: boolean }>;
   verifyMfa(email: string, code: string, session: string): Promise<AuthTokens>;
   setupMfa(accessToken: string): Promise<{ secretCode: string }>;
   verifyMfaSetup(accessToken: string, code: string): Promise<{ mfaEnabled: boolean }>;
