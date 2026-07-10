@@ -7,6 +7,8 @@ import { CountryOrmEntity } from '../persistence/postgres/entities/country.orm-e
 import { ConfederationOrmEntity } from '../persistence/postgres/entities/confederation.orm-entity';
 import { FederationOrmEntity } from '../persistence/postgres/entities/federation.orm-entity';
 import { AssociationOrmEntity } from '../persistence/postgres/entities/association.orm.entity';
+import { CityOrmEntity } from '../persistence/postgres/entities/city.orm-entity';
+import { StadiumOrmEntity } from '../persistence/postgres/entities/stadium.orm-entity';
 
 dotenvConfig({ path: '.env' });
 
@@ -37,6 +39,8 @@ export const connectionSource = new DataSource({
     ConfederationOrmEntity,
     FederationOrmEntity,
     AssociationOrmEntity,
+    CityOrmEntity,
+    StadiumOrmEntity,
   ],
   migrations: ['src/infrastructure/persistence/migrations/*.ts'],
 } as DataSourceOptions);

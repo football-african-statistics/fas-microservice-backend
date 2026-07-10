@@ -19,6 +19,8 @@ import { ContinentOrmEntity } from './infrastructure/persistence/postgres/entiti
 import { ConfederationOrmEntity } from './infrastructure/persistence/postgres/entities/confederation.orm-entity';
 import { FederationOrmEntity } from './infrastructure/persistence/postgres/entities/federation.orm-entity';
 import { AssociationOrmEntity } from './infrastructure/persistence/postgres/entities/association.orm.entity';
+import { CityOrmEntity } from './infrastructure/persistence/postgres/entities/city.orm-entity';
+import { StadiumOrmEntity } from './infrastructure/persistence/postgres/entities/stadium.orm-entity';
 
 import { mongooseAsyncConfig } from './infrastructure/config/mongoose.config';
 import { CountrySchema } from './infrastructure/persistence/mongo/schemas/country.schema';
@@ -31,6 +33,8 @@ import { ConfederationResolver } from './interfaces/graphql/confederation.resolv
 import { FederationResolver } from './interfaces/graphql/federation.resolver';
 import { AssociationResolver } from './interfaces/graphql/association.resolver';
 import { ContinentMapResolver } from './interfaces/graphql/continent-map.resolver';
+import { CityResolver } from './interfaces/graphql/city.resolver';
+import { StadiumResolver } from './interfaces/graphql/stadium.resolver';
 
 // Command Handlers
 import { CreateCountryHandler } from './application/commands/country/handler/create-country.handler';
@@ -48,6 +52,12 @@ import { DeleteFederationHandler } from './application/commands/federation/handl
 import { CreateAssociationHandler } from './application/commands/association/handler/create-association.handler';
 import { UpdateAssociationHandler } from './application/commands/association/handler/update-association.handler';
 import { DeleteAssociationHandler } from './application/commands/association/handler/delete-association.handler';
+import { CreateCityHandler } from './application/commands/city/handler/create-city.handler';
+import { UpdateCityHandler } from './application/commands/city/handler/update-city.handler';
+import { DeleteCityHandler } from './application/commands/city/handler/delete-city.handler';
+import { CreateStadiumHandler } from './application/commands/stadium/handler/create-stadium.handler';
+import { UpdateStadiumHandler } from './application/commands/stadium/handler/update-stadium.handler';
+import { DeleteStadiumHandler } from './application/commands/stadium/handler/delete-stadium.handler';
 
 // Query Handlers
 import { GetCountriesHandler } from './application/queries/country/handler/get-countries.handler';
@@ -61,6 +71,10 @@ import { GetFederationByIdHandler } from './application/queries/federation/handl
 import { GetAssociationsHandler } from './application/queries/association/handler/get-associations.handler';
 import { GetAssociationByIdHandler } from './application/queries/association/handler/get-association-by-id.handler';
 import { GetContinentMapHandler } from './application/queries/continent-map/handler/get-continent-map.handler';
+import { GetCitiesHandler } from './application/queries/city/handler/get-cities.handler';
+import { GetCityByIdHandler } from './application/queries/city/handler/get-city-by-id.handler';
+import { GetStadiumsHandler } from './application/queries/stadium/handler/get-stadiums.handler';
+import { GetStadiumByIdHandler } from './application/queries/stadium/handler/get-stadium-by-id.handler';
 
 import { ContinentMapSyncJob } from './application/jobs/continent-map-sync.job';
 
@@ -84,6 +98,12 @@ const CommandHandlers = [
   CreateAssociationHandler,
   UpdateAssociationHandler,
   DeleteAssociationHandler,
+  CreateCityHandler,
+  UpdateCityHandler,
+  DeleteCityHandler,
+  CreateStadiumHandler,
+  UpdateStadiumHandler,
+  DeleteStadiumHandler,
 ];
 
 const QueryHandlers = [
@@ -98,6 +118,10 @@ const QueryHandlers = [
   GetAssociationsHandler,
   GetAssociationByIdHandler,
   GetContinentMapHandler,
+  GetCitiesHandler,
+  GetCityByIdHandler,
+  GetStadiumsHandler,
+  GetStadiumByIdHandler,
 ];
 
 @Module({
@@ -117,6 +141,8 @@ const QueryHandlers = [
       ConfederationOrmEntity,
       FederationOrmEntity,
       AssociationOrmEntity,
+      CityOrmEntity,
+      StadiumOrmEntity,
     ]),
     MongooseModule.forRootAsync(mongooseAsyncConfig),
     MongooseModule.forFeature([
@@ -137,6 +163,8 @@ const QueryHandlers = [
     FederationResolver,
     AssociationResolver,
     ContinentMapResolver,
+    CityResolver,
+    StadiumResolver,
     ContinentMapSyncJob,
     ...CommandHandlers,
     ...QueryHandlers,
