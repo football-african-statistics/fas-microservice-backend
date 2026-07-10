@@ -1,11 +1,11 @@
 import 'dotenv/config';
 
-import { AssociationOrmEntity } from '@infrastructure/persistence/postgres/entities/association.orm.entity';
-import { connectionSource } from '@infrastructure/config/typeorm.config';
-import { ContinentOrmEntity } from '@infrastructure/persistence/postgres/entities/continent.orm-entity';
-import { CountryOrmEntity } from '@infrastructure/persistence/postgres/entities/country.orm-entity';
-import { ConfederationOrmEntity } from '@infrastructure/persistence/postgres/entities/confederation.orm-entity';
-import { FederationOrmEntity } from '@infrastructure/persistence/postgres/entities/federation.orm-entity';
+import { AssociationOrmEntity } from '../postgres/entities/association.orm.entity';
+import { connectionSource } from '../../config/typeorm.config';
+import { ContinentOrmEntity } from '../postgres/entities/continent.orm-entity';
+import { CountryOrmEntity } from '../postgres/entities/country.orm-entity';
+import { ConfederationOrmEntity } from '../postgres/entities/confederation.orm-entity';
+import { FederationOrmEntity } from '../postgres/entities/federation.orm-entity';
 
 async function seed() {
   await connectionSource.initialize();
