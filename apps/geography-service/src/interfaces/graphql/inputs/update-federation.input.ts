@@ -21,8 +21,22 @@ export class UpdateFederationInput {
 
   @Field({ nullable: true })
   @IsOptional()
+  @IsString()
+  @Length(1, 15)
+  @IsUniqueExceptSelf(FederationOrmEntity, 'code', 'id', {
+    message: 'Federation code already exists',
+  })
+  code?: string;
+
+  @Field({ nullable: true })
+  @IsOptional()
   @IsUUID()
   confederationId?: string;
+
+  @Field({ nullable: true })
+  @IsOptional()
+  @IsUUID()
+  associationId?: string;
 
   @Field({ nullable: true })
   @IsOptional()
