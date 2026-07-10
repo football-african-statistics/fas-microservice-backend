@@ -1,10 +1,11 @@
 import 'dotenv/config';
 
-import { ContinentOrmEntity } from '../postgres/entities/continent.orm-entity';
-import { CountryOrmEntity } from '../postgres/entities/country.orm-entity';
-import { ConfederationOrmEntity } from '../postgres/entities/confederation.orm-entity';
-import { FederationOrmEntity } from '../postgres/entities/federation.orm-entity';
-import { connectionSource } from '../../config/typeorm.config';
+import { AssociationOrmEntity } from '@infrastructure/persistence/postgres/entities/association.orm.entity';
+import { connectionSource } from '@infrastructure/config/typeorm.config';
+import { ContinentOrmEntity } from '@infrastructure/persistence/postgres/entities/continent.orm-entity';
+import { CountryOrmEntity } from '@infrastructure/persistence/postgres/entities/country.orm-entity';
+import { ConfederationOrmEntity } from '@infrastructure/persistence/postgres/entities/confederation.orm-entity';
+import { FederationOrmEntity } from '@infrastructure/persistence/postgres/entities/federation.orm-entity';
 
 async function seed() {
   await connectionSource.initialize();
@@ -15,6 +16,7 @@ async function seed() {
   const continentRepo = connectionSource.getRepository(ContinentOrmEntity);
   const countryRepo = connectionSource.getRepository(CountryOrmEntity);
   const confederationRepo = connectionSource.getRepository(ConfederationOrmEntity);
+  const associationRepo = connectionSource.getRepository(AssociationOrmEntity);
   const federationRepo = connectionSource.getRepository(FederationOrmEntity);
 
   const continents = await continentRepo.save(
@@ -28,6 +30,62 @@ async function seed() {
     confederationRepo.create([{ name: 'Confédération Africaine de Football', acronym: 'CAF' }]),
   );
   console.log(`  ✓ ${confederations.length} confederations`);
+
+  const confederation = confederations.find((c) => c.acronym === 'CAF')!;
+
+  const associations = await associationRepo.save(
+    associationRepo.create([
+      {
+        name: 'Union of North African Football',
+        confederation: {
+          id: confederation.id,
+        },
+        confederationId: confederation.id,
+        code: 'UNAF',
+      },
+      {
+        name: 'West African Football Union - Zone A',
+        confederation: {
+          id: confederation.id,
+        },
+        confederationId: confederation.id,
+        code: 'WAFU A',
+      },
+      {
+        name: 'West African Football Union - Zone B',
+        confederation: {
+          id: confederation.id,
+        },
+        confederationId: confederation.id,
+        code: 'WAFU B',
+      },
+      {
+        name: 'Union of Central African Football Associations',
+        confederation: {
+          id: confederation.id,
+        },
+        confederationId: confederation.id,
+        code: 'UNIFFAC',
+      },
+      {
+        name: 'Council of East and Central Africa Football Associations',
+        confederation: {
+          id: confederation.id,
+        },
+        confederationId: confederation.id,
+        code: 'CECAFA',
+      },
+      {
+        name: 'Council of Southern Africa Football Associations',
+        confederation: {
+          id: confederation.id,
+        },
+        confederationId: confederation.id,
+        code: 'COSAFA',
+      },
+    ]),
+  );
+  console.log(`  ✓ ${confederations.length} associations`);
 
   const caf = confederations.find((c) => c.acronym === 'CAF')!;
 
