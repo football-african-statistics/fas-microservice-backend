@@ -1,0 +1,58 @@
+import {
+  Entity,
+  Column,
+  PrimaryGeneratedColumn,
+  CreateDateColumn,
+  UpdateDateColumn,
+  ManyToOne,
+  JoinColumn,
+  OneToMany,
+} from 'typeorm';
+import { TeamOrmEntity } from './team.orm-entity';
+import { CoachHistoryOrmEntity } from './coach-history.orm-entity';
+
+@Entity('coach')
+export class CoachOrmEntity {
+  @PrimaryGeneratedColumn('uuid', { name: 'coach_id' })
+  id!: string;
+
+  @ManyToOne(() => TeamOrmEntity, { nullable: true })
+  @JoinColumn({ name: 'current_team_id' })
+  currentTeam?: TeamOrmEntity;
+
+  @Column({ name: 'current_team_id', nullable: true })
+  currentTeamId?: string;
+
+  @Column({ length: 75, name: 'first_name' })
+  firstName!: string;
+
+  @Column({ length: 75, name: 'last_name' })
+  lastName!: string;
+
+  @Column({ type: 'date', name: 'date_of_birth' })
+  dateOfBirth!: Date;
+
+  @Column({ length: 3 })
+  nationality!: string;
+
+  @Column('text', { array: true })
+  languages!: string[];
+
+  @Column({ length: 50, name: 'license_type' })
+  licenseType!: string;
+
+  @Column({ type: 'date', nullable: true, name: 'contract_until' })
+  contractUntil?: Date;
+
+  @Column({ length: 150, nullable: true, name: 'assistant_name' })
+  assistantName?: string;
+
+  @OneToMany(() => CoachHistoryOrmEntity, (history) => history.coach)
+  history!: CoachHistoryOrmEntity[];
+
+  @CreateDateColumn()
+  createdAt!: Date;
+
+  @UpdateDateColumn()
+  updatedAt!: Date;
+}

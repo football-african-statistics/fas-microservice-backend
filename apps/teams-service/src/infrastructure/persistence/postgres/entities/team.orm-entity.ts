@@ -1,0 +1,52 @@
+import {
+  Entity,
+  Column,
+  PrimaryGeneratedColumn,
+  CreateDateColumn,
+  OneToMany,
+  BeforeInsert,
+  BeforeUpdate,
+} from 'typeorm';
+import slugify from 'slugify';
+import { PlayerOrmEntity } from './player.orm-entity';
+
+@Entity('teams')
+export class TeamOrmEntity {
+  @PrimaryGeneratedColumn('uuid', { name: 'team_id' })
+  id!: string;
+
+  @Column({ name: 'federation_id' })
+  federationId!: string;
+
+  @Column({ length: 100 })
+  name!: string;
+
+  @Column({ length: 255, nullable: true, name: 'logo_url' })
+  logoUrl?: string;
+
+  @Column({ default: false, name: 'is_national_team' })
+  isNationalTeam!: boolean;
+
+  @Column({
+    type: 'enum',
+    enum: ['MASCULINE', 'FEMININE', 'MIXED'],
+    default: 'MASCULINE',
+    name: 'team_gender',
+  })
+  teamGender!: string;
+
+  @OneToMany(() => PlayerOrmEntity, (player) => player.team)
+  players!: PlayerOrmEntity[];
+
+  @Column({ type: 'text', nullable: true })
+  slug!: string;
+
+  @CreateDateColumn()
+  createdAt!: Date;
+
+  @BeforeInsert()
+  @BeforeUpdate()
+  generateSlug() {
+    this.slug = slugify(this.name, { lower: true });
+  }
+}

@@ -1,0 +1,72 @@
+import {
+  Entity,
+  Column,
+  PrimaryGeneratedColumn,
+  CreateDateColumn,
+  UpdateDateColumn,
+  ManyToOne,
+  JoinColumn,
+} from 'typeorm';
+import { TeamOrmEntity } from './team.orm-entity';
+
+@Entity('player')
+export class PlayerOrmEntity {
+  @PrimaryGeneratedColumn('uuid', { name: 'player_id' })
+  id!: string;
+
+  @ManyToOne(() => TeamOrmEntity, (team) => team.players, { onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'team_id' })
+  team?: TeamOrmEntity;
+
+  @Column({ name: 'team_id', nullable: true })
+  teamId?: string;
+
+  @Column({ length: 75, name: 'first_name' })
+  firstName!: string;
+
+  @Column({ length: 75, name: 'last_name' })
+  lastName!: string;
+
+  @Column({ type: 'date', name: 'date_of_birth' })
+  dateOfBirth!: Date;
+
+  @Column({ length: 3 })
+  nationality!: string;
+
+  @Column({ type: 'enum', enum: ['GOALKEEPER', 'DEFENDER', 'MIDFIELDER', 'FORWARD'] })
+  position!: string;
+
+  @Column({ nullable: true, name: 'shirt_number' })
+  shirtNumber?: number;
+
+  @Column({ nullable: true, name: 'height_cm' })
+  heightCm?: number;
+
+  @Column({ nullable: true, name: 'weight_kg' })
+  weightKg?: number;
+
+  @Column({
+    type: 'enum',
+    enum: ['LEFT', 'RIGHT', 'AMBIDEXTROUS'],
+    default: 'RIGHT',
+    name: 'preferred_foot',
+  })
+  preferredFoot!: string;
+
+  @Column({ default: true, name: 'is_active' })
+  isActive!: boolean;
+
+  @Column({
+    type: 'enum',
+    enum: ['PUBLIC', 'RESTRICTED', 'CONFIDENTIAL'],
+    default: 'PUBLIC',
+    name: 'data_tier',
+  })
+  dataTier!: string;
+
+  @CreateDateColumn()
+  createdAt!: Date;
+
+  @UpdateDateColumn()
+  updatedAt!: Date;
+}
