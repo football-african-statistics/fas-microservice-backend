@@ -1,0 +1,49 @@
+import { ObjectType, Field, ID, Int } from '@nestjs/graphql';
+
+@ObjectType({ description: 'Football player entity' })
+export class PlayerType {
+  @Field(() => ID)
+  id!: string;
+
+  @Field({ description: 'Player first name' })
+  firstName!: string;
+
+  @Field({ description: 'Player last name' })
+  lastName!: string;
+
+  @Field({ description: 'Date of birth' })
+  dateOfBirth!: Date;
+
+  @Field({ description: 'Nationality code (3 chars)' })
+  nationality!: string;
+
+  @Field({ description: 'Playing position' })
+  position!: string;
+
+  @Field(() => Int, { nullable: true, description: 'Shirt number' })
+  shirtNumber?: number;
+
+  @Field(() => Int, { nullable: true, description: 'Height in cm' })
+  heightCm?: number;
+
+  @Field(() => Int, { nullable: true, description: 'Weight in kg' })
+  weightKg?: number;
+
+  @Field({ description: 'Preferred foot' })
+  preferredFoot!: string;
+
+  @Field({ description: 'Whether player is active' })
+  isActive!: boolean;
+
+  @Field({ description: 'Data tier classification' })
+  dataTier!: string;
+
+  @Field({ nullable: true, description: 'Team ID' })
+  teamId?: string;
+
+  @Field({ description: 'Creation date' })
+  createdAt!: Date;
+
+  @Field({ description: 'Last update date' })
+  updatedAt!: Date;
+}
