@@ -70,12 +70,50 @@ phases:
 
   build:
     commands:
-      - echo "Building Docker images [$IMAGE_TAG] for linux/arm64..."
+      - echo "Building Docker images [$IMAGE_TAG] for linux/arm64 (parallel with cache)..."
       - docker buildx create --use --name arm_builder || docker buildx use arm_builder
-      - docker buildx build --platform linux/arm64 --target gateway -t $ECR_REGISTRY/$ECR_PREFIX/gateway:$IMAGE_TAG -t $ECR_REGISTRY/$ECR_PREFIX/gateway:latest --push .
-      - docker buildx build --platform linux/arm64 --target auth -t $ECR_REGISTRY/$ECR_PREFIX/auth:$IMAGE_TAG -t $ECR_REGISTRY/$ECR_PREFIX/auth:latest --push .
-      - docker buildx build --platform linux/arm64 --target geography -t $ECR_REGISTRY/$ECR_PREFIX/geography:$IMAGE_TAG -t $ECR_REGISTRY/$ECR_PREFIX/geography:latest --push .
-      - docker buildx build --platform linux/arm64 --target teams -t $ECR_REGISTRY/$ECR_PREFIX/teams:$IMAGE_TAG -t $ECR_REGISTRY/$ECR_PREFIX/teams:latest --push .
+      - |
+        # Build all services in parallel with ECR layer cache
+        docker buildx build --platform linux/arm64 --target gateway \
+          --cache-from type=registry,ref=$ECR_REGISTRY/$ECR_PREFIX/gateway:cache \
+          --cache-to type=registry,ref=$ECR_REGISTRY/$ECR_PREFIX/gateway:cache,mode=max \
+          -t $ECR_REGISTRY/$ECR_PREFIX/gateway:$IMAGE_TAG \
+          -t $ECR_REGISTRY/$ECR_PREFIX/gateway:latest --push . &
+        PID_GATEWAY=$!
+
+        docker buildx build --platform linux/arm64 --target auth \
+          --cache-from type=registry,ref=$ECR_REGISTRY/$ECR_PREFIX/auth:cache \
+          --cache-to type=registry,ref=$ECR_REGISTRY/$ECR_PREFIX/auth:cache,mode=max \
+          -t $ECR_REGISTRY/$ECR_PREFIX/auth:$IMAGE_TAG \
+          -t $ECR_REGISTRY/$ECR_PREFIX/auth:latest --push . &
+        PID_AUTH=$!
+
+        docker buildx build --platform linux/arm64 --target geography \
+          --cache-from type=registry,ref=$ECR_REGISTRY/$ECR_PREFIX/geography:cache \
+          --cache-to type=registry,ref=$ECR_REGISTRY/$ECR_PREFIX/geography:cache,mode=max \
+          -t $ECR_REGISTRY/$ECR_PREFIX/geography:$IMAGE_TAG \
+          -t $ECR_REGISTRY/$ECR_PREFIX/geography:latest --push . &
+        PID_GEOGRAPHY=$!
+
+        docker buildx build --platform linux/arm64 --target teams \
+          --cache-from type=registry,ref=$ECR_REGISTRY/$ECR_PREFIX/teams:cache \
+          --cache-to type=registry,ref=$ECR_REGISTRY/$ECR_PREFIX/teams:cache,mode=max \
+          -t $ECR_REGISTRY/$ECR_PREFIX/teams:$IMAGE_TAG \
+          -t $ECR_REGISTRY/$ECR_PREFIX/teams:latest --push . &
+        PID_TEAMS=$!
+
+        # Wait for all builds and fail if any fails
+        FAILED=0
+        wait $PID_GATEWAY || FAILED=1
+        wait $PID_AUTH || FAILED=1
+        wait $PID_GEOGRAPHY || FAILED=1
+        wait $PID_TEAMS || FAILED=1
+
+        if [ $FAILED -ne 0 ]; then
+          echo "ERROR: One or more Docker builds failed"
+          exit 1
+        fi
+        echo "All images built and pushed successfully"
       - echo "Ensuring databases exist in RDS..."
       - |
         PGPASSWORD=$(grep POSTGRES_PASSWORD .env | cut -d= -f2 | tr -d '"') \
