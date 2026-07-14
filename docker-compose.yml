@@ -44,6 +44,20 @@ services:
       redis:
         condition: service_healthy
 
+  teams-service:
+    build:
+      context: .
+      dockerfile: apps/teams-service/Dockerfile.dev
+    ports:
+      - "3002:3002"
+    env_file: apps/teams-service/.env
+    volumes:
+      - ./apps/teams-service/src:/app/apps/teams-service/src
+      - ./libs:/app/libs
+    depends_on:
+      postgres:
+        condition: service_healthy     
+
   postgres:
     image: postgres:16-alpine
     environment:
