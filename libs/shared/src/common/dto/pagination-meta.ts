@@ -1,7 +1,9 @@
 import { Type } from '@nestjs/common';
 import { ObjectType, Field, Int } from '@nestjs/graphql';
+import { Directive } from '@nestjs/graphql';
 
 @ObjectType()
+@Directive('@shareable')
 export class PaginationMeta {
   @Field(() => Int)
   total!: number;
