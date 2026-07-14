@@ -11,6 +11,7 @@ services:
       - GATEWAY_PORT=3000
       - AUTH_SERVICE_URL=http://auth:3001/graphql
       - GEOGRAPHY_SERVICE_URL=http://geography:3002/graphql
+      - TEAMS_SERVICE_URL=http://teams:3003/graphql
     depends_on:
       auth:
         condition: service_healthy
@@ -54,7 +55,23 @@ services:
       redis:
         condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "wget --spider -q http://localhost:3002/health || exit 1"]
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3002/graphql --post-data='{\"query\":\"{__typename}\"}' --header='Content-Type: application/json' || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    restart: always
+
+  teams:
+    image: ${ECR_REGISTRY}/${ECR_PREFIX}/teams:${IMAGE_TAG}
+    ports:
+      - "3003:3003"
+    env_file: .env
+    environment:
+      - NODE_ENV=${NODE_ENV}
+      - PORT=3003
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3003/graphql --post-data='{\"query\":\"{__typename}\"}' --header='Content-Type: application/json' || exit 1"]
       interval: 15s
       timeout: 10s
       retries: 5

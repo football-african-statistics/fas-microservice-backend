@@ -21,12 +21,12 @@ import { ResilientIntrospectAndCompose } from './resilient-compose';
             {
               name: 'auth',
               url: process.env.AUTH_SERVICE_URL ?? 'http://localhost:3001/graphql',
-              required: true,
+              required: false,
             },
             {
               name: 'geography',
               url: process.env.GEOGRAPHY_SERVICE_URL ?? 'http://localhost:3000/graphql',
-              required: true,
+              required: false,
             },
             {
               name: 'teams',

@@ -75,6 +75,15 @@ phases:
       - docker buildx build --platform linux/arm64 --target gateway -t $ECR_REGISTRY/$ECR_PREFIX/gateway:$IMAGE_TAG -t $ECR_REGISTRY/$ECR_PREFIX/gateway:latest --push .
       - docker buildx build --platform linux/arm64 --target auth -t $ECR_REGISTRY/$ECR_PREFIX/auth:$IMAGE_TAG -t $ECR_REGISTRY/$ECR_PREFIX/auth:latest --push .
       - docker buildx build --platform linux/arm64 --target geography -t $ECR_REGISTRY/$ECR_PREFIX/geography:$IMAGE_TAG -t $ECR_REGISTRY/$ECR_PREFIX/geography:latest --push .
+      - docker buildx build --platform linux/arm64 --target teams -t $ECR_REGISTRY/$ECR_PREFIX/teams:$IMAGE_TAG -t $ECR_REGISTRY/$ECR_PREFIX/teams:latest --push .
+      - echo "Ensuring databases exist in RDS..."
+      - |
+        PGPASSWORD=$(grep POSTGRES_PASSWORD .env | cut -d= -f2 | tr -d '"') \
+        psql -h $(grep POSTGRES_HOST .env | cut -d= -f2 | tr -d '"') \
+             -U $(grep POSTGRES_USER .env | cut -d= -f2 | tr -d '"') \
+             -d postgres \
+             -c "SELECT 'CREATE DATABASE fas_teams' WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'fas_teams')\gexec" \
+        || echo "DB creation skipped (may already exist)"
 
   post_build:
     commands:
