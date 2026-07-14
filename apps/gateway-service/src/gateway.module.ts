@@ -28,6 +28,11 @@ import { ResilientIntrospectAndCompose } from './resilient-compose';
               url: process.env.GEOGRAPHY_SERVICE_URL ?? 'http://localhost:3000/graphql',
               required: true,
             },
+            {
+              name: 'teams',
+              url: process.env.TEAMS_SERVICE_URL ?? 'http://localhost:3002/graphql',
+              required: true,
+            },
           ],
           10000,
         ),
