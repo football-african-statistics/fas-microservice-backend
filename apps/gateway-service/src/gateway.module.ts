@@ -31,7 +31,7 @@ import { ResilientIntrospectAndCompose } from './resilient-compose';
             {
               name: 'teams',
               url: process.env.TEAMS_SERVICE_URL ?? 'http://localhost:3002/graphql',
-              required: true,
+              required: false,
             },
           ],
           10000,
