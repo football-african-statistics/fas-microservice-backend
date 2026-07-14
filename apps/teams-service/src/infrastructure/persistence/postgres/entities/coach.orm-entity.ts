@@ -8,7 +8,8 @@ import {
   JoinColumn,
   OneToMany,
 } from 'typeorm';
-import { TeamOrmEntity } from './team.orm-entity';
+import type { Relation } from 'typeorm';
+import type { TeamOrmEntity } from './team.orm-entity';
 import { CoachHistoryOrmEntity } from './coach-history.orm-entity';
 
 @Entity('coach')
@@ -16,9 +17,9 @@ export class CoachOrmEntity {
   @PrimaryGeneratedColumn('uuid', { name: 'coach_id' })
   id!: string;
 
-  @ManyToOne(() => TeamOrmEntity, { nullable: true })
+  @ManyToOne('TeamOrmEntity', { nullable: true })
   @JoinColumn({ name: 'current_team_id' })
-  currentTeam?: TeamOrmEntity;
+  currentTeam?: Relation<TeamOrmEntity>;
 
   @Column({ name: 'current_team_id', nullable: true })
   currentTeamId?: string;

@@ -6,16 +6,17 @@ import {
   ManyToOne,
   JoinColumn,
 } from 'typeorm';
-import { CoachOrmEntity } from './coach.orm-entity';
+import type { Relation } from 'typeorm';
+import type { CoachOrmEntity } from './coach.orm-entity';
 
 @Entity('coach_history')
 export class CoachHistoryOrmEntity {
   @PrimaryGeneratedColumn('uuid', { name: 'history_id' })
   id!: string;
 
-  @ManyToOne(() => CoachOrmEntity, (coach) => coach.history, { onDelete: 'CASCADE' })
+  @ManyToOne('CoachOrmEntity', 'history', { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'coach_id' })
-  coach!: CoachOrmEntity;
+  coach!: Relation<CoachOrmEntity>;
 
   @Column({ name: 'coach_id' })
   coachId!: string;

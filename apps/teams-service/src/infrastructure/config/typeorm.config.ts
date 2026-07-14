@@ -11,7 +11,7 @@ const postgresConfig = {
   port: parseInt(process.env.POSTGRES_PORT ?? '5432', 10),
   username: process.env.POSTGRES_USER || 'fas',
   password: process.env.POSTGRES_PASSWORD || 'fas',
-  database: process.env.GEO_POSTGRES_DB || process.env.POSTGRES_DB || 'fas_teams',
+  database: process.env.TEAMS_POSTGRES_DB || 'fas_teams',
   ssl: process.env.POSTGRES_SSL === 'true' ? { rejectUnauthorized: false } : false,
 };
 

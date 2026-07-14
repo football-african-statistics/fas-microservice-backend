@@ -7,16 +7,17 @@ import {
   ManyToOne,
   JoinColumn,
 } from 'typeorm';
-import { TeamOrmEntity } from './team.orm-entity';
+import type { Relation } from 'typeorm';
+import type { TeamOrmEntity } from './team.orm-entity';
 
 @Entity('player')
 export class PlayerOrmEntity {
   @PrimaryGeneratedColumn('uuid', { name: 'player_id' })
   id!: string;
 
-  @ManyToOne(() => TeamOrmEntity, (team) => team.players, { onDelete: 'SET NULL' })
+  @ManyToOne('TeamOrmEntity', 'players', { onDelete: 'SET NULL' })
   @JoinColumn({ name: 'team_id' })
-  team?: TeamOrmEntity;
+  team?: Relation<TeamOrmEntity>;
 
   @Column({ name: 'team_id', nullable: true })
   teamId?: string;

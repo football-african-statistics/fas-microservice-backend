@@ -6,7 +6,8 @@ import {
   ManyToOne,
   JoinColumn,
 } from 'typeorm';
-import { CoachOrmEntity } from './coach.orm-entity';
+import type { Relation } from 'typeorm';
+import type { CoachOrmEntity } from './coach.orm-entity';
 import { CoachTacticalAttributeOrmEntity } from './coach-tactical-attribute.orm-entity';
 
 @Entity('coach_attribute_score')
@@ -14,9 +15,9 @@ export class CoachAttributeScoreOrmEntity {
   @PrimaryGeneratedColumn('uuid', { name: 'score_id' })
   id!: string;
 
-  @ManyToOne(() => CoachOrmEntity, { onDelete: 'CASCADE' })
+  @ManyToOne('CoachOrmEntity', { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'coach_id' })
-  coach!: CoachOrmEntity;
+  coach!: Relation<CoachOrmEntity>;
 
   @Column({ name: 'coach_id' })
   coachId!: string;
