@@ -40,10 +40,6 @@ export class UpdateFederationInput {
 
   @Field({ nullable: true })
   @IsOptional()
-  @IsString()
-  @Length(2, 3)
-  @IsUniqueExceptSelf(FederationOrmEntity, 'countryCode', 'id', {
-    message: 'Country code already exists',
-  })
-  countryCode?: string;
+  @IsUUID()
+  countryId?: string;
 }

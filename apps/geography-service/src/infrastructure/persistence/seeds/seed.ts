@@ -28,8 +28,8 @@ async function seed() {
   // 4. Countries (depends on: continent)
   const countries = await seedCountries(connectionSource, africa.id);
 
-  // 5. Federations (depends on: confederation, associations)
-  await seedFederations(connectionSource, caf.id, associations);
+  // 5. Federations (depends on: confederation, associations, countries)
+  await seedFederations(connectionSource, caf.id, associations, countries);
 
   // 6. Cities (depends on: countries)
   const cities = await seedCities(connectionSource, countries);

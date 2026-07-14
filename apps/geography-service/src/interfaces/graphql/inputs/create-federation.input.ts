@@ -1,6 +1,7 @@
 import { IsUnique, ValueExistsValidator } from '@fas/helpers';
 import { ConfederationOrmEntity } from '../../../infrastructure/persistence/postgres/entities/confederation.orm-entity';
 import { AssociationOrmEntity } from '../../../infrastructure/persistence/postgres/entities/association.orm.entity';
+import { CountryOrmEntity } from '../../../infrastructure/persistence/postgres/entities/country.orm-entity';
 import { FederationOrmEntity } from '../../../infrastructure/persistence/postgres/entities/federation.orm-entity';
 import { InputType, Field } from '@nestjs/graphql';
 import { IsString, IsNotEmpty, IsUUID, Length, Validate } from 'class-validator';
@@ -35,9 +36,10 @@ export class CreateFederationInput {
   })
   associationId!: string;
 
-  @Field({ description: 'ISO 3166-1 alpha-3 country code (e.g. CMR, NGA)' })
-  @IsString()
-  @Length(2, 3)
-  @IsUnique(FederationOrmEntity, 'countryCode', { message: 'Country code already exists' })
-  countryCode!: string;
+  @Field()
+  @IsUUID()
+  @Validate(ValueExistsValidator, [CountryOrmEntity], {
+    message: 'The country does not exist',
+  })
+  countryId!: string;
 }

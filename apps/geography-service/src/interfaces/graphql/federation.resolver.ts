@@ -59,7 +59,14 @@ export class FederationResolver {
     @Args('input') input: UpdateFederationInput,
   ) {
     return this.commandBus.execute(
-      new UpdateFederationCommand(id, input.name, input.confederationId, input.countryCode),
+      new UpdateFederationCommand(
+        id,
+        input.name,
+        input.code,
+        input.confederationId,
+        input.associationId,
+        input.countryId,
+      ),
     );
   }
 

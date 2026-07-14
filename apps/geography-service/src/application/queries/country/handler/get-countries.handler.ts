@@ -1,21 +1,29 @@
 import { IQueryHandler, QueryHandler } from '@nestjs/cqrs';
-import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
 import { buildPaginationMeta } from '@fas/shared';
 import { GetCountriesQuery } from '../get-countries.query';
-import { CountryReadModel } from '../../../../infrastructure/persistence/mongo/schemas/country.schema';
+import { ILike, Repository } from 'typeorm';
+import slugify from 'slugify';
+import { InjectRepository } from '@nestjs/typeorm';
+import { CountryOrmEntity } from '@infrastructure/persistence/postgres/entities/country.orm-entity';
 
 @QueryHandler(GetCountriesQuery)
 export class GetCountriesHandler implements IQueryHandler<GetCountriesQuery> {
-  constructor(@InjectModel('Country') private readonly countryModel: Model<CountryReadModel>) {}
+  constructor(
+    @InjectRepository(CountryOrmEntity)
+    private readonly repository: Repository<CountryOrmEntity>,
+  ) {}
 
   async execute(query: GetCountriesQuery) {
-    const { page, limit } = query;
-
-    const [items, total] = await Promise.all([
-      this.countryModel.find().skip(page).limit(limit).lean().exec(),
-      this.countryModel.countDocuments().exec(),
-    ]);
+    const { page, limit, name } = query;
+    const [items, total] = await this.repository.findAndCount({
+      ...(name && {
+        where: {
+          slug: ILike(`%${slugify(String(name), { lower: true })}%`),
+        },
+      }),
+      skip: page - 1,
+      take: limit,
+    });
 
     return { items, meta: buildPaginationMeta(total, page, limit) };
   }

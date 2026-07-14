@@ -13,6 +13,7 @@ import slugify from 'slugify';
 import type { Relation } from 'typeorm';
 import type { ConfederationOrmEntity } from './confederation.orm-entity';
 import type { AssociationOrmEntity } from './association.orm.entity';
+import type { CountryOrmEntity } from './country.orm-entity';
 
 @Entity('governance_federation')
 export class FederationOrmEntity {
@@ -24,9 +25,6 @@ export class FederationOrmEntity {
 
   @Column({ length: 15, unique: true })
   code!: string;
-
-  @Column({ length: 3, unique: true, name: 'country_code' })
-  countryCode!: string;
 
   @ManyToOne('ConfederationOrmEntity', 'federations', {
     onDelete: 'RESTRICT',
@@ -47,6 +45,16 @@ export class FederationOrmEntity {
 
   @Column({ name: 'association_id' })
   associationId!: string;
+
+  @ManyToOne('CountryOrmEntity', {
+    onDelete: 'RESTRICT',
+    onUpdate: 'CASCADE',
+  })
+  @JoinColumn({ name: 'country_id' })
+  country!: Relation<CountryOrmEntity>;
+
+  @Column({ name: 'country_id', nullable: true })
+  countryId?: string;
 
   @Column({ type: 'text', nullable: true })
   slug!: string;

@@ -26,7 +26,7 @@ export class UpdateFederationHandler implements ICommandHandler<UpdateFederation
     await this.events.publish('federation.updated', {
       id: saved.id,
       name: saved.name,
-      countryCode: saved.countryCode,
+      countryId: saved.countryId,
     });
     return saved;
   }
