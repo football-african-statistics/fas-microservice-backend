@@ -17,8 +17,8 @@ export class RedisService {
 
   constructor(private readonly config: ConfigService) {
     this.client = new Redis({
-      host: this.config.get('database.redis.host'),
-      port: this.config.get('database.redis.port'),
+      host: this.config.get('REDIS_HOST', 'localhost'),
+      port: this.config.get<number>('REDIS_PORT', 6379),
     });
   }
 
