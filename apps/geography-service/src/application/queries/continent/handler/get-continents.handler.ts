@@ -21,7 +21,7 @@ export class GetContinentsHandler implements IQueryHandler<GetContinentsQuery> {
           slug: ILike(`%${slugify(String(name), { lower: true })}%`),
         },
       }),
-      skip: page - 1,
+      skip: (page - 1) * limit,
       take: limit,
     });
 
