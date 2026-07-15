@@ -15,6 +15,7 @@ import { CoachHistoryOrmEntity } from './infrastructure/persistence/postgres/ent
 import { CoachTacticalAttributeOrmEntity } from './infrastructure/persistence/postgres/entities/coach-tactical-attribute.orm-entity';
 import { CoachAttributeScoreOrmEntity } from './infrastructure/persistence/postgres/entities/coach-attribute-score.orm-entity';
 import { FeaturedTeamOrmEntity } from './infrastructure/persistence/postgres/entities/featured-team.orm-entity';
+import { RefereeOrmEntity } from './infrastructure/persistence/postgres/entities/referee.orm-entity';
 
 // Resolvers
 import { TeamResolver } from './interfaces/graphql/team.resolver';
@@ -24,6 +25,7 @@ import { CoachHistoryResolver } from './interfaces/graphql/coach-history.resolve
 import { CoachTacticalAttributeResolver } from './interfaces/graphql/coach-tactical-attribute.resolver';
 import { CoachAttributeScoreResolver } from './interfaces/graphql/coach-attribute-score.resolver';
 import { FeaturedTeamResolver } from './interfaces/graphql/featured-team.resolver';
+import { RefereeResolver } from './interfaces/graphql/referee.resolver';
 
 // Command Handlers
 import { CreateTeamHandler } from './application/commands/team/handler/create-team.handler';
@@ -47,6 +49,9 @@ import { DeleteCoachAttributeScoreHandler } from './application/commands/coach-a
 import { CreateFeaturedTeamHandler } from './application/commands/featured-team/handler/create-featured-team.handler';
 import { UpdateFeaturedTeamHandler } from './application/commands/featured-team/handler/update-featured-team.handler';
 import { DeleteFeaturedTeamHandler } from './application/commands/featured-team/handler/delete-featured-team.handler';
+import { CreateRefereeHandler } from './application/commands/referee/handler/create-referee.handler';
+import { UpdateRefereeHandler } from './application/commands/referee/handler/update-referee.handler';
+import { DeleteRefereeHandler } from './application/commands/referee/handler/delete-referee.handler';
 
 // Query Handlers
 import { GetTeamsHandler } from './application/queries/team/handler/get-teams.handler';
@@ -63,6 +68,8 @@ import { GetCoachAttributeScoresHandler } from './application/queries/coach-attr
 import { GetCoachAttributeScoreByIdHandler } from './application/queries/coach-attribute-score/handler/get-coach-attribute-score-by-id.handler';
 import { GetFeaturedTeamsHandler } from './application/queries/featured-team/handler/get-featured-teams.handler';
 import { GetFeaturedTeamByIdHandler } from './application/queries/featured-team/handler/get-featured-team-by-id.handler';
+import { GetRefereesHandler } from './application/queries/referee/handler/get-referees.handler';
+import { GetRefereeByIdHandler } from './application/queries/referee/handler/get-referee-by-id.handler';
 
 import appConfig from './infrastructure/config/app.config';
 import { typeOrmAsyncConfig } from './infrastructure/config/typeorm.config';
@@ -89,6 +96,9 @@ const CommandHandlers = [
   CreateFeaturedTeamHandler,
   UpdateFeaturedTeamHandler,
   DeleteFeaturedTeamHandler,
+  CreateRefereeHandler,
+  UpdateRefereeHandler,
+  DeleteRefereeHandler,
 ];
 
 const QueryHandlers = [
@@ -106,6 +116,8 @@ const QueryHandlers = [
   GetCoachAttributeScoreByIdHandler,
   GetFeaturedTeamsHandler,
   GetFeaturedTeamByIdHandler,
+  GetRefereesHandler,
+  GetRefereeByIdHandler,
 ];
 
 @Module({
@@ -128,6 +140,7 @@ const QueryHandlers = [
       CoachTacticalAttributeOrmEntity,
       CoachAttributeScoreOrmEntity,
       FeaturedTeamOrmEntity,
+      RefereeOrmEntity,
     ]),
 
     HelpersModule,
@@ -141,6 +154,7 @@ const QueryHandlers = [
     CoachTacticalAttributeResolver,
     CoachAttributeScoreResolver,
     FeaturedTeamResolver,
+    RefereeResolver,
     ...CommandHandlers,
     ...QueryHandlers,
   ],
