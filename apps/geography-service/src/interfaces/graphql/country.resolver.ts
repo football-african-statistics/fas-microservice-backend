@@ -1,25 +1,29 @@
-import { Resolver, Query, Args, Mutation, ID, ObjectType } from '@nestjs/graphql';
+import { Resolver, Query, Args, Mutation, ID, ObjectType, ResolveField, Parent } from '@nestjs/graphql';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { UseGuards } from '@nestjs/common';
 import { JwtAuthGuard, RolesGuard, Roles, Paginated, PaginationArgs } from '@fas/shared';
 import { CountryType } from '@interfaces/graphql/types/country.type';
 import { GetCountriesQuery } from '@application/queries/country/get-countries.query';
 import { GetCountryByIdQuery } from '@application/queries/country/get-country-by-id.query';
-import { CreateCountryInput } from '@interfaces/graphql/inputs/create-country.input';
+import { CreateCountryInput } from '@interfaces/graphql/inputs/country/create-country.input';
 import { CreateCountryCommand } from '@application/commands/country/create-country.command';
-import { UpdateCountryInput } from '@interfaces/graphql/inputs/update-country.input';
+import { UpdateCountryInput } from '@interfaces/graphql/inputs/country/update-country.input';
 import { UpdateCountryCommand } from '@application/commands/country/update-country.command';
 import { DeleteCountryCommand } from '@application/commands/country/delete-country.command';
+import { ContinentType } from '@interfaces/graphql/types/continent.type';
+import { ContinentLoader } from '@infrastructure/dataloaders/continent.loader';
+import { CountryOrmEntity } from '@infrastructure/persistence/postgres/entities/country.orm-entity';
 
 @ObjectType()
-class CountriesResponse extends Paginated(CountryType) {}
+class CountriesResponse extends Paginated(CountryType) { }
 
 @Resolver(() => CountryType)
 export class CountryResolver {
   constructor(
     private readonly queryBus: QueryBus,
     private readonly commandBus: CommandBus,
-  ) {}
+    private readonly continentLoader: ContinentLoader,
+  ) { }
 
   @Query(() => CountriesResponse, {
     name: 'countries',
@@ -55,11 +59,10 @@ export class CountryResolver {
     description: 'Update an existing country. Requires SUPER_ADMIN.',
   })
   async countryUpdate(
-    @Args('id', { type: () => ID }) id: string,
     @Args('input') input: UpdateCountryInput,
   ): Promise<CountryType> {
     return this.commandBus.execute(
-      new UpdateCountryCommand(id, input.name, input.isoCode, input.cafMember, input.continentId),
+      new UpdateCountryCommand({ ...input }),
     );
   }
 
@@ -71,5 +74,11 @@ export class CountryResolver {
   })
   async countryDelete(@Args('id', { type: () => ID }) id: string): Promise<boolean> {
     return this.commandBus.execute(new DeleteCountryCommand(id));
+  }
+
+  @ResolveField(() => ContinentType, { nullable: true })
+  async continent(@Parent() country: CountryOrmEntity) {
+    if (!country.continentId) return null;
+    return this.continentLoader.load(country.continentId);
   }
 }

@@ -78,6 +78,8 @@ import { GetStadiumByIdHandler } from './application/queries/stadium/handler/get
 
 import { ContinentMapSyncJob } from './application/jobs/continent-map-sync.job';
 
+import { ContinentLoader } from './infrastructure/dataloaders/continent.loader';
+
 import appConfig from './infrastructure/config/app.config';
 import { typeOrmAsyncConfig } from './infrastructure/config/typeorm.config';
 import { bullAsyncConfig } from './infrastructure/config/redis.config';
@@ -166,6 +168,7 @@ const QueryHandlers = [
     CityResolver,
     StadiumResolver,
     ContinentMapSyncJob,
+    ContinentLoader,
     ...CommandHandlers,
     ...QueryHandlers,
   ],
