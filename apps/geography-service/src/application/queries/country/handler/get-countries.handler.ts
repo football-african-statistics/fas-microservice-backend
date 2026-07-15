@@ -11,7 +11,7 @@ export class GetCountriesHandler implements IQueryHandler<GetCountriesQuery> {
   constructor(
     @InjectRepository(CountryOrmEntity)
     private readonly repository: Repository<CountryOrmEntity>,
-  ) {}
+  ) { }
 
   async execute(query: GetCountriesQuery) {
     const { page, limit, name } = query;
@@ -21,7 +21,7 @@ export class GetCountriesHandler implements IQueryHandler<GetCountriesQuery> {
           slug: ILike(`%${slugify(String(name), { lower: true })}%`),
         },
       }),
-      skip: page - 1,
+      skip: (page - 1) * limit,
       take: limit,
     });
 
