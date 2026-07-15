@@ -28,6 +28,7 @@ CREATE TABLE GOVERNANCE_CONFEDERATION (
     confederation_id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     name VARCHAR(100) NOT NULL,
     acronym VARCHAR(10) NOT NULL UNIQUE,
+    slug TEXT,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -36,6 +37,7 @@ CREATE TABLE GOVERNANCE_FEDERATION (
     confederation_id UUID NOT NULL,
     name VARCHAR(120) NOT NULL,
     country_code VARCHAR(3) NOT NULL UNIQUE,
+    slug TEXT,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     
     CONSTRAINT fk_fed_confederation FOREIGN KEY (confederation_id) 
@@ -54,6 +56,7 @@ CREATE TABLE TEAMS (
     is_national_team BOOLEAN NOT NULL DEFAULT FALSE,
 	team_gender competition_gender NOT NULL DEFAULT 'MASCULINE',
 	home_stadium_id UUID,
+    slug TEXT,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     
     CONSTRAINT fk_team_federation FOREIGN KEY (federation_id) 
@@ -510,6 +513,7 @@ CREATE TABLE STADIUM (
     latitude NUMERIC(9,6),
     longitude NUMERIC(9,6),
     is_lights_available BOOLEAN NOT NULL DEFAULT TRUE, -- Habilitación para transmisiones nocturnas HD
+    slug TEXT,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
 
