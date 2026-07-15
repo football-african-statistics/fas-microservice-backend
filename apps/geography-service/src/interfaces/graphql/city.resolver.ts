@@ -8,8 +8,8 @@ import { GetCityByIdQuery } from '@application/queries/city/get-city-by-id.query
 import { CreateCityCommand } from '@application/commands/city/create-city.command';
 import { UpdateCityCommand } from '@application/commands/city/update-city.command';
 import { DeleteCityCommand } from '@application/commands/city/delete-city.command';
-import { CreateCityInput } from '@interfaces/graphql/inputs/create-city.input';
-import { UpdateCityInput } from '@interfaces/graphql/inputs/update-city.input';
+import { CreateCityInput } from '@interfaces/graphql/inputs/city/create-city.input';
+import { UpdateCityInput } from '@interfaces/graphql/inputs/city/update-city.input';
 import { CityType } from '@interfaces/graphql/types/city.type';
 
 @ObjectType()

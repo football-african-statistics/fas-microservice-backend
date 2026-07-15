@@ -1,7 +1,16 @@
 import { InputType, Field } from '@nestjs/graphql';
-import { IsBoolean, IsNotEmpty, IsOptional, IsString, IsUUID, Length } from 'class-validator';
-import { IsUniqueExceptSelf } from '@fas/helpers';
-import { CountryOrmEntity } from '../../../infrastructure/persistence/postgres/entities/country.orm-entity';
+import {
+  IsBoolean,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Length,
+  Validate,
+} from 'class-validator';
+import { IsUniqueExceptSelf, ValueExistsValidator } from '@fas/helpers';
+import { CountryOrmEntity } from '../../../../infrastructure/persistence/postgres/entities/country.orm-entity';
+import { ContinentOrmEntity } from '@infrastructure/persistence/postgres/entities/continent.orm-entity';
 
 @InputType()
 export class UpdateCountryInput {
@@ -31,5 +40,8 @@ export class UpdateCountryInput {
   @Field({ nullable: true })
   @IsOptional()
   @IsUUID()
+  @Validate(ValueExistsValidator, [ContinentOrmEntity], {
+    message: 'The continent does not exist',
+  })
   continentId?: string;
 }

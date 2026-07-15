@@ -8,8 +8,8 @@ import { GetAssociationByIdQuery } from '@application/queries/association/get-as
 import { CreateAssociationCommand } from '@application/commands/association/create-association.command';
 import { UpdateAssociationCommand } from '@application/commands/association/update-association.command';
 import { DeleteAssociationCommand } from '@application/commands/association/delete-association.command';
-import { CreateAssociationInput } from '@interfaces/graphql/inputs/create-association.input';
-import { UpdateAssociationInput } from '@interfaces/graphql/inputs/update-association.input';
+import { CreateAssociationInput } from '@interfaces/graphql/inputs/association/create-association.input';
+import { UpdateAssociationInput } from '@interfaces/graphql/inputs/association/update-association.input';
 import { AssociationType } from '@interfaces/graphql/types/association.type';
 
 @ObjectType()

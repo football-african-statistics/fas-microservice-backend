@@ -5,9 +5,9 @@ import { JwtAuthGuard, RolesGuard, Roles, Paginated, PaginatedSearchArgs } from 
 import { ContinentType } from '@interfaces/graphql/types/continent.type';
 import { GetContinentsQuery } from '@application/queries/continent/get-continents.query';
 import { GetContinentByIdQuery } from '@application/queries/continent/get-continent-by-id.query';
-import { CreateContinentInput } from '@interfaces/graphql/inputs/create-continent.input';
+import { CreateContinentInput } from '@interfaces/graphql/inputs/continent/create-continent.input';
 import { CreateContinentCommand } from '@application/commands/continent/create-continent.command';
-import { UpdateContinentInput } from '@interfaces/graphql/inputs/update-continent.input';
+import { UpdateContinentInput } from '@interfaces/graphql/inputs/continent/update-continent.input';
 import { UpdateContinentCommand } from '@application/commands/continent/update-continent.command';
 import { DeleteContinentCommand } from '@application/commands/continent/delete-continent.command';
 @ObjectType()

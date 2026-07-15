@@ -1,8 +1,8 @@
 import { InputType, Field, Int } from '@nestjs/graphql';
 import { IsString, IsUUID, IsOptional, IsInt, Min, Length, Validate } from 'class-validator';
 import { IsUnique, ValueExistsValidator } from '@fas/helpers';
-import { CityOrmEntity } from '../../../infrastructure/persistence/postgres/entities/city.orm-entity';
-import { StadiumOrmEntity } from '../../../infrastructure/persistence/postgres/entities/stadium.orm-entity';
+import { CityOrmEntity } from '../../../../infrastructure/persistence/postgres/entities/city.orm-entity';
+import { StadiumOrmEntity } from '../../../../infrastructure/persistence/postgres/entities/stadium.orm-entity';
 
 @InputType()
 export class CreateStadiumInput {

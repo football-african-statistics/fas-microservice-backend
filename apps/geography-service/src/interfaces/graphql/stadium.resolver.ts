@@ -8,8 +8,8 @@ import { GetStadiumByIdQuery } from '@application/queries/stadium/get-stadium-by
 import { CreateStadiumCommand } from '@application/commands/stadium/create-stadium.command';
 import { UpdateStadiumCommand } from '@application/commands/stadium/update-stadium.command';
 import { DeleteStadiumCommand } from '@application/commands/stadium/delete-stadium.command';
-import { CreateStadiumInput } from '@interfaces/graphql/inputs/create-stadium.input';
-import { UpdateStadiumInput } from '@interfaces/graphql/inputs/update-stadium.input';
+import { CreateStadiumInput } from '@interfaces/graphql/inputs/stadium/create-stadium.input';
+import { UpdateStadiumInput } from '@interfaces/graphql/inputs/stadium/update-stadium.input';
 import { StadiumType } from '@interfaces/graphql/types/stadium.type';
 
 @ObjectType()

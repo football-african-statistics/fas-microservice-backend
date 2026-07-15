@@ -1,7 +1,7 @@
 import { InputType, Field, Int } from '@nestjs/graphql';
 import { IsNotEmpty, IsOptional, IsString, IsUUID, IsInt, Min, Length } from 'class-validator';
 import { IsUniqueExceptSelf } from '@fas/helpers';
-import { StadiumOrmEntity } from '../../../infrastructure/persistence/postgres/entities/stadium.orm-entity';
+import { StadiumOrmEntity } from '../../../../infrastructure/persistence/postgres/entities/stadium.orm-entity';
 
 @InputType()
 export class UpdateStadiumInput {

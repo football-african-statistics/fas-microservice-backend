@@ -4,6 +4,7 @@ dist/
 *.log
 coverage/
 .turbo/
+.kiro/
 docs/
 public/
 

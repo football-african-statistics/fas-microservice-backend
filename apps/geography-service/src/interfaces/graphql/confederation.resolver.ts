@@ -5,9 +5,9 @@ import { JwtAuthGuard, RolesGuard, Roles, Paginated, PaginationArgs } from '@fas
 import { ConfederationType } from '@interfaces/graphql/types/confederation.type';
 import { GetConfederationsQuery } from '@application/queries/confederation/get-confederations.query';
 import { GetConfederationByIdQuery } from '@application/queries/confederation/get-confederation-by-id.query';
-import { CreateConfederationInput } from '@interfaces/graphql/inputs/create-confederation.input';
+import { CreateConfederationInput } from '@interfaces/graphql/inputs/confederation/create-confederation.input';
 import { CreateConfederationCommand } from '@application/commands/confederation/create-confederation.command';
-import { UpdateConfederationInput } from '@interfaces/graphql/inputs/update-confederation.input';
+import { UpdateConfederationInput } from '@interfaces/graphql/inputs/confederation/update-confederation.input';
 import { UpdateConfederationCommand } from '@application/commands/confederation/update-confederation.command';
 import { DeleteConfederationCommand } from '@application/commands/confederation/delete-confederation.command';
 

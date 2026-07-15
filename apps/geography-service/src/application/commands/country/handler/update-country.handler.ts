@@ -2,9 +2,9 @@ import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { NotFoundException } from '@nestjs/common';
-import { CountryOrmEntity } from '../../../../infrastructure/persistence/postgres/entities/country.orm-entity';
-import { EventPublisher } from '../../../../infrastructure/messaging/event-publisher';
-import { UpdateCountryCommand } from '../update-country.command';
+import { UpdateCountryCommand } from '@application/commands/country/update-country.command';
+import { CountryOrmEntity } from '@infrastructure/persistence/postgres/entities/country.orm-entity';
+import { EventPublisher } from '@infrastructure/messaging/event-publisher';
 
 @CommandHandler(UpdateCountryCommand)
 export class UpdateCountryHandler implements ICommandHandler<UpdateCountryCommand> {
@@ -15,15 +15,17 @@ export class UpdateCountryHandler implements ICommandHandler<UpdateCountryComman
   ) {}
 
   async execute(command: UpdateCountryCommand) {
-    const { id, ...updates } = command;
-    const country = await this.repo.findOne({ where: { id } });
-    if (!country) throw new NotFoundException(`Country ${id} not found`);
+    const { input } = command;
 
-    Object.assign(
-      country,
-      Object.fromEntries(Object.entries(updates).filter(([, v]) => v !== undefined)),
-    );
-    const saved = await this.repo.save(country);
+    const preload = await this.repo.preload({
+      ...input,
+    });
+
+    if (!preload) {
+      throw new NotFoundException(`Country with id: ${input.id} not found`);
+    }
+
+    const saved = await this.repo.save(preload);
     await this.events.publish('country.updated', {
       id: saved.id,
       name: saved.name,
