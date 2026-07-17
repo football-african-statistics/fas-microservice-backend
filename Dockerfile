@@ -32,7 +32,7 @@ COPY --from=deps /app/apps/subscriptions-service/node_modules ./apps/subscriptio
 COPY --from=deps /app/libs/shared/node_modules ./libs/shared/node_modules
 COPY --from=deps /app/libs/helpers/node_modules ./libs/helpers/node_modules
 COPY . .
-RUN pnpm run build -- --concurrency=1
+RUN pnpm turbo run build --concurrency=1
 
 ###############################################
 # Production - Gateway Service
