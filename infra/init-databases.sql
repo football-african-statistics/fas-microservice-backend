@@ -6,3 +6,4 @@
 SELECT 'CREATE DATABASE fas_auth' WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'fas_auth')\gexec
 SELECT 'CREATE DATABASE fas_teams' WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'fas_teams')\gexec
 SELECT 'CREATE DATABASE fas_geography' WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'fas_geography')\gexec
+SELECT 'CREATE DATABASE fas_subscriptions' WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'fas_subscriptions')\gexec

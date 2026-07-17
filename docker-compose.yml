@@ -58,6 +58,20 @@ services:
       postgres:
         condition: service_healthy     
 
+  subscriptions-service:
+    build:
+      context: .
+      dockerfile: apps/subscriptions-service/Dockerfile.dev
+    ports:
+      - "3003:3003"
+    env_file: apps/subscriptions-service/.env
+    volumes:
+      - ./apps/subscriptions-service/src:/app/apps/subscriptions-service/src
+      - ./libs:/app/libs
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   postgres:
     image: postgres:16-alpine
     environment:
