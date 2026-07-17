@@ -12,17 +12,19 @@ export class UpdateCityHandler implements ICommandHandler<UpdateCityCommand> {
     @InjectRepository(CityOrmEntity)
     private readonly repo: Repository<CityOrmEntity>,
     private readonly events: EventPublisher,
-  ) {}
+  ) { }
 
   async execute(command: UpdateCityCommand) {
-    const { id, ...updates } = command;
-    const entity = await this.repo.findOne({ where: { id } });
-    if (!entity) throw new NotFoundException(`City ${id} not found`);
-    Object.assign(
-      entity,
-      Object.fromEntries(Object.entries(updates).filter(([, v]) => v !== undefined)),
-    );
-    const saved = await this.repo.save(entity);
+    const { input } = command;
+
+    const preload = await this.repo.preload({
+      ...input,
+    });
+
+    if (!preload) {
+      throw new NotFoundException(`City with id: ${input.id} not found`);
+    }
+    const saved = await this.repo.save(preload);
     await this.events.publish('city.updated', {
       id: saved.id,
       name: saved.name,

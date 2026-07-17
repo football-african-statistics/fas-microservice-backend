@@ -1,8 +1,7 @@
+import { UpdateStadiumInput } from "@interfaces/graphql/inputs/stadium/update-stadium.input";
+
 export class UpdateStadiumCommand {
   constructor(
-    public readonly id: string,
-    public readonly name?: string,
-    public readonly cityId?: string,
-    public readonly capacity?: number,
-  ) {}
+    public readonly input: UpdateStadiumInput
+  ) { }
 }

@@ -1,5 +1,5 @@
 import { IsUnique } from '@fas/helpers';
-import { ConfederationOrmEntity } from '../../../../infrastructure/persistence/postgres/entities/confederation.orm-entity';
+import { ConfederationOrmEntity } from '@infrastructure/persistence/postgres/entities/confederation.orm-entity';
 import { InputType, Field } from '@nestjs/graphql';
 import { IsString, IsNotEmpty, Length } from 'class-validator';
 

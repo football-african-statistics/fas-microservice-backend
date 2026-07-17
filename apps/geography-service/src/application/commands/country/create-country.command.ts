@@ -1,13 +1,5 @@
-export class CreateCountryCommand {
-  public readonly continentId: string;
-  public readonly name: string;
-  public readonly isoCode: string;
-  public readonly cafMember: boolean;
+import { CreateCountryInput } from "@interfaces/graphql/inputs/country/create-country.input";
 
-  constructor(data: { continentId: string; name: string; isoCode: string; cafMember: boolean }) {
-    this.continentId = data.continentId;
-    this.name = data.name;
-    this.isoCode = data.isoCode;
-    this.cafMember = data.cafMember;
-  }
+export class CreateCountryCommand {
+  constructor(public readonly input: CreateCountryInput) { }
 }

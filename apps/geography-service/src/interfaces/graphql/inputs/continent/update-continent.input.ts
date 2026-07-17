@@ -1,7 +1,7 @@
 import { InputType, Field } from '@nestjs/graphql';
 import { IsNotEmpty, IsOptional, IsString, IsUUID, Length } from 'class-validator';
 import { IsUniqueExceptSelf } from '@fas/helpers';
-import { ContinentOrmEntity } from '../../../../infrastructure/persistence/postgres/entities/continent.orm-entity';
+import { ContinentOrmEntity } from '@infrastructure/persistence/postgres/entities/continent.orm-entity';
 
 @InputType()
 export class UpdateContinentInput {

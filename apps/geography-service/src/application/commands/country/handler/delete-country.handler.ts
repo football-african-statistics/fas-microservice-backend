@@ -2,9 +2,9 @@ import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { NotFoundException } from '@nestjs/common';
-import { CountryOrmEntity } from '../../../../infrastructure/persistence/postgres/entities/country.orm-entity';
-import { EventPublisher } from '../../../../infrastructure/messaging/event-publisher';
-import { DeleteCountryCommand } from '../delete-country.command';
+import { DeleteCountryCommand } from '@application/commands/country/delete-country.command';
+import { CountryOrmEntity } from '@infrastructure/persistence/postgres/entities/country.orm-entity';
+import { EventPublisher } from '@infrastructure/messaging/event-publisher';
 
 @CommandHandler(DeleteCountryCommand)
 export class DeleteCountryHandler implements ICommandHandler<DeleteCountryCommand> {
@@ -12,7 +12,7 @@ export class DeleteCountryHandler implements ICommandHandler<DeleteCountryComman
     @InjectRepository(CountryOrmEntity)
     private readonly repo: Repository<CountryOrmEntity>,
     private readonly events: EventPublisher,
-  ) {}
+  ) { }
 
   async execute(command: DeleteCountryCommand) {
     const country = await this.repo.findOne({ where: { id: command.id } });

@@ -1,11 +1,5 @@
-export class CreateStadiumCommand {
-  public readonly name: string;
-  public readonly cityId: string;
-  public readonly capacity?: number;
+import { CreateStadiumInput } from "@interfaces/graphql/inputs/stadium/create-stadium.input";
 
-  constructor(data: { name: string; cityId: string; capacity?: number }) {
-    this.name = data.name;
-    this.cityId = data.cityId;
-    this.capacity = data.capacity;
-  }
+export class CreateStadiumCommand {
+  constructor(public readonly input: CreateStadiumInput) { }
 }

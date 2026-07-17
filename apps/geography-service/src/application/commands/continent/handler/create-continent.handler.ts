@@ -1,9 +1,9 @@
+import { CreateContinentCommand } from '@application/commands/continent/create-continent.command';
+import { EventPublisher } from '@infrastructure/messaging/event-publisher';
+import { ContinentOrmEntity } from '@infrastructure/persistence/postgres/entities/continent.orm-entity';
 import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { ContinentOrmEntity } from '../../../../infrastructure/persistence/postgres/entities/continent.orm-entity';
-import { EventPublisher } from '../../../../infrastructure/messaging/event-publisher';
-import { CreateContinentCommand } from '../create-continent.command';
 
 @CommandHandler(CreateContinentCommand)
 export class CreateContinentHandler implements ICommandHandler<CreateContinentCommand> {
@@ -11,7 +11,7 @@ export class CreateContinentHandler implements ICommandHandler<CreateContinentCo
     @InjectRepository(ContinentOrmEntity)
     private readonly repo: Repository<ContinentOrmEntity>,
     private readonly events: EventPublisher,
-  ) {}
+  ) { }
 
   async execute(command: CreateContinentCommand) {
     const { input } = command;

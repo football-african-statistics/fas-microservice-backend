@@ -1,11 +1,8 @@
-export class CreateAssociationCommand {
-  public readonly name: string;
-  public readonly code: string;
-  public readonly confederationId: string;
+import { CreateAssociationInput } from "@interfaces/graphql/inputs/association/create-association.input";
 
-  constructor(data: { name: string; code: string; confederationId: string }) {
-    this.name = data.name;
-    this.code = data.code;
-    this.confederationId = data.confederationId;
-  }
+export class CreateAssociationCommand {
+
+  constructor(
+    public readonly input: CreateAssociationInput
+  ) { }
 }

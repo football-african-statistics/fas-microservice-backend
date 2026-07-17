@@ -2,9 +2,9 @@ import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { NotFoundException } from '@nestjs/common';
-import { StadiumOrmEntity } from '../../../../infrastructure/persistence/postgres/entities/stadium.orm-entity';
-import { EventPublisher } from '../../../../infrastructure/messaging/event-publisher';
-import { DeleteStadiumCommand } from '../delete-stadium.command';
+import { DeleteStadiumCommand } from '@application/commands/stadium/delete-stadium.command';
+import { StadiumOrmEntity } from '@infrastructure/persistence/postgres/entities/stadium.orm-entity';
+import { EventPublisher } from '@infrastructure/messaging/event-publisher';
 
 @CommandHandler(DeleteStadiumCommand)
 export class DeleteStadiumHandler implements ICommandHandler<DeleteStadiumCommand> {
@@ -12,7 +12,7 @@ export class DeleteStadiumHandler implements ICommandHandler<DeleteStadiumComman
     @InjectRepository(StadiumOrmEntity)
     private readonly repo: Repository<StadiumOrmEntity>,
     private readonly events: EventPublisher,
-  ) {}
+  ) { }
 
   async execute(command: DeleteStadiumCommand) {
     const entity = await this.repo.findOne({ where: { id: command.id } });

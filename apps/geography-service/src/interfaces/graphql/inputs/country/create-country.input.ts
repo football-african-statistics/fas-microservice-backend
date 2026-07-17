@@ -1,6 +1,7 @@
 import { IsUnique, ValueExistsValidator } from '@fas/helpers';
-import { ContinentOrmEntity } from '../../../../infrastructure/persistence/postgres/entities/continent.orm-entity';
-import { CountryOrmEntity } from '../../../../infrastructure/persistence/postgres/entities/country.orm-entity';
+import { ContinentOrmEntity } from '@infrastructure/persistence/postgres/entities/continent.orm-entity';
+import { CountryOrmEntity } from '@infrastructure/persistence/postgres/entities/country.orm-entity';
+
 import { InputType, Field } from '@nestjs/graphql';
 import { IsString, IsBoolean, Length, IsNotEmpty, IsUUID, Validate } from 'class-validator';
 

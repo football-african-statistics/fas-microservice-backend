@@ -1,8 +1,7 @@
+import { UpdateAssociationInput } from "@interfaces/graphql/inputs/association/update-association.input";
+
 export class UpdateAssociationCommand {
   constructor(
-    public readonly id: string,
-    public readonly name?: string,
-    public readonly code?: string,
-    public readonly confederationId?: string,
-  ) {}
+    public readonly input: UpdateAssociationInput
+  ) { }
 }

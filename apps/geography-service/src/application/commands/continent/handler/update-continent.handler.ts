@@ -2,9 +2,10 @@ import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { NotFoundException } from '@nestjs/common';
-import { ContinentOrmEntity } from '../../../../infrastructure/persistence/postgres/entities/continent.orm-entity';
-import { EventPublisher } from '../../../../infrastructure/messaging/event-publisher';
-import { UpdateContinentCommand } from '../update-continent.command';
+import { UpdateContinentCommand } from '@application/commands/continent/update-continent.command';
+import { ContinentOrmEntity } from '@infrastructure/persistence/postgres/entities/continent.orm-entity';
+import { EventPublisher } from '@infrastructure/messaging/event-publisher';
+
 
 @CommandHandler(UpdateContinentCommand)
 export class UpdateContinentHandler implements ICommandHandler<UpdateContinentCommand> {

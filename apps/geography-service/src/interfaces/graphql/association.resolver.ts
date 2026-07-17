@@ -13,14 +13,14 @@ import { UpdateAssociationInput } from '@interfaces/graphql/inputs/association/u
 import { AssociationType } from '@interfaces/graphql/types/association.type';
 
 @ObjectType()
-class AssociationsResponse extends Paginated(AssociationType) {}
+class AssociationsResponse extends Paginated(AssociationType) { }
 
 @Resolver(() => AssociationType)
 export class AssociationResolver {
   constructor(
     private readonly queryBus: QueryBus,
     private readonly commandBus: CommandBus,
-  ) {}
+  ) { }
 
   @Query(() => AssociationsResponse, {
     name: 'associations',
@@ -56,11 +56,10 @@ export class AssociationResolver {
     description: 'Update an association. Requires SUPER_ADMIN.',
   })
   async associationUpdate(
-    @Args('id', { type: () => ID }) id: string,
     @Args('input') input: UpdateAssociationInput,
   ) {
     return this.commandBus.execute(
-      new UpdateAssociationCommand(id, input.name, input.code, input.confederationId),
+      new UpdateAssociationCommand({ ...input }),
     );
   }
 

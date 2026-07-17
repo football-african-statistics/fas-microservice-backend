@@ -2,9 +2,9 @@ import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { NotFoundException } from '@nestjs/common';
-import { FederationOrmEntity } from '../../../../infrastructure/persistence/postgres/entities/federation.orm-entity';
-import { EventPublisher } from '../../../../infrastructure/messaging/event-publisher';
-import { DeleteFederationCommand } from '../delete-federation.command';
+import { DeleteFederationCommand } from '@application/commands/federation/delete-federation.command';
+import { FederationOrmEntity } from '@infrastructure/persistence/postgres/entities/federation.orm-entity';
+import { EventPublisher } from '@infrastructure/messaging/event-publisher';
 
 @CommandHandler(DeleteFederationCommand)
 export class DeleteFederationHandler implements ICommandHandler<DeleteFederationCommand> {
@@ -12,7 +12,7 @@ export class DeleteFederationHandler implements ICommandHandler<DeleteFederation
     @InjectRepository(FederationOrmEntity)
     private readonly repo: Repository<FederationOrmEntity>,
     private readonly events: EventPublisher,
-  ) {}
+  ) { }
 
   async execute(command: DeleteFederationCommand) {
     const entity = await this.repo.findOne({ where: { id: command.id } });

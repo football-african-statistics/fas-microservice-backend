@@ -1,8 +1,7 @@
 import { InputType, Field } from '@nestjs/graphql';
 import { IsNotEmpty, IsOptional, IsString, IsUUID, Length } from 'class-validator';
 import { IsUniqueExceptSelf } from '@fas/helpers';
-import { FederationOrmEntity } from '../../../../infrastructure/persistence/postgres/entities/federation.orm-entity';
-
+import { FederationOrmEntity } from '@infrastructure/persistence/postgres/entities/federation.orm-entity';
 @InputType()
 export class UpdateFederationInput {
   @Field()

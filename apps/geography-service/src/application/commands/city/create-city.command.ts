@@ -1,9 +1,7 @@
-export class CreateCityCommand {
-  public readonly name: string;
-  public readonly countryId: string;
+import { CreateCityInput } from "@interfaces/graphql/inputs/city/create-city.input";
 
-  constructor(data: { name: string; countryId: string }) {
-    this.name = data.name;
-    this.countryId = data.countryId;
+export class CreateCityCommand {
+
+  constructor(public readonly input: CreateCityInput) {
   }
 }

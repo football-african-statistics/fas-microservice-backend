@@ -9,8 +9,8 @@ import {
   Validate,
 } from 'class-validator';
 import { IsUniqueExceptSelf, ValueExistsValidator } from '@fas/helpers';
-import { CountryOrmEntity } from '../../../../infrastructure/persistence/postgres/entities/country.orm-entity';
 import { ContinentOrmEntity } from '@infrastructure/persistence/postgres/entities/continent.orm-entity';
+import { CountryOrmEntity } from '@infrastructure/persistence/postgres/entities/country.orm-entity';
 
 @InputType()
 export class UpdateCountryInput {

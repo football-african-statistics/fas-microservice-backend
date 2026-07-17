@@ -1,10 +1,7 @@
+import { UpdateFederationInput } from "@interfaces/graphql/inputs/federation/update-federation.input";
+
 export class UpdateFederationCommand {
   constructor(
-    public readonly id: string,
-    public readonly name?: string,
-    public readonly code?: string,
-    public readonly confederationId?: string,
-    public readonly associationId?: string,
-    public readonly countryId?: string,
-  ) {}
+    public readonly input: UpdateFederationInput
+  ) { }
 }

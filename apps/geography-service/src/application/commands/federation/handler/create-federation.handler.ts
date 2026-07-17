@@ -11,16 +11,11 @@ export class CreateFederationHandler implements ICommandHandler<CreateFederation
     @InjectRepository(FederationOrmEntity)
     private readonly repo: Repository<FederationOrmEntity>,
     private readonly events: EventPublisher,
-  ) {}
+  ) { }
 
   async execute(command: CreateFederationCommand) {
-    const entity = this.repo.create({
-      name: command.name,
-      code: command.code,
-      confederationId: command.confederationId,
-      associationId: command.associationId,
-      countryId: command.countryId,
-    });
+    const { input } = command
+    const entity = this.repo.create({ ...input });
     const saved = await this.repo.save(entity);
     await this.events.publish('federation.created', { id: saved.id, ...command });
     return saved;

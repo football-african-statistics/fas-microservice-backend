@@ -2,9 +2,9 @@ import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { NotFoundException } from '@nestjs/common';
-import { CityOrmEntity } from '../../../../infrastructure/persistence/postgres/entities/city.orm-entity';
-import { EventPublisher } from '../../../../infrastructure/messaging/event-publisher';
-import { DeleteCityCommand } from '../delete-city.command';
+import { DeleteCityCommand } from '@application/commands/city/delete-city.command';
+import { CityOrmEntity } from '@infrastructure/persistence/postgres/entities/city.orm-entity';
+import { EventPublisher } from '@infrastructure/messaging/event-publisher';
 
 @CommandHandler(DeleteCityCommand)
 export class DeleteCityHandler implements ICommandHandler<DeleteCityCommand> {
@@ -12,7 +12,7 @@ export class DeleteCityHandler implements ICommandHandler<DeleteCityCommand> {
     @InjectRepository(CityOrmEntity)
     private readonly repo: Repository<CityOrmEntity>,
     private readonly events: EventPublisher,
-  ) {}
+  ) { }
 
   async execute(command: DeleteCityCommand) {
     const entity = await this.repo.findOne({ where: { id: command.id } });

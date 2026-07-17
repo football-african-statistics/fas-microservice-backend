@@ -11,13 +11,14 @@ export class CreateAssociationHandler implements ICommandHandler<CreateAssociati
     @InjectRepository(AssociationOrmEntity)
     private readonly repo: Repository<AssociationOrmEntity>,
     private readonly events: EventPublisher,
-  ) {}
+  ) { }
 
   async execute(command: CreateAssociationCommand) {
+
+    const { input } = command
+
     const entity = this.repo.create({
-      name: command.name,
-      code: command.code.toUpperCase(),
-      confederationId: command.confederationId,
+      ...input
     });
     const saved = await this.repo.save(entity);
     await this.events.publish('association.created', { id: saved.id, ...command });
