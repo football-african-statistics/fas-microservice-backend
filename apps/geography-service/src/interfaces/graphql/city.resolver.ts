@@ -13,14 +13,14 @@ import { UpdateCityInput } from '@interfaces/graphql/inputs/city/update-city.inp
 import { CityType } from '@interfaces/graphql/types/city.type';
 
 @ObjectType()
-class CitiesResponse extends Paginated(CityType) {}
+class CitiesResponse extends Paginated(CityType) { }
 
 @Resolver(() => CityType)
 export class CityResolver {
   constructor(
     private readonly queryBus: QueryBus,
     private readonly commandBus: CommandBus,
-  ) {}
+  ) { }
 
   @Query(() => CitiesResponse, {
     name: 'cities',
@@ -56,10 +56,9 @@ export class CityResolver {
     description: 'Update a city. Requires SUPER_ADMIN.',
   })
   async cityUpdate(
-    @Args('id', { type: () => ID }) id: string,
     @Args('input') input: UpdateCityInput,
   ) {
-    return this.commandBus.execute(new UpdateCityCommand(id, input.name, input.countryId));
+    return this.commandBus.execute(new UpdateCityCommand({ ...input }));
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)

@@ -31,4 +31,10 @@ export class CountryStatsType {
 
   @Field(() => Int)
   totalDivisions!: number;
+
+  @Field({ description: 'Creation date' })
+  createdAt!: Date;
+
+  @Field({ description: 'Update date' })
+  updatedAt!: Date;
 }

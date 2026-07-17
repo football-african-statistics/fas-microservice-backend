@@ -1,30 +1,12 @@
-import { InputType, Field, Int } from '@nestjs/graphql';
-import { IsNotEmpty, IsOptional, IsString, IsUUID, IsInt, Min, Length } from 'class-validator';
-import { IsUniqueExceptSelf } from '@fas/helpers';
-import { StadiumOrmEntity } from '../../../../infrastructure/persistence/postgres/entities/stadium.orm-entity';
+import { CreateStadiumInput } from '@interfaces/graphql/inputs/stadium/create-stadium.input';
+import { InputType, Field, PartialType } from '@nestjs/graphql';
+import { IsNotEmpty, IsUUID } from 'class-validator';
 
 @InputType()
-export class UpdateStadiumInput {
+export class UpdateStadiumInput extends PartialType(CreateStadiumInput) {
   @Field()
   @IsNotEmpty()
   @IsUUID()
   id!: string;
 
-  @Field({ nullable: true })
-  @IsOptional()
-  @IsString()
-  @Length(1, 150)
-  @IsUniqueExceptSelf(StadiumOrmEntity, 'name', 'id', { message: 'Stadium name already exists' })
-  name?: string;
-
-  @Field({ nullable: true })
-  @IsOptional()
-  @IsUUID()
-  cityId?: string;
-
-  @Field(() => Int, { nullable: true })
-  @IsOptional()
-  @IsInt()
-  @Min(0)
-  capacity?: number;
 }

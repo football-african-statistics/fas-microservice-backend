@@ -12,14 +12,14 @@ import { UpdateConfederationCommand } from '@application/commands/confederation/
 import { DeleteConfederationCommand } from '@application/commands/confederation/delete-confederation.command';
 
 @ObjectType()
-class ConfederationsResponse extends Paginated(ConfederationType) {}
+class ConfederationsResponse extends Paginated(ConfederationType) { }
 
 @Resolver(() => ConfederationType)
 export class ConfederationResolver {
   constructor(
     private readonly queryBus: QueryBus,
     private readonly commandBus: CommandBus,
-  ) {}
+  ) { }
 
   @Query(() => ConfederationsResponse, {
     name: 'confederations',
@@ -55,10 +55,9 @@ export class ConfederationResolver {
     description: 'Update a confederation. Requires SUPER_ADMIN.',
   })
   async confederationUpdate(
-    @Args('id', { type: () => ID }) id: string,
     @Args('input') input: UpdateConfederationInput,
   ) {
-    return this.commandBus.execute(new UpdateConfederationCommand(id, input.name, input.acronym));
+    return this.commandBus.execute(new UpdateConfederationCommand({ ...input }));
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)

@@ -13,14 +13,14 @@ import { UpdateStadiumInput } from '@interfaces/graphql/inputs/stadium/update-st
 import { StadiumType } from '@interfaces/graphql/types/stadium.type';
 
 @ObjectType()
-class StadiumsResponse extends Paginated(StadiumType) {}
+class StadiumsResponse extends Paginated(StadiumType) { }
 
 @Resolver(() => StadiumType)
 export class StadiumResolver {
   constructor(
     private readonly queryBus: QueryBus,
     private readonly commandBus: CommandBus,
-  ) {}
+  ) { }
 
   @Query(() => StadiumsResponse, {
     name: 'stadiums',
@@ -56,11 +56,10 @@ export class StadiumResolver {
     description: 'Update a stadium. Requires SUPER_ADMIN.',
   })
   async stadiumUpdate(
-    @Args('id', { type: () => ID }) id: string,
     @Args('input') input: UpdateStadiumInput,
   ) {
     return this.commandBus.execute(
-      new UpdateStadiumCommand(id, input.name, input.cityId, input.capacity),
+      new UpdateStadiumCommand({ ...input }),
     );
   }
 

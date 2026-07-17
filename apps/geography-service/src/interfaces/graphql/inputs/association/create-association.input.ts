@@ -1,8 +1,8 @@
 import { InputType, Field } from '@nestjs/graphql';
 import { IsString, IsUUID, Length, Validate } from 'class-validator';
 import { IsUnique, ValueExistsValidator } from '@fas/helpers';
-import { ConfederationOrmEntity } from '../../../../infrastructure/persistence/postgres/entities/confederation.orm-entity';
-import { AssociationOrmEntity } from '../../../../infrastructure/persistence/postgres/entities/association.orm.entity';
+import { AssociationOrmEntity } from '@infrastructure/persistence/postgres/entities/association.orm.entity';
+import { ConfederationOrmEntity } from '@infrastructure/persistence/postgres/entities/confederation.orm-entity';
 
 @InputType()
 export class CreateAssociationInput {

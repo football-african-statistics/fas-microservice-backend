@@ -17,4 +17,7 @@ export class CityType {
 
   @Field({ description: 'Creation date' })
   createdAt!: Date;
+
+  @Field({ description: 'Update date' })
+  updatedAt!: Date;
 }

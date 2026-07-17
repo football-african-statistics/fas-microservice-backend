@@ -17,4 +17,7 @@ export class FederationType {
 
   @Field({ description: 'Creation date' })
   createdAt!: Date;
+
+  @Field({ description: 'Update date' })
+  updatedAt!: Date;
 }

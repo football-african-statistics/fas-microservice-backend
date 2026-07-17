@@ -12,14 +12,14 @@ import { UpdateFederationCommand } from '@application/commands/federation/update
 import { DeleteFederationCommand } from '@application/commands/federation/delete-federation.command';
 
 @ObjectType()
-class FederationsResponse extends Paginated(FederationType) {}
+class FederationsResponse extends Paginated(FederationType) { }
 
 @Resolver(() => FederationType)
 export class FederationResolver {
   constructor(
     private readonly queryBus: QueryBus,
     private readonly commandBus: CommandBus,
-  ) {}
+  ) { }
 
   @Query(() => FederationsResponse, {
     name: 'federations',
@@ -55,18 +55,10 @@ export class FederationResolver {
     description: 'Update a federation. Requires SUPER_ADMIN.',
   })
   async federationUpdate(
-    @Args('id', { type: () => ID }) id: string,
     @Args('input') input: UpdateFederationInput,
   ) {
     return this.commandBus.execute(
-      new UpdateFederationCommand(
-        id,
-        input.name,
-        input.code,
-        input.confederationId,
-        input.associationId,
-        input.countryId,
-      ),
+      new UpdateFederationCommand({ ...input }),
     );
   }
 

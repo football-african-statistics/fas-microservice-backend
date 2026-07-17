@@ -13,4 +13,7 @@ export class ConfederationType {
 
   @Field({ description: 'Creation date' })
   createdAt!: Date;
+
+  @Field({ description: 'Update date' })
+  updatedAt!: Date;
 }

@@ -1,29 +1,11 @@
-import { InputType, Field } from '@nestjs/graphql';
-import { IsNotEmpty, IsOptional, IsString, IsUUID, Length } from 'class-validator';
-import { IsUniqueExceptSelf } from '@fas/helpers';
-import { ContinentOrmEntity } from '@infrastructure/persistence/postgres/entities/continent.orm-entity';
+import { CreateContinentInput } from '@interfaces/graphql/inputs/continent/create-continent.input';
+import { InputType, Field, PartialType } from '@nestjs/graphql';
+import { IsNotEmpty, IsUUID } from 'class-validator';
 
 @InputType()
-export class UpdateContinentInput {
+export class UpdateContinentInput extends PartialType(CreateContinentInput) {
   @Field()
   @IsNotEmpty()
   @IsUUID()
   id!: string;
-
-  @Field({ nullable: true })
-  @IsOptional()
-  @IsString()
-  @IsUniqueExceptSelf(ContinentOrmEntity, 'name', 'id', {
-    message: 'Continent name already exists',
-  })
-  name?: string;
-
-  @Field({ nullable: true })
-  @IsOptional()
-  @IsString()
-  @Length(2, 2)
-  @IsUniqueExceptSelf(ContinentOrmEntity, 'code', 'id', {
-    message: 'Continent code already exists',
-  })
-  code?: string;
 }
