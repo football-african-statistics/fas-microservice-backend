@@ -727,3 +727,59 @@ CREATE INDEX idx_payments_lookup ON subscription_payments(subscription_id, payme
 
 -- Activar Row Level Security (RLS) para proteger los datos financieros altamente sensibles
 ALTER TABLE subscription_payments ENABLE ROW LEVEL SECURITY;
+-- ===========================================================================
+-- SUBMÓDULO SEGURIDAD: MODELO RBAC (ROLES, PERMISOS Y ASIGNACIONES)
+-- MOTOR: PostgreSQL v13+
+-- ARQUITECTO DE TECNOLOGÍA: ArchiFAS
+-- ===========================================================================
+
+-- 1. Crear Tabla Maestra de Roles
+CREATE TABLE roles (
+    role_id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    code VARCHAR(50) NOT NULL UNIQUE,
+    name VARCHAR(100) NOT NULL,
+    description TEXT,
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 2. Crear Tabla Maestra de Permisos Granulares
+CREATE TABLE permissions (
+    permission_id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    code VARCHAR(60) NOT NULL UNIQUE,
+    module VARCHAR(50) NOT NULL,
+    description TEXT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 3. Crear Tabla de Rompimiento: Roles vs Permisos (Matriz de Acceso)
+CREATE TABLE role_permissions (
+    role_id UUID NOT NULL,
+    permission_id UUID NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    
+    PRIMARY KEY (role_id, permission_id),
+    CONSTRAINT fk_rp_role FOREIGN KEY (role_id) REFERENCES roles(role_id) ON DELETE CASCADE,
+    CONSTRAINT fk_rp_permission FOREIGN KEY (permission_id) REFERENCES permissions(permission_id) ON DELETE CASCADE
+);
+
+-- 4. Crear Tabla de Rompimiento: Usuarios vs Roles
+CREATE TABLE user_roles (
+    user_role_id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL,
+    role_id UUID NOT NULL,
+    assigned_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    
+    CONSTRAINT fk_ur_user FOREIGN KEY (user_id) REFERENCES USERS(user_id) ON DELETE CASCADE,
+    CONSTRAINT fk_ur_role FOREIGN KEY (role_id) REFERENCES roles(role_id) ON DELETE RESTRICT,
+    CONSTRAINT uq_user_role_composite UNIQUE (user_id, role_id) -- Evita duplicidad de asignación del mismo rol
+);
+
+-- ===========================================================================
+-- ÍNDICES DE ALTO RENDIMIENTO (PERFORMANCE TUNING PARA MIDDLEWARE)
+-- ===========================================================================
+
+-- Optimiza la consulta masiva de validación de permisos durante el handshake del JWT
+CREATE INDEX idx_role_permissions_lookup ON role_permissions(role_id);
+CREATE INDEX idx_user_roles_lookup ON user_roles(user_id);
