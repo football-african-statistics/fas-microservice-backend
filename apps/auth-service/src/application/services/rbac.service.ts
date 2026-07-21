@@ -29,6 +29,28 @@ export class RbacService implements OnModuleInit {
 
   async onModuleInit() {
     await this.redis.connect();
+    await this.warmupCache();
+  }
+
+  /**
+   * Preload all role permissions into Redis at startup.
+   */
+  private async warmupCache(): Promise<void> {
+    const roles = await this.roleRepo.find({
+      where: { isActive: true },
+      relations: ['permissions'],
+    });
+
+    for (const role of roles) {
+      const permissions = role.permissions.map((p) => p.code);
+      await this.redis.setex(
+        `${CACHE_PREFIX}${role.code}`,
+        CACHE_TTL,
+        JSON.stringify(permissions),
+      );
+    }
+
+    console.log(`[RbacService] Cache warmed: ${roles.length} roles loaded into Redis`);
   }
 
   /**
