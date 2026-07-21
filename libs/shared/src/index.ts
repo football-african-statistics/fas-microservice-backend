@@ -23,6 +23,9 @@ export * from './common/enums';
 // Auth - Constants
 export * from './auth/constants/role-permissions';
 
+// Auth - RBAC
+export * from './auth/rbac/rbac.service';
+
 // Common
 export * from './common/dto/pagination-meta';
 export * from './common/dto/build-pagination-meta';
