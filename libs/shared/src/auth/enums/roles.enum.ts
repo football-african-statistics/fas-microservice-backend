@@ -1,6 +1,8 @@
 export enum Role {
   SUPER_ADMIN = 'SUPER_ADMIN',
-  ADMIN = 'ADMIN',
-  EDITOR = 'EDITOR',
-  VIEWER = 'VIEWER',
+  CLUB_ADMIN = 'CLUB_ADMIN',
+  REFEREE = 'REFEREE',
+  COACH = 'COACH',
+  PREMIUM = 'PREMIUM',
+  PUBLIC = 'PUBLIC',
 }

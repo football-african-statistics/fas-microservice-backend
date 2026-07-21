@@ -1,15 +1,15 @@
 import { registerEnumType } from '@nestjs/graphql';
 
 export enum UserType {
-  AGENT = 'AGENT',
-  COACH = 'COACH',
-  PLAYER = 'PLAYER',
+  SUPER_ADMIN = 'SUPER_ADMIN',
+  CLUB_ADMIN = 'CLUB_ADMIN',
   REFEREE = 'REFEREE',
-  ACADEMY = 'ACADEMY',
-  CLUB = 'CLUB',
+  COACH = 'COACH',
+  PREMIUM = 'PREMIUM',
+  PUBLIC = 'PUBLIC',
 }
 
 registerEnumType(UserType, {
   name: 'UserType',
-  description: 'User type roles EG: Agent, player, coaches',
+  description: 'User roles aligned with FAS permission matrix',
 });

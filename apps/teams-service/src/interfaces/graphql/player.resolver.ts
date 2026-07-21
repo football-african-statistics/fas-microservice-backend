@@ -40,7 +40,7 @@ export class PlayerResolver {
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('SUPER_ADMIN')
+  @Roles('SUPER_ADMIN', 'CLUB_ADMIN')
   @Mutation(() => PlayerType, {
     name: 'playerCreate',
     description: 'Create a new player. Requires SUPER_ADMIN.',
@@ -50,7 +50,7 @@ export class PlayerResolver {
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('SUPER_ADMIN')
+  @Roles('SUPER_ADMIN', 'CLUB_ADMIN')
   @Mutation(() => PlayerType, {
     name: 'playerUpdate',
     description: 'Update a player. Requires SUPER_ADMIN.',
@@ -79,7 +79,7 @@ export class PlayerResolver {
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('SUPER_ADMIN')
+  @Roles('SUPER_ADMIN', 'CLUB_ADMIN')
   @Mutation(() => Boolean, {
     name: 'playerDelete',
     description: 'Delete a player. Requires SUPER_ADMIN.',

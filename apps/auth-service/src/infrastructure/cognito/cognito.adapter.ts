@@ -23,49 +23,7 @@ import {
   AuthTokens,
 } from '../../domain/ports/interfaces';
 import { SignUpCredentials } from '../../domain/ports/interfaces/sign-up-credentials.interface';
-
-const PLAN_PERMISSIONS: Record<string, string[]> = {
-  admin: ['*'],
-  club: [
-    'players:read',
-    'players:contact',
-    'transfers:read',
-    'coaches:contact',
-    'referees:contact',
-    'academies:contact',
-    'agents:contact',
-  ],
-  betting: [
-    'players:read',
-    'players:contact',
-    'transfers:read',
-    'coaches:contact',
-    'referees:contact',
-    'corners_cards:read',
-  ],
-  media: [
-    'players:read',
-    'players:contact',
-    'transfers:read',
-    'coaches:contact',
-    'referees:contact',
-    'academies:contact',
-    'agents:contact',
-  ],
-  agent: [
-    'players:read',
-    'players:contact',
-    'transfers:read',
-    'coaches:contact',
-    'academies:contact',
-  ],
-  scout: ['players:read', 'players:contact', 'transfers:read'],
-  academy: ['standings:read', 'teams:read', 'coaches:read', 'referees:read'],
-  referee: ['standings:read', 'teams:read', 'coaches:read', 'referees:read', 'agents:read'],
-  coach: ['standings:read', 'teams:read', 'coaches:read', 'referees:read', 'agents:read'],
-  player: ['standings:read', 'teams:read', 'coaches:read', 'referees:read', 'agents:read'],
-  fan: ['standings:read', 'teams:read'],
-};
+import { getPermissionsForRole as resolveRolePermissions } from '@fas/shared';
 
 @Injectable()
 export class CognitoAdapter implements AuthProvider {
@@ -217,6 +175,6 @@ export class CognitoAdapter implements AuthProvider {
   }
 
   getPermissionsForRole(role: string): string[] {
-    return PLAN_PERMISSIONS[role] || PLAN_PERMISSIONS['fan'];
+    return resolveRolePermissions(role);
   }
 }

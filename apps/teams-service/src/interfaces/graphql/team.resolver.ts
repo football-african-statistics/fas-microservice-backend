@@ -40,7 +40,7 @@ export class TeamResolver {
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('SUPER_ADMIN')
+  @Roles('SUPER_ADMIN', 'CLUB_ADMIN')
   @Mutation(() => TeamType, {
     name: 'teamCreate',
     description: 'Create a new team. Requires SUPER_ADMIN.',
@@ -50,7 +50,7 @@ export class TeamResolver {
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('SUPER_ADMIN')
+  @Roles('SUPER_ADMIN', 'CLUB_ADMIN')
   @Mutation(() => TeamType, {
     name: 'teamUpdate',
     description: 'Update a team. Requires SUPER_ADMIN.',
@@ -72,7 +72,7 @@ export class TeamResolver {
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('SUPER_ADMIN')
+  @Roles('SUPER_ADMIN', 'CLUB_ADMIN')
   @Mutation(() => Boolean, {
     name: 'teamDelete',
     description: 'Delete a team. Requires SUPER_ADMIN.',
