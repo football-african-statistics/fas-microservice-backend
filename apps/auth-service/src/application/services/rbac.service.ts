@@ -1,0 +1,105 @@
+import { Injectable, OnModuleInit } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { ConfigService } from '@nestjs/config';
+import Redis from 'ioredis';
+import { RoleOrmEntity } from '../../infrastructure/persistence/postgres/entities/role.orm-entity';
+import { UserRoleOrmEntity } from '../../infrastructure/persistence/postgres/entities/user-role.orm-entity';
+
+const CACHE_TTL = 300; // 5 minutes in seconds
+const CACHE_PREFIX = 'rbac:role_permissions:';
+
+@Injectable()
+export class RbacService implements OnModuleInit {
+  private redis: Redis;
+
+  constructor(
+    @InjectRepository(RoleOrmEntity)
+    private readonly roleRepo: Repository<RoleOrmEntity>,
+    @InjectRepository(UserRoleOrmEntity)
+    private readonly userRoleRepo: Repository<UserRoleOrmEntity>,
+    private readonly config: ConfigService,
+  ) {
+    this.redis = new Redis({
+      host: config.get('REDIS_HOST', 'localhost'),
+      port: config.get<number>('REDIS_PORT', 6379),
+      lazyConnect: true,
+    });
+  }
+
+  async onModuleInit() {
+    await this.redis.connect();
+  }
+
+  /**
+   * Get permissions for a role code.
+   * Checks Redis cache first, falls back to Postgres.
+   */
+  async getPermissionsForRole(roleCode: string): Promise<string[]> {
+    const cacheKey = `${CACHE_PREFIX}${roleCode}`;
+
+    // Try Redis cache
+    const cached = await this.redis.get(cacheKey);
+    if (cached) {
+      return JSON.parse(cached);
+    }
+
+    // Cache miss — query Postgres
+    const role = await this.roleRepo.findOne({
+      where: { code: roleCode, isActive: true },
+      relations: ['permissions'],
+    });
+
+    if (!role) return [];
+
+    const permissions = role.permissions.map((p) => p.code);
+
+    // Store in Redis with TTL
+    await this.redis.setex(cacheKey, CACHE_TTL, JSON.stringify(permissions));
+
+    return permissions;
+  }
+
+  /**
+   * Get all role codes assigned to a user.
+   */
+  async getUserRoles(userId: string): Promise<string[]> {
+    const userRoles = await this.userRoleRepo.find({
+      where: { userId },
+      relations: ['role'],
+    });
+    return userRoles.map((ur) => ur.role.code);
+  }
+
+  /**
+   * Get all permissions for a user (union of all role permissions).
+   */
+  async getUserPermissions(userId: string): Promise<string[]> {
+    const roles = await this.getUserRoles(userId);
+    const allPermissions = new Set<string>();
+
+    for (const roleCode of roles) {
+      const perms = await this.getPermissionsForRole(roleCode);
+      perms.forEach((p) => allPermissions.add(p));
+    }
+
+    return Array.from(allPermissions);
+  }
+
+  /**
+   * Invalidate cache for a role (call after admin edits role_permissions).
+   */
+  async invalidateRoleCache(roleCode: string): Promise<void> {
+    await this.redis.del(`${CACHE_PREFIX}${roleCode}`);
+  }
+
+  /**
+   * Invalidate all RBAC cache.
+   */
+  async invalidateAllCache(): Promise<void> {
+    const keys = await this.redis.keys(`${CACHE_PREFIX}*`);
+    if (keys.length > 0) {
+      await this.redis.del(...keys);
+    }
+  }
+}
