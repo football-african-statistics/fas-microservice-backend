@@ -62,4 +62,12 @@ export class AuthService {
   async getRolesWithPermissions() {
     return this.rbacService.getAllRolesWithPermissions();
   }
+
+  async getRoles() {
+    return this.rbacService.getAllRoles();
+  }
+
+  async getPermissions() {
+    return this.rbacService.getAllPermissions();
+  }
 }

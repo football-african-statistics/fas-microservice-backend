@@ -19,6 +19,8 @@ import { SetupMfaInput } from './inputs/setup-mfa.input';
 import { VerifyMfaSetupInput } from './inputs/verify-mfa-setup-input';
 import { PermissionsArgs } from './inputs/args/permissions.args';
 import { RolePermissionsType } from './types/role-permissions.type';
+import { RoleType } from './types/role.type';
+import { PermissionType } from './types/permission.type';
 
 @Resolver()
 export class AuthResolver {
@@ -69,18 +71,26 @@ export class AuthResolver {
   }
 
   @Query(() => [String], {
-    name: 'permissions',
-    description: 'Get permissions for a specific role',
+    name: 'rolePermissions',
+    description: 'Get permission codes for a specific role',
   })
-  async permissions(@Args() { role }: PermissionsArgs): Promise<string[]> {
+  async rolePermissions(@Args() { role }: PermissionsArgs): Promise<string[]> {
     return this.authService.getPermissionsForRole(role || 'PUBLIC');
   }
 
-  @Query(() => [RolePermissionsType], {
+  @Query(() => [RoleType], {
     name: 'roles',
-    description: 'Get all roles with their assigned permissions',
+    description: 'Get all active roles',
   })
-  async roles(): Promise<RolePermissionsType[]> {
-    return this.authService.getRolesWithPermissions();
+  async roles(): Promise<RoleType[]> {
+    return this.authService.getRoles();
+  }
+
+  @Query(() => [PermissionType], {
+    name: 'permissions',
+    description: 'Get all available permissions in the system',
+  })
+  async permissions(): Promise<PermissionType[]> {
+    return this.authService.getPermissions();
   }
 }

@@ -128,6 +128,25 @@ export class RbacService implements OnModuleInit {
   }
 
   /**
+   * Get all active roles (without permissions).
+   */
+  async getAllRoles() {
+    return this.roleRepo.find({
+      where: { isActive: true },
+      order: { code: 'ASC' },
+    });
+  }
+
+  /**
+   * Get all permissions in the system.
+   */
+  async getAllPermissions() {
+    const { PermissionOrmEntity } = await import('../../infrastructure/persistence/postgres/entities/permission.orm-entity');
+    const permRepo = this.roleRepo.manager.getRepository(PermissionOrmEntity);
+    return permRepo.find({ order: { module: 'ASC', code: 'ASC' } });
+  }
+
+  /**
    * Invalidate cache for a role (call after admin edits role_permissions).
    */
   async invalidateRoleCache(roleCode: string): Promise<void> {
