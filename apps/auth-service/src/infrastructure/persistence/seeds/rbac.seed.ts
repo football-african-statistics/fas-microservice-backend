@@ -15,65 +15,100 @@ const ROLES = [
 ];
 
 const PERMISSIONS = [
-  // Standings & fixtures
-  { code: 'standings:read', module: 'standings', description: 'View standings and scorers' },
-  { code: 'fixtures:read', module: 'fixtures', description: 'View fixtures and schedules' },
+  // Standings
+  { code: 'standings:read', module: 'standings', description: 'Read standings and scorers tables' },
+  // Fixtures
+  { code: 'fixtures:read', module: 'fixtures', description: 'Read fixtures, schedules and matchdays' },
+  { code: 'fixtures:create', module: 'fixtures', description: 'Create fixtures and matchdays' },
+  { code: 'fixtures:update', module: 'fixtures', description: 'Update fixtures and matchdays' },
   // Teams
-  { code: 'teams:read', module: 'teams', description: 'View team profiles' },
-  { code: 'teams:write', module: 'teams', description: 'Create/update teams' },
+  { code: 'teams:read', module: 'teams', description: 'Read team profiles' },
+  { code: 'teams:create', module: 'teams', description: 'Create teams' },
+  { code: 'teams:update', module: 'teams', description: 'Update teams' },
+  { code: 'teams:delete', module: 'teams', description: 'Delete teams' },
   // Players
-  { code: 'players:read', module: 'players', description: 'View player profiles' },
-  { code: 'players:write', module: 'players', description: 'Create/update players (squad management)' },
-  { code: 'players:contact', module: 'players', description: 'Access player contact info' },
+  { code: 'players:read', module: 'players', description: 'Read player profiles' },
+  { code: 'players:create', module: 'players', description: 'Create players (squad registration)' },
+  { code: 'players:update', module: 'players', description: 'Update player data' },
+  { code: 'players:delete', module: 'players', description: 'Delete players' },
+  { code: 'players:contact', module: 'players', description: 'Access player contact information' },
   // Coaches
-  { code: 'coaches:read', module: 'coaches', description: 'View coach profiles' },
+  { code: 'coaches:read', module: 'coaches', description: 'Read coach profiles' },
+  { code: 'coaches:create', module: 'coaches', description: 'Create coach profiles' },
+  { code: 'coaches:update', module: 'coaches', description: 'Update coach profiles' },
+  { code: 'coaches:delete', module: 'coaches', description: 'Delete coach profiles' },
   // Referees
-  { code: 'referees:read', module: 'referees', description: 'View referee profiles' },
+  { code: 'referees:read', module: 'referees', description: 'Read referee profiles' },
+  { code: 'referees:create', module: 'referees', description: 'Create referee profiles' },
+  { code: 'referees:update', module: 'referees', description: 'Update referee profiles' },
+  { code: 'referees:delete', module: 'referees', description: 'Delete referee profiles' },
   // Stadiums
-  { code: 'stadiums:read', module: 'stadiums', description: 'View stadium catalog' },
+  { code: 'stadiums:read', module: 'stadiums', description: 'Read stadium catalog' },
+  { code: 'stadiums:create', module: 'stadiums', description: 'Create stadiums' },
+  { code: 'stadiums:update', module: 'stadiums', description: 'Update stadiums' },
+  { code: 'stadiums:delete', module: 'stadiums', description: 'Delete stadiums' },
   // Transfers
-  { code: 'transfers:read', module: 'transfers', description: 'View transfer history' },
-  { code: 'transfers:postulate', module: 'transfers', description: 'Submit transfer requests' },
+  { code: 'transfers:read', module: 'transfers', description: 'Read transfer history' },
+  { code: 'transfers:create', module: 'transfers', description: 'Create transfer requests' },
+  { code: 'transfers:update', module: 'transfers', description: 'Update transfer status (approve/reject)' },
+  { code: 'transfers:delete', module: 'transfers', description: 'Delete transfer records' },
   // Matches
-  { code: 'matches:live', module: 'matches', description: 'Start match and register live events' },
+  { code: 'matches:read', module: 'matches', description: 'Read match data' },
+  { code: 'matches:create', module: 'matches', description: 'Create matches and register live events' },
+  { code: 'matches:update', module: 'matches', description: 'Update match data and close match' },
   { code: 'matches:upload_sheet', module: 'matches', description: 'Upload physical match sheet photo' },
   { code: 'matches:validate_extraction', module: 'matches', description: 'Validate OCR extraction and close sheet' },
   // Stats
-  { code: 'stats:read_own', module: 'stats', description: 'View own performance stats' },
-  { code: 'stats:read_full', module: 'stats', description: 'View all advanced performance metrics' },
+  { code: 'stats:read', module: 'stats', description: 'Read all advanced performance metrics' },
+  { code: 'stats:read_own', module: 'stats', description: 'Read own performance stats only' },
   // Subscriptions
-  { code: 'subscriptions:read_own', module: 'subscriptions', description: 'View own subscription status' },
+  { code: 'subscriptions:read', module: 'subscriptions', description: 'Read all subscriptions (admin)' },
+  { code: 'subscriptions:read_own', module: 'subscriptions', description: 'Read own subscription status' },
+  { code: 'subscriptions:create', module: 'subscriptions', description: 'Create subscriptions' },
+  { code: 'subscriptions:update', module: 'subscriptions', description: 'Update subscription status' },
   // KYC
-  { code: 'kyc:read', module: 'kyc', description: 'View KYC verifications (admin)' },
-  { code: 'kyc:read_own', module: 'kyc', description: 'View own KYC status' },
+  { code: 'kyc:read', module: 'kyc', description: 'Read all KYC verifications (admin)' },
+  { code: 'kyc:read_own', module: 'kyc', description: 'Read own KYC verification status' },
+  { code: 'kyc:create', module: 'kyc', description: 'Submit KYC verification' },
+  { code: 'kyc:update', module: 'kyc', description: 'Update KYC verification status (approve/reject)' },
 ];
 
-// Maps role code
+// Maps role code → permission codes (aligned with Excel matrix)
 const ROLE_PERMISSION_MAP: Record<string, string[]> = {
-  SUPER_ADMIN: ['*'], // Wildcard
+  SUPER_ADMIN: ['*'], // Wildcard — full access
   CLUB_ADMIN: [
-    'players:read', 'players:write', 'players:contact',
-    'teams:read', 'teams:write',
-    'transfers:read', 'transfers:postulate',
-    'standings:read', 'coaches:read', 'referees:read',
-    'fixtures:read', 'stadiums:read', 'kyc:read',
+    'standings:read', 'fixtures:read',
+    'teams:read', 'teams:create', 'teams:update',
+    'players:read', 'players:create', 'players:update', 'players:contact',
+    'coaches:read', 'referees:read', 'stadiums:read',
+    'transfers:read', 'transfers:create',
+    'matches:read',
+    'kyc:read',
   ],
   REFEREE: [
-    'matches:live', 'matches:upload_sheet', 'matches:validate_extraction',
-    'standings:read', 'teams:read', 'coaches:read', 'referees:read',
-    'fixtures:read', 'stadiums:read',
+    'standings:read', 'fixtures:read',
+    'teams:read', 'coaches:read', 'referees:read', 'stadiums:read',
+    'matches:read', 'matches:create', 'matches:update',
+    'matches:upload_sheet', 'matches:validate_extraction',
   ],
   COACH: [
-    'standings:read', 'teams:read', 'coaches:read', 'referees:read',
-    'fixtures:read', 'stadiums:read', 'players:read', 'stats:read_own',
+    'standings:read', 'fixtures:read',
+    'teams:read', 'players:read', 'coaches:read', 'referees:read', 'stadiums:read',
+    'matches:read',
+    'stats:read_own',
   ],
   PREMIUM: [
-    'standings:read', 'teams:read', 'coaches:read', 'referees:read',
-    'fixtures:read', 'stadiums:read', 'players:read', 'players:contact',
-    'transfers:read', 'stats:read_full', 'subscriptions:read_own', 'kyc:read_own',
+    'standings:read', 'fixtures:read',
+    'teams:read', 'players:read', 'players:contact',
+    'coaches:read', 'referees:read', 'stadiums:read',
+    'transfers:read', 'matches:read',
+    'stats:read',
+    'subscriptions:read_own', 'kyc:read_own',
   ],
   PUBLIC: [
-    'standings:read', 'teams:read', 'fixtures:read', 'stadiums:read',
+    'standings:read', 'fixtures:read',
+    'teams:read', 'stadiums:read',
+    'matches:read',
   ],
 };
 
