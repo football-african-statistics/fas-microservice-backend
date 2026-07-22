@@ -16,13 +16,14 @@ import { PermissionOrmEntity } from './infrastructure/persistence/postgres/entit
 import { UserRoleOrmEntity } from './infrastructure/persistence/postgres/entities/user-role.orm-entity';
 import { AuthResolver } from './interfaces/graphql/auth.resolver';
 import cognitoConfig from './infrastructure/config/cognito.config';
-import { typeOrmAsyncConfig } from './infrastructure/config/typeorm.config';
+import redisConfig from './infrastructure/config/redis.config';
+import { typeormConfig } from './infrastructure/config/typeorm.config';
 
 @Module({
   imports: [
-    ConfigModule.forRoot({ isGlobal: true, load: [cognitoConfig] }),
+    ConfigModule.forRoot({ isGlobal: true, load: [cognitoConfig, redisConfig] }),
     SharedModule.forRoot(),
-    TypeOrmModule.forRootAsync(typeOrmAsyncConfig),
+    TypeOrmModule.forRootAsync(typeormConfig),
     TypeOrmModule.forFeature([UserOrmEntity, RoleOrmEntity, PermissionOrmEntity, UserRoleOrmEntity]),
     GraphQLModule.forRoot<ApolloFederationDriverConfig>({
       driver: ApolloFederationDriver,
