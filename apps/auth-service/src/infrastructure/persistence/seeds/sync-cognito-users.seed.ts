@@ -14,6 +14,18 @@ import { UserRoleOrmEntity } from '../postgres/entities/user-role.orm-entity';
 
 dotenvConfig({ path: '.env' });
 
+// Map legacy Cognito roles to new RBAC schema
+const ROLE_MAP: Record<string, string> = {
+  VIEWER: 'PUBLIC',
+  ADMIN: 'SUPER_ADMIN',
+  EDITOR: 'CLUB_ADMIN',
+};
+
+function resolveRoleCode(cognitoRole: string | undefined): string {
+  const raw = cognitoRole || 'PUBLIC';
+  return ROLE_MAP[raw] || raw;
+}
+
 async function syncCognitoUsers() {
   const region = process.env.AWS_REGION || 'eu-west-3';
   const userPoolId = process.env.COGNITO_USER_POOL_ID!;
@@ -23,7 +35,6 @@ async function syncCognitoUsers() {
     process.exit(1);
   }
 
-  // Connect to Postgres
   const ds = connectionSource;
   await ds.initialize();
   console.log('Connected to database');
@@ -32,7 +43,6 @@ async function syncCognitoUsers() {
   const roleRepo = ds.getRepository(RoleOrmEntity);
   const userRoleRepo = ds.getRepository(UserRoleOrmEntity);
 
-  // Connect to Cognito
   const cognito = new CognitoIdentityProviderClient({ region });
 
   let paginationToken: string | undefined;
@@ -52,6 +62,7 @@ async function syncCognitoUsers() {
       const sub = cognitoUser.Username!;
       const email = cognitoUser.Attributes?.find((a) => a.Name === 'email')?.Value;
       const roleAttr = cognitoUser.Attributes?.find((a) => a.Name === 'custom:role')?.Value;
+      const roleCode = resolveRoleCode(roleAttr);
 
       if (!email) {
         console.log(`  ⏭ Skipping ${sub} (no email)`);
@@ -59,31 +70,38 @@ async function syncCognitoUsers() {
         continue;
       }
 
-      // Check if already exists in Postgres
+      // Find the role in DB
+      const roleEntity = await roleRepo.findOne({ where: { code: roleCode } });
+      const fallbackRole = roleEntity || await roleRepo.findOne({ where: { code: 'PUBLIC' } });
+
+      if (!fallbackRole) {
+        console.log(`  ✗ No roles in DB — run seed:rbac first`);
+        break;
+      }
+
+      const targetRole = roleEntity || fallbackRole;
+
+      // Check if user exists in Postgres
       const existing = await userRepo.findOne({ where: { cognitoSub: sub } });
+
       if (existing) {
-        console.log(`  ⏭ Already exists: ${email}`);
-        skipped++;
+        // User exists — check if has user_roles assignment
+        const hasRoles = await userRoleRepo.findOne({ where: { userId: existing.id } });
+        if (!hasRoles) {
+          await userRoleRepo.save(userRoleRepo.create({ userId: existing.id, roleId: targetRole.id }));
+          console.log(`  ✓ Assigned role: ${email} → ${targetRole.code}`);
+          synced++;
+        } else {
+          console.log(`  ⏭ Already synced: ${email}`);
+          skipped++;
+        }
         continue;
       }
 
-      // Create user in Postgres
+      // Create new user + assign role
       const user = await userRepo.save(userRepo.create({ cognitoSub: sub, email }));
-
-      // Assign role
-      const roleCode = roleAttr || 'PUBLIC';
-      const role = await roleRepo.findOne({ where: { code: roleCode } });
-      if (role) {
-        await userRoleRepo.save(userRoleRepo.create({ userId: user.id, roleId: role.id }));
-        console.log(`  ✓ Synced: ${email} → ${roleCode}`);
-      } else {
-        // Fallback to PUBLIC if role doesn't exist
-        const publicRole = await roleRepo.findOne({ where: { code: 'PUBLIC' } });
-        if (publicRole) {
-          await userRoleRepo.save(userRoleRepo.create({ userId: user.id, roleId: publicRole.id }));
-        }
-        console.log(`  ✓ Synced: ${email} → PUBLIC (role '${roleCode}' not found)`);
-      }
+      await userRoleRepo.save(userRoleRepo.create({ userId: user.id, roleId: targetRole.id }));
+      console.log(`  ✓ Created: ${email} → ${targetRole.code}`);
       synced++;
     }
 
