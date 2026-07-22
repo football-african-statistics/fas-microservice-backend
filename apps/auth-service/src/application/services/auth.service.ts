@@ -4,12 +4,14 @@ import { USER_REPOSITORY, UserRepository } from '../../domain/ports/user-reposit
 import { SignInCredentials } from '../../domain/ports/interfaces';
 import { Role } from '../../domain/entities/user.entity';
 import { SignUpInput } from '../../interfaces/graphql/inputs/signup.input';
+import { RbacService } from './rbac.service';
 
 @Injectable()
 export class AuthService {
   constructor(
     @Inject(AUTH_PROVIDER) private readonly authProvider: AuthProvider,
     @Inject(USER_REPOSITORY) private readonly userRepository: UserRepository,
+    private readonly rbacService: RbacService,
   ) {}
 
   async signUp(input: SignUpInput) {
@@ -53,7 +55,11 @@ export class AuthService {
     return this.authProvider.verifyMfaSetup(accessToken, code);
   }
 
-  getPermissionsForRole(role: string) {
-    return this.authProvider.getPermissionsForRole(role);
+  getPermissionsForRole(role: string): Promise<string[]> {
+    return this.rbacService.getPermissionsForRole(role);
+  }
+
+  async getRolesWithPermissions() {
+    return this.rbacService.getAllRolesWithPermissions();
   }
 }

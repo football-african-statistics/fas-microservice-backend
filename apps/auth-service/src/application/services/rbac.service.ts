@@ -109,6 +109,25 @@ export class RbacService implements OnModuleInit {
   }
 
   /**
+   * Get all roles with their permissions (for admin panel / query).
+   */
+  async getAllRolesWithPermissions() {
+    const roles = await this.roleRepo.find({
+      where: { isActive: true },
+      relations: ['permissions'],
+      order: { code: 'ASC' },
+    });
+
+    return roles.map((role) => ({
+      id: role.id,
+      code: role.code,
+      name: role.name,
+      description: role.description,
+      permissions: role.permissions.map((p) => p.code),
+    }));
+  }
+
+  /**
    * Invalidate cache for a role (call after admin edits role_permissions).
    */
   async invalidateRoleCache(roleCode: string): Promise<void> {

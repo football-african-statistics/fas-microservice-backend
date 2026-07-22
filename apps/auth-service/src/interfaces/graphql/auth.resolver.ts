@@ -17,10 +17,12 @@ import { ForgotPasswordConfirmInput } from './inputs/confirm-forgot-password.inp
 import { VerifyMfaInput } from './inputs/verify-mfa.input';
 import { SetupMfaInput } from './inputs/setup-mfa.input';
 import { VerifyMfaSetupInput } from './inputs/verify-mfa-setup-input';
+import { PermissionsArgs } from './inputs/args/permissions.args';
+import { RolePermissionsType } from './types/role-permissions.type';
 
 @Resolver()
 export class AuthResolver {
-  constructor(private readonly authService: AuthService) {}
+  constructor(private readonly authService: AuthService) { }
 
   @Mutation(() => SignUpResponse)
   signUp(@Args('input') input: SignUpInput): Promise<SignUpResponse> {
@@ -66,8 +68,19 @@ export class AuthResolver {
     return this.authService.verifyMfaSetup(input.accessToken, input.code);
   }
 
-  @Query(() => [String])
-  permissions(@Args('role') role: string): string[] {
-    return this.authService.getPermissionsForRole(role);
+  @Query(() => [String], {
+    name: 'permissions',
+    description: 'Get permissions for a specific role',
+  })
+  async permissions(@Args() { role }: PermissionsArgs): Promise<string[]> {
+    return this.authService.getPermissionsForRole(role || 'PUBLIC');
+  }
+
+  @Query(() => [RolePermissionsType], {
+    name: 'roles',
+    description: 'Get all roles with their assigned permissions',
+  })
+  async roles(): Promise<RolePermissionsType[]> {
+    return this.authService.getRolesWithPermissions();
   }
 }
