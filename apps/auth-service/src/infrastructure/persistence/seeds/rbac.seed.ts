@@ -1,9 +1,9 @@
-import { DataSource } from 'typeorm';
 import { config as dotenvConfig } from 'dotenv';
 import { RoleOrmEntity } from '../postgres/entities/role.orm-entity';
 import { PermissionOrmEntity } from '../postgres/entities/permission.orm-entity';
 import { UserOrmEntity } from '../postgres/entities/user.orm-entity';
 import { UserRoleOrmEntity } from '../postgres/entities/user-role.orm-entity';
+import { connectionSource } from '../../config/typeorm.config';
 
 dotenvConfig({ path: '.env' });
 
@@ -80,17 +80,7 @@ const ROLE_PERMISSION_MAP: Record<string, string[]> = {
 };
 
 async function seed() {
-  const ds = new DataSource({
-    type: 'postgres',
-    host: process.env.POSTGRES_HOST || 'localhost',
-    port: parseInt(process.env.POSTGRES_PORT ?? '5432', 10),
-    username: process.env.POSTGRES_USER || 'fas',
-    password: process.env.POSTGRES_PASSWORD || 'fas',
-    database: process.env.POSTGRES_DB || 'fas_auth',
-    entities: [RoleOrmEntity, PermissionOrmEntity, UserOrmEntity, UserRoleOrmEntity],
-    synchronize: true,
-  });
-
+  const ds = connectionSource;
   await ds.initialize();
   console.log('Connected to database');
 

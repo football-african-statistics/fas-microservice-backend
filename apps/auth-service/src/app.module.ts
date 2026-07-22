@@ -16,27 +16,13 @@ import { PermissionOrmEntity } from './infrastructure/persistence/postgres/entit
 import { UserRoleOrmEntity } from './infrastructure/persistence/postgres/entities/user-role.orm-entity';
 import { AuthResolver } from './interfaces/graphql/auth.resolver';
 import cognitoConfig from './infrastructure/config/cognito.config';
+import { typeOrmAsyncConfig } from './infrastructure/config/typeorm.config';
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true, load: [cognitoConfig] }),
     SharedModule.forRoot(),
-    TypeOrmModule.forRootAsync({
-      inject: [ConfigService],
-      useFactory: (config: ConfigService) => ({
-        type: 'postgres',
-        host: config.get('POSTGRES_HOST', 'localhost'),
-        port: config.get<number>('POSTGRES_PORT', 5432),
-        username: config.get('POSTGRES_USER', 'fas'),
-        password: config.get('POSTGRES_PASSWORD', 'fas'),
-        database: config.get('AUTH_POSTGRES_DB', config.get('POSTGRES_DB', 'fas_auth')),
-        entities: [UserOrmEntity, RoleOrmEntity, PermissionOrmEntity, UserRoleOrmEntity],
-        synchronize: config.get('NODE_ENV') !== 'production',
-        migrationsRun: config.get('NODE_ENV') === 'production',
-        migrations: ['dist/infrastructure/persistence/migrations/*.js'],
-        ssl: config.get('POSTGRES_SSL', 'false') === 'true' ? { rejectUnauthorized: false } : false,
-      }),
-    }),
+    TypeOrmModule.forRootAsync(typeOrmAsyncConfig),
     TypeOrmModule.forFeature([UserOrmEntity, RoleOrmEntity, PermissionOrmEntity, UserRoleOrmEntity]),
     GraphQLModule.forRoot<ApolloFederationDriverConfig>({
       driver: ApolloFederationDriver,
