@@ -61,6 +61,9 @@ export class RbacService implements OnModuleInit {
    * Checks Redis cache first, falls back to Postgres.
    */
   async getPermissionsForRole(roleCode: string): Promise<string[]> {
+    // SUPER_ADMIN always gets wildcard
+    if (roleCode === 'SUPER_ADMIN') return ['*'];
+
     const cacheKey = `${CACHE_PREFIX}${roleCode}`;
 
     // Try Redis cache
