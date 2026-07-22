@@ -1,5 +1,3 @@
-# Template procesado por envsubst en CodeBuild
-# Las variables ${...} se reemplazan con los valores reales
 services:
   gateway:
     image: ${ECR_REGISTRY}/${ECR_PREFIX}/gateway:${IMAGE_TAG}

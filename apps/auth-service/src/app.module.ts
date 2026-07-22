@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { ConfigModule, ConfigService } from '@nestjs/config';
+import { ConfigModule } from '@nestjs/config';
 import { GraphQLModule } from '@nestjs/graphql';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ApolloFederationDriver, ApolloFederationDriverConfig } from '@nestjs/apollo';
@@ -8,7 +8,6 @@ import { AUTH_PROVIDER } from './domain/ports/auth-provider.interface';
 import { USER_REPOSITORY } from './domain/ports/user-repository.interface';
 import { AuthService } from './application/services/auth.service';
 import { RbacService } from './application/services/rbac.service';
-import { CognitoAdapter } from './infrastructure/cognito/cognito.adapter';
 import { PostgresUserRepository } from './infrastructure/persistence/adapters/postgres-user.repository';
 import { UserOrmEntity } from './infrastructure/persistence/postgres/entities/user.orm-entity';
 import { RoleOrmEntity } from './infrastructure/persistence/postgres/entities/role.orm-entity';
@@ -18,6 +17,7 @@ import { AuthResolver } from './interfaces/graphql/auth.resolver';
 import cognitoConfig from './infrastructure/config/cognito.config';
 import redisConfig from './infrastructure/config/redis.config';
 import { typeormConfig } from './infrastructure/config/typeorm.config';
+import { CognitoAdapter } from './infrastructure/adapters/cognito.adapter';
 
 @Module({
   imports: [

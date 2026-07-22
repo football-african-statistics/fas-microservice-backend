@@ -55,8 +55,8 @@ export class AuthService {
     return this.authProvider.verifyMfaSetup(accessToken, code);
   }
 
-  getPermissionsForRole(role: string): Promise<string[]> {
-    return this.rbacService.getPermissionsForRole(role);
+  getPermissionsForRole(roleCode: string): Promise<string[]> {
+    return this.rbacService.getPermissionsForRole(roleCode);
   }
 
   async getRolesWithPermissions() {

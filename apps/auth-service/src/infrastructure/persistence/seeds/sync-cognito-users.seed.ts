@@ -1,7 +1,3 @@
-/**
- * Sync Cognito users to local Postgres (users + user_roles).
- * Usage: cd apps/auth-service && pnpm seed:sync-cognito
- */
 import { config as dotenvConfig } from 'dotenv';
 import {
   CognitoIdentityProviderClient,
@@ -14,7 +10,6 @@ import { UserRoleOrmEntity } from '../postgres/entities/user-role.orm-entity';
 
 dotenvConfig({ path: '.env' });
 
-// Map legacy Cognito roles to new RBAC schema
 const ROLE_MAP: Record<string, string> = {
   VIEWER: 'PUBLIC',
   ADMIN: 'SUPER_ADMIN',
@@ -27,7 +22,7 @@ function resolveRoleCode(cognitoRole: string | undefined): string {
 }
 
 async function syncCognitoUsers() {
-  const region = process.env.AWS_REGION || 'eu-west-3';
+  const region = process.env.AWS_COGNITO_REGION || 'eu-west-3';
   const userPoolId = process.env.COGNITO_USER_POOL_ID!;
 
   if (!userPoolId) {
@@ -43,7 +38,16 @@ async function syncCognitoUsers() {
   const roleRepo = ds.getRepository(RoleOrmEntity);
   const userRoleRepo = ds.getRepository(UserRoleOrmEntity);
 
-  const cognito = new CognitoIdentityProviderClient({ region });
+
+  const cognito = new CognitoIdentityProviderClient({
+    region,
+    ...(process.env.AWS_COGNITO_ACCESS_KEY_ID && {
+      credentials: {
+        accessKeyId: process.env.AWS_COGNITO_ACCESS_KEY_ID,
+        secretAccessKey: process.env.AWS_COGNITO_SECRET_ACCESS_KEY!,
+      },
+    }),
+  });
 
   let paginationToken: string | undefined;
   let synced = 0;

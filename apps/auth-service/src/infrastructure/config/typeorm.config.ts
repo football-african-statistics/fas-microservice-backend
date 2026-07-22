@@ -15,7 +15,7 @@ const postgresConfig = {
   ssl: process.env.POSTGRES_SSL === 'true' ? { rejectUnauthorized: false } : false,
 };
 
-export const typeOrmAsyncConfig: TypeOrmModuleAsyncOptions = {
+export const typeormConfig: TypeOrmModuleAsyncOptions = {
   inject: [ConfigService],
   useFactory: () => ({
     ...postgresConfig,

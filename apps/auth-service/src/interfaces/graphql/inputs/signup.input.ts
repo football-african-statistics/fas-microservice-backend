@@ -2,6 +2,7 @@ import { Field, InputType } from '@nestjs/graphql';
 import { IsEmail, IsEnum, IsOptional, IsString, MinLength } from 'class-validator';
 import { SignUpCredentials } from '../../../domain/ports/interfaces/sign-up-credentials.interface';
 import { UserType } from '../enums/user-type.enum';
+import { Role } from '@fas/shared';
 
 @InputType()
 export class SignUpInput implements SignUpCredentials {
@@ -21,7 +22,7 @@ export class SignUpInput implements SignUpCredentials {
 
   @Field()
   @IsOptional()
-  role?: string = 'VIEWER';
+  role?: string = Role.PUBLIC;
 
   @Field(() => UserType)
   @IsEnum(UserType)

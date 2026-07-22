@@ -1,8 +1,6 @@
 import { config as dotenvConfig } from 'dotenv';
 import { RoleOrmEntity } from '../postgres/entities/role.orm-entity';
 import { PermissionOrmEntity } from '../postgres/entities/permission.orm-entity';
-import { UserOrmEntity } from '../postgres/entities/user.orm-entity';
-import { UserRoleOrmEntity } from '../postgres/entities/user-role.orm-entity';
 import { connectionSource } from '../../config/typeorm.config';
 
 dotenvConfig({ path: '.env' });
@@ -50,9 +48,9 @@ const PERMISSIONS = [
   { code: 'kyc:read_own', module: 'kyc', description: 'View own KYC status' },
 ];
 
-// Maps role code → array of permission codes (aligned with Excel matrix)
+// Maps role code
 const ROLE_PERMISSION_MAP: Record<string, string[]> = {
-  SUPER_ADMIN: ['*'], // Wildcard — resolved at guard level
+  SUPER_ADMIN: ['*'], // Wildcard
   CLUB_ADMIN: [
     'players:read', 'players:write', 'players:contact',
     'teams:read', 'teams:write',

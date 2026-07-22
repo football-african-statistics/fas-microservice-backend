@@ -3,8 +3,9 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { ConfigService } from '@nestjs/config';
 import Redis from 'ioredis';
-import { RoleOrmEntity } from '../../infrastructure/persistence/postgres/entities/role.orm-entity';
-import { UserRoleOrmEntity } from '../../infrastructure/persistence/postgres/entities/user-role.orm-entity';
+import { RoleOrmEntity } from '@infrastructure/persistence/postgres/entities/role.orm-entity';
+import { UserRoleOrmEntity } from '@infrastructure/persistence/postgres/entities/user-role.orm-entity';
+import { PermissionOrmEntity } from '@infrastructure/persistence/postgres/entities/permission.orm-entity';
 
 const CACHE_TTL = 300; // 5 minutes in seconds
 const CACHE_PREFIX = 'rbac:role_permissions:';
@@ -18,7 +19,9 @@ export class RbacService implements OnModuleInit {
     private readonly roleRepo: Repository<RoleOrmEntity>,
     @InjectRepository(UserRoleOrmEntity)
     private readonly userRoleRepo: Repository<UserRoleOrmEntity>,
-    private readonly config: ConfigService,
+    @InjectRepository(UserRoleOrmEntity)
+    private readonly permissionsRepository: Repository<PermissionOrmEntity>,
+    private readonly config: ConfigService
   ) {
     this.redis = new Redis({
       host: config.get('redis.host', 'localhost'),
@@ -141,9 +144,7 @@ export class RbacService implements OnModuleInit {
    * Get all permissions in the system.
    */
   async getAllPermissions() {
-    const { PermissionOrmEntity } = await import('../../infrastructure/persistence/postgres/entities/permission.orm-entity');
-    const permRepo = this.roleRepo.manager.getRepository(PermissionOrmEntity);
-    return permRepo.find({ order: { module: 'ASC', code: 'ASC' } });
+    return this.permissionsRepository.find({ order: { module: 'ASC', code: 'ASC' } });
   }
 
   /**

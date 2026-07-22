@@ -74,8 +74,8 @@ export class AuthResolver {
     name: 'rolePermissions',
     description: 'Get permission codes for a specific role',
   })
-  async rolePermissions(@Args() { role }: PermissionsArgs): Promise<string[]> {
-    return this.authService.getPermissionsForRole(role || 'PUBLIC');
+  async rolePermissions(@Args() { roleCode }: PermissionsArgs): Promise<string[]> {
+    return this.authService.getPermissionsForRole(roleCode || 'PUBLIC');
   }
 
   @Query(() => [RoleType], {
