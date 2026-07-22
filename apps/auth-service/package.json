@@ -10,7 +10,8 @@
     "migration:generate": "typeorm-ts-node-commonjs migration:generate -d src/infrastructure/persistence/data-source.ts",
     "migration:run": "typeorm-ts-node-commonjs migration:run -d src/infrastructure/persistence/data-source.ts",
     "migration:revert": "typeorm-ts-node-commonjs migration:revert -d src/infrastructure/persistence/data-source.ts",
-    "seed:rbac": "ts-node src/infrastructure/persistence/seeds/rbac.seed.ts"
+    "seed:rbac": "ts-node src/infrastructure/persistence/seeds/rbac.seed.ts",
+    "seed:sync-cognito": "ts-node src/infrastructure/persistence/seeds/sync-cognito-users.seed.ts"
   },
   "dependencies": {
     "@apollo/server": "^5.5.1",
