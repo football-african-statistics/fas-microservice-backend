@@ -20,7 +20,7 @@ export class PostgresUserRepository implements UserRepository {
   ) {}
 
   async create(cognitoSub: string, email: string, roles: Role[]): Promise<User> {
-    const entity = this.repo.create({ cognitoSub, email, roles });
+    const entity = this.repo.create({ cognitoSub, email });
     const saved = await this.repo.save(entity);
 
     // Assign roles in user_roles table
@@ -33,22 +33,24 @@ export class PostgresUserRepository implements UserRepository {
       }
     }
 
-    return this.toDomain(saved);
+    return this.toDomain(saved, roles);
   }
 
   async findByCognitoSub(cognitoSub: string): Promise<User | null> {
     const entity = await this.repo.findOne({ where: { cognitoSub } });
-    return entity ? this.toDomain(entity) : null;
+    if (!entity) return null;
+    const roles = await this.getUserRoles(entity.id);
+    return this.toDomain(entity, roles);
   }
 
   async findByEmail(email: string): Promise<User | null> {
     const entity = await this.repo.findOne({ where: { email } });
-    return entity ? this.toDomain(entity) : null;
+    if (!entity) return null;
+    const roles = await this.getUserRoles(entity.id);
+    return this.toDomain(entity, roles);
   }
 
   async updateRoles(id: string, roles: Role[]): Promise<User> {
-    await this.repo.update(id, { roles });
-
     // Sync user_roles table
     await this.userRoleRepo.delete({ userId: id });
     for (const roleCode of roles) {
@@ -61,15 +63,23 @@ export class PostgresUserRepository implements UserRepository {
     }
 
     const entity = await this.repo.findOneOrFail({ where: { id } });
-    return this.toDomain(entity);
+    return this.toDomain(entity, roles);
   }
 
-  private toDomain(entity: UserOrmEntity): User {
+  private async getUserRoles(userId: string): Promise<Role[]> {
+    const userRoles = await this.userRoleRepo.find({
+      where: { userId },
+      relations: ['role'],
+    });
+    return userRoles.map((ur) => ur.role.code as Role);
+  }
+
+  private toDomain(entity: UserOrmEntity, roles: Role[]): User {
     return new User(
       entity.id,
       entity.cognitoSub,
       entity.email,
-      entity.roles,
+      roles,
       entity.createdAt,
       entity.updatedAt,
     );

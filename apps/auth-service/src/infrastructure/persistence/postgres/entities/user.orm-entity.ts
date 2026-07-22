@@ -1,4 +1,3 @@
-import { Role } from '@fas/shared';
 import {
   Entity,
   PrimaryGeneratedColumn,
@@ -17,9 +16,6 @@ export class UserOrmEntity {
 
   @Column({ unique: true })
   email!: string;
-
-  @Column('simple-array')
-  roles!: Role[];
 
   @CreateDateColumn()
   createdAt!: Date;
