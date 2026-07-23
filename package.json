@@ -15,6 +15,7 @@
     "docker:up": "docker compose up -d",
     "docker:down": "docker compose down",
     "lint": "turbo run lint",
+    "test": "turbo run test",
     "docs": "spectaql spectaql.yml -t docs",
     "docs:dev": "spectaql spectaql.yml -D",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\" \"libs/**/*.ts\"",

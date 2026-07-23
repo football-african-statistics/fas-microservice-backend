@@ -19,7 +19,7 @@ export class RbacService implements OnModuleInit {
     private readonly roleRepo: Repository<RoleOrmEntity>,
     @InjectRepository(UserRoleOrmEntity)
     private readonly userRoleRepo: Repository<UserRoleOrmEntity>,
-    @InjectRepository(UserRoleOrmEntity)
+    @InjectRepository(PermissionOrmEntity)
     private readonly permissionsRepository: Repository<PermissionOrmEntity>,
     private readonly config: ConfigService
   ) {

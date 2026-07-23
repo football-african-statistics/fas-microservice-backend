@@ -11,7 +11,10 @@
     "migration:run": "typeorm-ts-node-commonjs migration:run -d src/infrastructure/persistence/data-source.ts",
     "migration:revert": "typeorm-ts-node-commonjs migration:revert -d src/infrastructure/persistence/data-source.ts",
     "seed:rbac": "ts-node src/infrastructure/persistence/seeds/rbac.seed.ts",
-    "seed:sync-cognito": "ts-node src/infrastructure/persistence/seeds/sync-cognito-users.seed.ts"
+    "seed:sync-cognito": "ts-node src/infrastructure/persistence/seeds/sync-cognito-users.seed.ts",
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "test:cov": "jest --coverage"
   },
   "dependencies": {
     "@apollo/server": "^5.5.1",
@@ -43,9 +46,13 @@
   },
   "devDependencies": {
     "@nestjs/cli": "^11.0.0",
+    "@nestjs/testing": "^11.1.28",
     "@swc/cli": "^0.8.1",
     "@swc/core": "^1.15.41",
+    "@types/jest": "^30.0.0",
     "@types/passport-jwt": "^4.0.0",
+    "jest": "^30.4.2",
+    "ts-jest": "^29.4.11",
     "ts-node": "^10.9.2",
     "typescript": "~5.7.3"
   }

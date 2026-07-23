@@ -35,8 +35,10 @@ pnpm dev:gateway       # Gateway service → http://localhost:4000/graphql
 
 | Servicio | Puerto | Descripción |
 |----------|--------|-------------|
-| `@fas/auth-service` | 3001 | Autenticación (Cognito), MFA, permisos |
+| `@fas/auth-service` | 3001 | Autenticación (Cognito), MFA, RBAC |
 | `@fas/geography-service` | 3000 | Países, regiones, datos geográficos |
+| `@fas/teams-service` | 3002 | Equipos, jugadores, entrenadores, árbitros |
+| `@fas/subscriptions-service` | 3003 | Planes, suscripciones, pagos |
 | `@fas/gateway-service` | 4000 | Apollo Gateway (composición de subgrafos) |
 
 ## Librerías compartidas
@@ -146,12 +148,62 @@ Los comandos `dev:*` pasan por Turbo, que se encarga de compilar las dependencia
     "build": { "dependsOn": ["^build"], "outputs": ["dist/**"] },
     "start:dev": { "dependsOn": ["^build"], "cache": false, "persistent": true },
     "lint": { "dependsOn": ["^build"] },
+    "test": { "dependsOn": ["^build"], "outputs": ["coverage/**"] },
     "dev": { "cache": false, "persistent": true }
   }
 }
 ```
 
 Esto garantiza que si modificas código en `libs/shared/src/`, al reiniciar el servicio Turbo recompile la lib automáticamente.
+
+## Testing
+
+Se usa **Jest** con **ts-jest** para tests unitarios. Los tests verifican guards, servicios RBAC y la lógica de autenticación.
+
+### Ejecutar tests
+
+```bash
+# Auth service (16 tests)
+cd apps/auth-service && npx jest
+
+# Shared library (24 tests)
+cd libs/shared && npx jest
+
+# Con coverage
+cd apps/auth-service && npx jest --coverage
+
+# Un archivo específico
+cd apps/auth-service && npx jest rbac.service.spec.ts
+
+# Watch mode
+cd apps/auth-service && npx jest --watch
+```
+
+### Estructura de tests
+
+```
+apps/auth-service/
+├── src/
+│   └── application/services/
+│       ├── auth.service.spec.ts     ← Tests del AuthService
+│       └── rbac.service.spec.ts     ← Tests del RbacService (Postgres + Redis)
+└── test/
+    ├── tsconfig.json                ← Tipos de Jest para el IDE
+    └── __mocks__/
+        └── jwks-rsa.ts              ← Mock de módulo ESM incompatible con Jest
+
+libs/shared/src/auth/
+├── guards/
+│   ├── permissions.guard.spec.ts    ← Tests del PermissionsGuard
+│   └── roles.guard.spec.ts          ← Tests del RolesGuard
+└── rbac/
+    └── rbac.service.spec.ts         ← Tests del RbacService compartido (Redis + fallback)
+```
+
+### Hooks de Git
+
+- **pre-commit**: `lint-staged` (Prettier + ESLint)
+- **pre-push**: Ejecuta tests + build. Si algún test falla, el push se bloquea.
 
 ## Comandos
 
@@ -163,6 +215,7 @@ Esto garantiza que si modificas código en `libs/shared/src/`, al reiniciar el s
 | `pnpm dev:gateway` | Solo gateway-service |
 | `pnpm build` | Build de todos los paquetes |
 | `pnpm lint` | Lint de todos los paquetes |
+| `pnpm test` | Tests de todos los paquetes |
 | `pnpm docker:infra` | Levanta PostgreSQL + MongoDB + Redis |
 | `pnpm docker:up` | Levanta toda la infraestructura + servicios |
 | `pnpm docker:down` | Baja contenedores |
