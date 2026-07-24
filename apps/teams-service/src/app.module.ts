@@ -7,14 +7,7 @@ import { ApolloFederationDriver, ApolloFederationDriverConfig } from '@nestjs/ap
 import { SharedModule } from '@fas/shared';
 import { HelpersModule } from '@fas/helpers';
 
-import { TeamOrmEntity } from './infrastructure/persistence/postgres/entities/team.orm-entity';
-import { PlayerOrmEntity } from './infrastructure/persistence/postgres/entities/player.orm-entity';
-import { CoachOrmEntity } from './infrastructure/persistence/postgres/entities/coach.orm-entity';
-import { CoachHistoryOrmEntity } from './infrastructure/persistence/postgres/entities/coach-history.orm-entity';
-import { CoachTacticalAttributeOrmEntity } from './infrastructure/persistence/postgres/entities/coach-tactical-attribute.orm-entity';
-import { CoachAttributeScoreOrmEntity } from './infrastructure/persistence/postgres/entities/coach-attribute-score.orm-entity';
-import { FeaturedTeamOrmEntity } from './infrastructure/persistence/postgres/entities/featured-team.orm-entity';
-import { RefereeOrmEntity } from './infrastructure/persistence/postgres/entities/referee.orm-entity';
+import { Entities } from './infrastructure/persistence/postgres/entities';
 
 import { Resolvers } from './interfaces/graphql/resolvers';
 
@@ -34,16 +27,7 @@ import { QueryHandlers } from '@application/queries';
     }),
 
     TypeOrmModule.forRootAsync(typeOrmAsyncConfig),
-    TypeOrmModule.forFeature([
-      TeamOrmEntity,
-      PlayerOrmEntity,
-      CoachOrmEntity,
-      CoachHistoryOrmEntity,
-      CoachTacticalAttributeOrmEntity,
-      CoachAttributeScoreOrmEntity,
-      FeaturedTeamOrmEntity,
-      RefereeOrmEntity,
-    ]),
+    TypeOrmModule.forFeature(Entities),
 
     HelpersModule,
     SharedModule.forRoot(),

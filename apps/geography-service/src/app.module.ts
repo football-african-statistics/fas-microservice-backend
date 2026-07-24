@@ -14,13 +14,7 @@ import { MessagingModule } from './infrastructure/messaging/messaging.module';
 import { RedisModule } from './infrastructure/persistence/redis/redis.module';
 
 // ORM Entities
-import { CountryOrmEntity } from './infrastructure/persistence/postgres/entities/country.orm-entity';
-import { ContinentOrmEntity } from './infrastructure/persistence/postgres/entities/continent.orm-entity';
-import { ConfederationOrmEntity } from './infrastructure/persistence/postgres/entities/confederation.orm-entity';
-import { FederationOrmEntity } from './infrastructure/persistence/postgres/entities/federation.orm-entity';
-import { AssociationOrmEntity } from './infrastructure/persistence/postgres/entities/association.orm.entity';
-import { CityOrmEntity } from './infrastructure/persistence/postgres/entities/city.orm-entity';
-import { StadiumOrmEntity } from './infrastructure/persistence/postgres/entities/stadium.orm-entity';
+import { Entities } from './infrastructure/persistence/postgres/entities';
 
 import { mongooseAsyncConfig } from './infrastructure/config/mongoose.config';
 import { CountrySchema } from './infrastructure/persistence/mongo/schemas/country.schema';
@@ -50,15 +44,7 @@ import { QueryHandlers } from '@application/queries';
       playground: true,
     }),
     TypeOrmModule.forRootAsync(typeOrmAsyncConfig),
-    TypeOrmModule.forFeature([
-      CountryOrmEntity,
-      ContinentOrmEntity,
-      ConfederationOrmEntity,
-      FederationOrmEntity,
-      AssociationOrmEntity,
-      CityOrmEntity,
-      StadiumOrmEntity,
-    ]),
+    TypeOrmModule.forFeature(Entities),
     MongooseModule.forRootAsync(mongooseAsyncConfig),
     MongooseModule.forFeature([
       { name: 'Country', schema: CountrySchema },

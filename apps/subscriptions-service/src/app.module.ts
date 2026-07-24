@@ -8,10 +8,7 @@ import { SharedModule } from '@fas/shared';
 import { HelpersModule } from '@fas/helpers';
 
 // ORM Entities
-import { SubscriptionCategoryOrmEntity } from './infrastructure/persistence/postgres/entities/subscription-category.orm-entity';
-import { SubscriptionPlanOrmEntity } from './infrastructure/persistence/postgres/entities/subscription-plan.orm-entity';
-import { UserSubscriptionOrmEntity } from './infrastructure/persistence/postgres/entities/user-subscription.orm-entity';
-import { SubscriptionPaymentOrmEntity } from './infrastructure/persistence/postgres/entities/subscription-payment.orm-entity';
+import { Entities } from './infrastructure/persistence/postgres/entities';
 
 // Resolvers
 import { Resolvers } from './interfaces/graphql/resolvers';
@@ -53,12 +50,7 @@ const QueryHandlers = [
     }),
 
     TypeOrmModule.forRootAsync(typeOrmAsyncConfig),
-    TypeOrmModule.forFeature([
-      SubscriptionCategoryOrmEntity,
-      SubscriptionPlanOrmEntity,
-      UserSubscriptionOrmEntity,
-      SubscriptionPaymentOrmEntity,
-    ]),
+    TypeOrmModule.forFeature(Entities),
 
     HelpersModule,
     SharedModule.forRoot(),
