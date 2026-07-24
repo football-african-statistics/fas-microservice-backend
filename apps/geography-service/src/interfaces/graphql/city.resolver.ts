@@ -24,7 +24,7 @@ export class CityResolver {
 
   @Query(() => CitiesResponse, {
     name: 'cities',
-    description: 'List all cities (paginated)',
+    description: 'List all cities ',
   })
   async getCities(@Args() { page, limit }: PaginationArgs) {
     return this.queryBus.execute(new GetCitiesQuery(page, limit));

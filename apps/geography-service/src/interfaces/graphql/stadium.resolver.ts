@@ -24,7 +24,7 @@ export class StadiumResolver {
 
   @Query(() => StadiumsResponse, {
     name: 'stadiums',
-    description: 'List all stadiums (paginated)',
+    description: 'List all stadiums ',
   })
   async getStadiums(@Args() { page, limit }: PaginationArgs) {
     return this.queryBus.execute(new GetStadiumsQuery(page, limit));

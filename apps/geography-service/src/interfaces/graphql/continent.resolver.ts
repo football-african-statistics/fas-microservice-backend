@@ -22,7 +22,7 @@ export class ContinentResolver {
 
   @Query(() => ContinentsResponse, {
     name: 'continents',
-    description: 'List all continents (paginated)',
+    description: 'List all continents ',
   })
   async getContinents(@Args() { page, limit, name }: PaginatedSearchArgs) {
     return this.queryBus.execute(new GetContinentsQuery(page, limit, name));

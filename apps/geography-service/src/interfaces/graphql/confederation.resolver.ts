@@ -23,7 +23,7 @@ export class ConfederationResolver {
 
   @Query(() => ConfederationsResponse, {
     name: 'confederations',
-    description: 'List all confederations (paginated)',
+    description: 'List all confederations ',
   })
   async getConfederations(@Args() { page, limit }: PaginationArgs) {
     return this.queryBus.execute(new GetConfederationsQuery(page, limit));

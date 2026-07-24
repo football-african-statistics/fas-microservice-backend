@@ -11,8 +11,6 @@ import { ResilientIntrospectAndCompose } from './resilient-compose';
     GraphQLModule.forRoot<ApolloGatewayDriverConfig>({
       driver: ApolloGatewayDriver,
       server: {
-        // APQ está habilitado por defecto en Apollo Server 4
-        // Deshabilitar introspección en producción
         introspection: process.env.NODE_ENV !== 'production',
       },
       gateway: {

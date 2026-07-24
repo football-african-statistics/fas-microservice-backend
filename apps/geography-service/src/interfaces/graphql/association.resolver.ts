@@ -24,7 +24,7 @@ export class AssociationResolver {
 
   @Query(() => AssociationsResponse, {
     name: 'associations',
-    description: 'List all associations (paginated)',
+    description: 'List all associations ',
   })
   async getAssociations(@Args() { page, limit }: PaginationArgs) {
     return this.queryBus.execute(new GetAssociationsQuery(page, limit));

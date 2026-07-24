@@ -27,7 +27,7 @@ export class CountryResolver {
 
   @Query(() => CountriesResponse, {
     name: 'countries',
-    description: 'List all African countries (paginated)',
+    description: 'List all African countries ',
   })
   async getCountries(@Args() { page, limit }: PaginationArgs) {
     return this.queryBus.execute(new GetCountriesQuery(page, limit));
