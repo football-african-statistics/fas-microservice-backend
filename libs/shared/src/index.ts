@@ -12,6 +12,7 @@ export * from './auth/guards/permissions.guard';
 // Auth - Decorators
 export * from './auth/decorators/roles.decorator';
 export * from './auth/decorators/permissions.decorator';
+export * from './auth/decorators/current-user.decorator';
 
 // Auth - Interfaces
 export * from './auth/interfaces/jwt-payload.interface';

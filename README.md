@@ -38,7 +38,7 @@ pnpm dev:gateway       # Gateway service → http://localhost:4000/graphql
 | `@fas/auth-service` | 3001 | Autenticación (Cognito), MFA, RBAC |
 | `@fas/geography-service` | 3000 | Países, regiones, datos geográficos |
 | `@fas/teams-service` | 3002 | Equipos, jugadores, entrenadores, árbitros |
-| `@fas/subscriptions-service` | 3003 | Planes, suscripciones, pagos |
+| `@fas/membership-service` | 3003 | Membresías, planes, pagos |
 | `@fas/gateway-service` | 4000 | Apollo Gateway (composición de subgrafos) |
 
 ## Librerías compartidas

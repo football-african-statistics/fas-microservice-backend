@@ -14,7 +14,7 @@ COPY apps/gateway-service/package.json apps/gateway-service/
 COPY apps/auth-service/package.json apps/auth-service/
 COPY apps/geography-service/package.json apps/geography-service/
 COPY apps/teams-service/package.json apps/teams-service/
-COPY apps/subscriptions-service/package.json apps/subscriptions-service/
+COPY apps/membership-service/package.json apps/membership-service/
 COPY libs/shared/package.json libs/shared/
 COPY libs/helpers/package.json libs/helpers/
 RUN pnpm install --frozen-lockfile
@@ -28,7 +28,7 @@ COPY --from=deps /app/apps/gateway-service/node_modules ./apps/gateway-service/n
 COPY --from=deps /app/apps/auth-service/node_modules ./apps/auth-service/node_modules
 COPY --from=deps /app/apps/geography-service/node_modules ./apps/geography-service/node_modules
 COPY --from=deps /app/apps/teams-service/node_modules ./apps/teams-service/node_modules
-COPY --from=deps /app/apps/subscriptions-service/node_modules ./apps/subscriptions-service/node_modules
+COPY --from=deps /app/apps/membership-service/node_modules ./apps/membership-service/node_modules
 COPY --from=deps /app/libs/shared/node_modules ./libs/shared/node_modules
 COPY --from=deps /app/libs/helpers/node_modules ./libs/helpers/node_modules
 COPY . .
@@ -117,14 +117,14 @@ FROM base AS subscriptions
 ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
-COPY --from=deps /app/apps/subscriptions-service/node_modules ./apps/subscriptions-service/node_modules
+COPY --from=deps /app/apps/membership-service/node_modules ./apps/membership-service/node_modules
 COPY --from=deps /app/libs/shared/node_modules ./libs/shared/node_modules
 COPY --from=deps /app/libs/helpers/node_modules ./libs/helpers/node_modules
-COPY --from=build /app/apps/subscriptions-service/dist ./apps/subscriptions-service/dist
-COPY --from=build /app/apps/subscriptions-service/package.json ./apps/subscriptions-service/
+COPY --from=build /app/apps/membership-service/dist ./apps/membership-service/dist
+COPY --from=build /app/apps/membership-service/package.json ./apps/membership-service/
 COPY --from=build /app/libs/shared/dist ./libs/shared/dist
 COPY --from=build /app/libs/shared/package.json ./libs/shared/
 COPY --from=build /app/libs/helpers/dist ./libs/helpers/dist
 COPY --from=build /app/libs/helpers/package.json ./libs/helpers/
 EXPOSE 3004
-CMD ["node", "apps/subscriptions-service/dist/main"]
+CMD ["node", "apps/membership-service/dist/main"]

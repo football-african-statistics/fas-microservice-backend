@@ -73,7 +73,7 @@ seeds/
 | competitions-service | — | Seasons, Competitions, Stages, Fixtures | 🔜 Next |
 | matches-service | — | Matches, Events, Stats, Referees | 🔜 Pending |
 | transfers-service | — | TransferMarket | 🔜 Pending |
-| subscriptions-service | — | MembershipPlan, UserSubscription | 🔜 Pending |
+| membership-service | — | MembershipPlan, UserSubscription | 🔜 Pending |
 | data-ingestion-service | — | OCR pipeline (Signal → MinerU → DB) | 🔜 Pending |
 
 ---

@@ -58,15 +58,15 @@ services:
       postgres:
         condition: service_healthy     
 
-  subscriptions-service:
+  membership-service:
     build:
       context: .
-      dockerfile: apps/subscriptions-service/Dockerfile.dev
+      dockerfile: apps/membership-service/Dockerfile.dev
     ports:
       - "3003:3003"
-    env_file: apps/subscriptions-service/.env
+    env_file: apps/membership-service/.env
     volumes:
-      - ./apps/subscriptions-service/src:/app/apps/subscriptions-service/src
+      - ./apps/membership-service/src:/app/apps/membership-service/src
       - ./libs:/app/libs
     depends_on:
       postgres:
