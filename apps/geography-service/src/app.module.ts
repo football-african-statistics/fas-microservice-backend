@@ -9,27 +9,27 @@ import { ApolloFederationDriver, ApolloFederationDriverConfig } from '@nestjs/ap
 import { ScheduleModule } from '@nestjs/schedule';
 import { SharedModule } from '@fas/shared';
 import { HelpersModule } from '@fas/helpers';
-import { HealthModule } from './infrastructure/health/health.module';
-import { MessagingModule } from './infrastructure/messaging/messaging.module';
-import { RedisModule } from './infrastructure/persistence/redis/redis.module';
+import { HealthModule } from '@infrastructure/health/health.module';
+import { MessagingModule } from '@infrastructure/messaging/messaging.module';
+import { RedisModule } from '@infrastructure/persistence/redis/redis.module';
 
 // ORM Entities
-import { Entities } from './infrastructure/persistence/postgres/entities';
+import { Entities } from '@infrastructure/persistence/postgres/entities';
 
-import { mongooseAsyncConfig } from './infrastructure/config/mongoose.config';
-import { CountrySchema } from './infrastructure/persistence/mongo/schemas/country.schema';
-import { CountryStatsSchema } from './infrastructure/persistence/mongo/schemas/country-stats.schema';
+import { mongooseAsyncConfig } from '@infrastructure/config/mongoose.config';
+import { CountrySchema } from '@infrastructure/persistence/mongo/schemas/country.schema';
+import { CountryStatsSchema } from '@infrastructure/persistence/mongo/schemas/country-stats.schema';
 
 // Resolvers
-import { Resolvers } from './interfaces/graphql/resolvers';
+import { Resolvers } from '@interfaces/graphql/resolvers';
 
-import { ContinentMapSyncJob } from './application/jobs/continent-map-sync.job';
+import { ContinentMapSyncJob } from '@application/jobs/continent-map-sync.job';
 
-import { ContinentLoader } from './infrastructure/dataloaders/continent.loader';
+import { ContinentLoader } from '@infrastructure/dataloaders/continent.loader';
 
-import appConfig from './infrastructure/config/app.config';
-import { typeOrmAsyncConfig } from './infrastructure/config/typeorm.config';
-import { bullAsyncConfig } from './infrastructure/config/redis.config';
+import appConfig from '@infrastructure/config/app.config';
+import { typeOrmAsyncConfig } from '@infrastructure/config/typeorm.config';
+import { bullAsyncConfig } from '@infrastructure/config/redis.config';
 import { CommandHandlers } from '@application/commands';
 import { QueryHandlers } from '@application/queries';
 

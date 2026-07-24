@@ -7,12 +7,12 @@ import { ApolloFederationDriver, ApolloFederationDriverConfig } from '@nestjs/ap
 import { SharedModule } from '@fas/shared';
 import { HelpersModule } from '@fas/helpers';
 
-import { Entities } from './infrastructure/persistence/postgres/entities';
+import { Entities } from '@infrastructure/persistence/postgres/entities';
 
-import { Resolvers } from './interfaces/graphql/resolvers';
+import { Resolvers } from '@interfaces/graphql/resolvers';
 
-import appConfig from './infrastructure/config/app.config';
-import { typeOrmAsyncConfig } from './infrastructure/config/typeorm.config';
+import appConfig from '@infrastructure/config/app.config';
+import { typeOrmAsyncConfig } from '@infrastructure/config/typeorm.config';
 import { CommandHandlers } from '@application/commands';
 import { QueryHandlers } from '@application/queries';
 

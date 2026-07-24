@@ -8,23 +8,23 @@ import { SharedModule } from '@fas/shared';
 import { HelpersModule } from '@fas/helpers';
 
 // ORM Entities
-import { Entities } from './infrastructure/persistence/postgres/entities';
+import { Entities } from '@infrastructure/persistence/postgres/entities';
 
 // Resolvers
-import { Resolvers } from './interfaces/graphql/resolvers';
+import { Resolvers } from '@interfaces/graphql/resolvers';
 
 // Command Handlers
-import { CreateSubscriptionCategoryHandler } from './application/commands/subscription-category/handler/create-subscription-category.handler';
-import { CreateSubscriptionPlanHandler } from './application/commands/subscription-plan/handler/create-subscription-plan.handler';
-import { CreateUserSubscriptionHandler } from './application/commands/user-subscription/handler/create-user-subscription.handler';
+import { CreateSubscriptionCategoryHandler } from '@application/commands/subscription-category/handler/create-subscription-category.handler';
+import { CreateSubscriptionPlanHandler } from '@application/commands/subscription-plan/handler/create-subscription-plan.handler';
+import { CreateUserSubscriptionHandler } from '@application/commands/user-subscription/handler/create-user-subscription.handler';
 
 // Query Handlers
-import { GetSubscriptionCategoriesHandler } from './application/queries/subscription-category/handler/get-subscription-categories.handler';
-import { GetSubscriptionPlansHandler } from './application/queries/subscription-plan/handler/get-subscription-plans.handler';
-import { GetUserSubscriptionsHandler } from './application/queries/user-subscription/handler/get-user-subscriptions.handler';
+import { GetSubscriptionCategoriesHandler } from '@application/queries/subscription-category/handler/get-subscription-categories.handler';
+import { GetSubscriptionPlansHandler } from '@application/queries/subscription-plan/handler/get-subscription-plans.handler';
+import { GetUserSubscriptionsHandler } from '@application/queries/user-subscription/handler/get-user-subscriptions.handler';
 
-import appConfig from './infrastructure/config/app.config';
-import { typeOrmAsyncConfig } from './infrastructure/config/typeorm.config';
+import appConfig from '@infrastructure/config/app.config';
+import { typeOrmAsyncConfig } from '@infrastructure/config/typeorm.config';
 
 const CommandHandlers = [
   CreateSubscriptionCategoryHandler,
