@@ -1,5 +1,5 @@
 import { Resolver, Mutation, Query, Args } from '@nestjs/graphql';
-import { AuthService } from '../../application/services/auth.service';
+import { AuthService } from '@application/services/auth.service';
 
 import {
   SignUpResponse,

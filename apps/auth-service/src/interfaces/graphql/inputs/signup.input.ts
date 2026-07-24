@@ -1,6 +1,6 @@
 import { Field, InputType } from '@nestjs/graphql';
 import { IsEmail, IsEnum, IsOptional, IsString, MinLength } from 'class-validator';
-import { SignUpCredentials } from '../../../domain/ports/interfaces/sign-up-credentials.interface';
+import { SignUpCredentials } from '@domain/ports/interfaces/sign-up-credentials.interface';
 import { UserType } from '../enums/user-type.enum';
 import { Role } from '@fas/shared';
 
