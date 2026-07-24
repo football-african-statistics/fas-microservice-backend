@@ -12,12 +12,7 @@ export class CreateSubscriptionCategoryHandler implements ICommandHandler<Create
   ) {}
 
   async execute(command: CreateSubscriptionCategoryCommand) {
-    const entity = this.repo.create({
-      code: command.code,
-      displayName: command.displayName,
-      uiSortOrder: command.uiSortOrder ?? 1,
-      isActive: command.isActive ?? true,
-    });
+    const entity = this.repo.create({ ...command.input });
     return this.repo.save(entity);
   }
 }

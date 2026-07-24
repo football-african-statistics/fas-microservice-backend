@@ -13,11 +13,7 @@ export class CreateUserSubscriptionHandler implements ICommandHandler<CreateUser
 
   async execute(command: CreateUserSubscriptionCommand) {
     const entity = this.repo.create({
-      userId: command.userId,
-      planId: command.planId,
-      startDate: command.startDate,
-      endDate: command.endDate,
-      autoRenew: command.autoRenew ?? true,
+      ...command.input,
       status: 'PENDING_APPROVAL',
     });
     return this.repo.save(entity);

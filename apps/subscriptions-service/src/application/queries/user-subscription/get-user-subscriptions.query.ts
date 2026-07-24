@@ -1,7 +1,5 @@
-export class GetUserSubscriptionsQuery {
-  constructor(
-    public readonly userId: string,
-    public readonly page: number = 1,
-    public readonly limit: number = 10,
-  ) {}
+import { PaginationArgs } from '@fas/shared';
+
+export class GetUserSubscriptionsQuery extends PaginationArgs {
+  userId!: string;
 }

@@ -19,10 +19,10 @@ export class SubscriptionPlanResolver {
 
   @Query(() => SubscriptionPlansResponse, {
     name: 'subscriptionPlans',
-    description: 'List all active subscription plans (paginated)',
+    description: 'List all active subscription plans',
   })
-  async getPlans(@Args() { page, limit }: PaginationArgs) {
-    return this.queryBus.execute(new GetSubscriptionPlansQuery(page, limit));
+  async getPlans(@Args() pagination: PaginationArgs) {
+    return this.queryBus.execute(Object.assign(new GetSubscriptionPlansQuery(), pagination));
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
@@ -32,16 +32,6 @@ export class SubscriptionPlanResolver {
     description: 'Create a subscription plan. Requires SUPER_ADMIN.',
   })
   async planCreate(@Args('input') input: CreateSubscriptionPlanInput) {
-    return this.commandBus.execute(
-      new CreateSubscriptionPlanCommand(
-        input.categoryId,
-        input.code,
-        input.name,
-        input.priceAnnual,
-        input.requiresVerification,
-        input.hasContactAccess,
-        input.hasTransferAccess,
-      ),
-    );
+    return this.commandBus.execute(new CreateSubscriptionPlanCommand(input));
   }
 }

@@ -19,13 +19,13 @@ export class UserSubscriptionResolver {
 
   @Query(() => UserSubscriptionsResponse, {
     name: 'userSubscriptions',
-    description: 'List subscriptions for a user (paginated)',
+    description: 'List subscriptions for a user',
   })
   async getUserSubscriptions(
     @Args('userId', { type: () => ID }) userId: string,
-    @Args() { page, limit }: PaginationArgs,
+    @Args() pagination: PaginationArgs,
   ) {
-    return this.queryBus.execute(new GetUserSubscriptionsQuery(userId, page, limit));
+    return this.queryBus.execute(Object.assign(new GetUserSubscriptionsQuery(), { userId }, pagination));
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
@@ -35,14 +35,6 @@ export class UserSubscriptionResolver {
     description: 'Create a user subscription. Requires SUPER_ADMIN.',
   })
   async subscriptionCreate(@Args('input') input: CreateUserSubscriptionInput) {
-    return this.commandBus.execute(
-      new CreateUserSubscriptionCommand(
-        input.userId,
-        input.planId,
-        input.startDate,
-        input.endDate,
-        input.autoRenew,
-      ),
-    );
+    return this.commandBus.execute(new CreateUserSubscriptionCommand(input));
   }
 }

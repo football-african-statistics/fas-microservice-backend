@@ -19,10 +19,10 @@ export class SubscriptionCategoryResolver {
 
   @Query(() => SubscriptionCategoriesResponse, {
     name: 'subscriptionCategories',
-    description: 'List all subscription categories (paginated)',
+    description: 'List all subscription categories',
   })
-  async getCategories(@Args() { page, limit }: PaginationArgs) {
-    return this.queryBus.execute(new GetSubscriptionCategoriesQuery(page, limit));
+  async getCategories(@Args() pagination: PaginationArgs) {
+    return this.queryBus.execute(Object.assign(new GetSubscriptionCategoriesQuery(), pagination));
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
@@ -32,8 +32,6 @@ export class SubscriptionCategoryResolver {
     description: 'Create a subscription category. Requires SUPER_ADMIN.',
   })
   async categoryCreate(@Args('input') input: CreateSubscriptionCategoryInput) {
-    return this.commandBus.execute(
-      new CreateSubscriptionCategoryCommand(input.code, input.displayName, input.uiSortOrder, input.isActive),
-    );
+    return this.commandBus.execute(new CreateSubscriptionCategoryCommand(input));
   }
 }

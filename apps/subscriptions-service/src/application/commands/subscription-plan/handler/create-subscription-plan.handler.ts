@@ -12,15 +12,7 @@ export class CreateSubscriptionPlanHandler implements ICommandHandler<CreateSubs
   ) {}
 
   async execute(command: CreateSubscriptionPlanCommand) {
-    const entity = this.repo.create({
-      categoryId: command.categoryId,
-      code: command.code,
-      name: command.name,
-      priceAnnual: command.priceAnnual,
-      requiresVerification: command.requiresVerification ?? false,
-      hasContactAccess: command.hasContactAccess ?? false,
-      hasTransferAccess: command.hasTransferAccess ?? false,
-    });
+    const entity = this.repo.create({ ...command.input });
     return this.repo.save(entity);
   }
 }
