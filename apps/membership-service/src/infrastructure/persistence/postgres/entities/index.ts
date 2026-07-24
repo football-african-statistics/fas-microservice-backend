@@ -1,18 +1,6 @@
-import { SubscriptionCategoryOrmEntity } from './subscription-category.orm-entity';
-import { SubscriptionPlanOrmEntity } from './subscription-plan.orm-entity';
-import { UserSubscriptionOrmEntity } from './user-subscription.orm-entity';
-import { SubscriptionPaymentOrmEntity } from './subscription-payment.orm-entity';
-
-export const Entities = [
-  SubscriptionCategoryOrmEntity,
-  SubscriptionPlanOrmEntity,
-  UserSubscriptionOrmEntity,
-  SubscriptionPaymentOrmEntity,
-];
-
-export {
-  SubscriptionCategoryOrmEntity,
-  SubscriptionPlanOrmEntity,
-  UserSubscriptionOrmEntity,
-  SubscriptionPaymentOrmEntity,
-};
+// NOTE: Entities are imported directly to avoid circular dependency issues
+// between SubscriptionCategory ↔ SubscriptionPlan (OneToMany/ManyToOne)
+export { SubscriptionCategoryOrmEntity } from './subscription-category.orm-entity';
+export { SubscriptionPlanOrmEntity } from './subscription-plan.orm-entity';
+export { UserSubscriptionOrmEntity } from './user-subscription.orm-entity';
+export { SubscriptionPaymentOrmEntity } from './subscription-payment.orm-entity';

@@ -21,7 +21,14 @@ export class RbacService implements OnModuleInit {
     const port = this.config?.get<number>('REDIS_PORT', 6379) ?? 6379;
 
     try {
-      this.redis = new Redis({ host, port, lazyConnect: true, maxRetriesPerRequest: 1 });
+      this.redis = new Redis({
+        host,
+        port,
+        lazyConnect: true,
+        maxRetriesPerRequest: 1,
+        connectTimeout: 3000,
+        retryStrategy: () => null, // Don't retry, fallback to static
+      });
       await this.redis.connect();
     } catch {
       console.warn('[RbacService] Redis not available, using static permissions fallback');

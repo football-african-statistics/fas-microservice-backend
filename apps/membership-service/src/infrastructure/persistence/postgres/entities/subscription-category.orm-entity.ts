@@ -5,7 +5,6 @@ import {
   CreateDateColumn,
   OneToMany,
 } from 'typeorm';
-import { SubscriptionPlanOrmEntity } from './subscription-plan.orm-entity';
 
 @Entity('subscription_categories')
 export class SubscriptionCategoryOrmEntity {
@@ -24,8 +23,8 @@ export class SubscriptionCategoryOrmEntity {
   @Column({ default: true, name: 'is_active' })
   isActive!: boolean;
 
-  @OneToMany(() => SubscriptionPlanOrmEntity, (plan) => plan.category)
-  plans!: SubscriptionPlanOrmEntity[];
+  @OneToMany('SubscriptionPlanOrmEntity', 'category')
+  plans!: any[];
 
   @CreateDateColumn()
   createdAt!: Date;

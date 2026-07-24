@@ -1,27 +1,39 @@
 import { NestFactory } from '@nestjs/core';
 import { FastifyAdapter, NestFastifyApplication } from '@nestjs/platform-fastify';
-import { ValidationPipe } from '@nestjs/common';
+import { ValidationPipe, Logger } from '@nestjs/common';
 import { useContainer } from 'class-validator';
 import { AppModule } from './app.module';
 
 async function bootstrap() {
-  const app = await NestFactory.create<NestFastifyApplication>(AppModule, new FastifyAdapter());
+  const logger = new Logger('Bootstrap');
 
-  useContainer(app.select(AppModule), { fallbackOnErrors: true });
+  try {
+    logger.log('Creating application...');
+    const app = await NestFactory.create<NestFastifyApplication>(
+      AppModule,
+      new FastifyAdapter(),
+      { logger: ['error', 'warn', 'log'] },
+    );
 
-  app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true,
-      forbidNonWhitelisted: true,
-      transform: true,
-    }),
-  );
+    useContainer(app.select(AppModule), { fallbackOnErrors: true });
 
-  app.enableShutdownHooks();
+    app.useGlobalPipes(
+      new ValidationPipe({
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transform: true,
+      }),
+    );
 
-  const port = process.env.PORT || 3003;
-  await app.listen(port, '0.0.0.0');
-  console.log(`🚀 Subscriptions service running on http://localhost:${port}/graphql`);
+    app.enableShutdownHooks();
+
+    const port = process.env.PORT || 3003;
+    await app.listen(port, '0.0.0.0');
+    logger.log(`🚀 Membership service running on http://localhost:${port}/graphql`);
+  } catch (error) {
+    logger.error(`❌ Failed to start: ${error}`);
+    process.exit(1);
+  }
 }
 
 bootstrap();
