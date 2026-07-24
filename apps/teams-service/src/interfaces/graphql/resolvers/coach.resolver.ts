@@ -3,14 +3,14 @@ import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { UseGuards } from '@nestjs/common';
 import { JwtAuthGuard, RolesGuard, Roles, Paginated, PaginationArgs } from '@fas/shared';
 
-import { GetCoachesQuery } from '../../application/queries/coach/get-coaches.query';
-import { GetCoachByIdQuery } from '../../application/queries/coach/get-coach-by-id.query';
-import { CreateCoachCommand } from '../../application/commands/coach/create-coach.command';
-import { UpdateCoachCommand } from '../../application/commands/coach/update-coach.command';
-import { DeleteCoachCommand } from '../../application/commands/coach/delete-coach.command';
-import { CreateCoachInput } from './inputs/create-coach.input';
-import { UpdateCoachInput } from './inputs/update-coach.input';
-import { CoachType } from './types/coach.type';
+import { GetCoachesQuery } from '@application/queries/coach/get-coaches.query';
+import { GetCoachByIdQuery } from '@application/queries/coach/get-coach-by-id.query';
+import { CreateCoachCommand } from '@application/commands/coach/create-coach.command';
+import { UpdateCoachCommand } from '@application/commands/coach/update-coach.command';
+import { DeleteCoachCommand } from '@application/commands/coach/delete-coach.command';
+import { CreateCoachInput } from '@interfaces/graphql/inputs/create-coach.input';
+import { UpdateCoachInput } from '@interfaces/graphql/inputs/update-coach.input';
+import { CoachType } from '@interfaces/graphql/types/coach.type';
 
 @ObjectType()
 class CoachesResponse extends Paginated(CoachType) {}

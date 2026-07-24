@@ -3,14 +3,14 @@ import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { UseGuards } from '@nestjs/common';
 import { JwtAuthGuard, RolesGuard, Roles, Paginated, PaginationArgs } from '@fas/shared';
 
-import { GetCoachTacticalAttributesQuery } from '../../application/queries/coach-tactical-attribute/get-coach-tactical-attributes.query';
-import { GetCoachTacticalAttributeByIdQuery } from '../../application/queries/coach-tactical-attribute/get-coach-tactical-attribute-by-id.query';
-import { CreateCoachTacticalAttributeCommand } from '../../application/commands/coach-tactical-attribute/create-coach-tactical-attribute.command';
-import { UpdateCoachTacticalAttributeCommand } from '../../application/commands/coach-tactical-attribute/update-coach-tactical-attribute.command';
-import { DeleteCoachTacticalAttributeCommand } from '../../application/commands/coach-tactical-attribute/delete-coach-tactical-attribute.command';
-import { CreateCoachTacticalAttributeInput } from './inputs/create-coach-tactical-attribute.input';
-import { UpdateCoachTacticalAttributeInput } from './inputs/update-coach-tactical-attribute.input';
-import { CoachTacticalAttributeType } from './types/coach-tactical-attribute.type';
+import { GetCoachTacticalAttributesQuery } from '@application/queries/coach-tactical-attribute/get-coach-tactical-attributes.query';
+import { GetCoachTacticalAttributeByIdQuery } from '@application/queries/coach-tactical-attribute/get-coach-tactical-attribute-by-id.query';
+import { CreateCoachTacticalAttributeCommand } from '@application/commands/coach-tactical-attribute/create-coach-tactical-attribute.command';
+import { UpdateCoachTacticalAttributeCommand } from '@application/commands/coach-tactical-attribute/update-coach-tactical-attribute.command';
+import { DeleteCoachTacticalAttributeCommand } from '@application/commands/coach-tactical-attribute/delete-coach-tactical-attribute.command';
+import { CreateCoachTacticalAttributeInput } from '@interfaces/graphql/inputs/create-coach-tactical-attribute.input';
+import { UpdateCoachTacticalAttributeInput } from '@interfaces/graphql/inputs/update-coach-tactical-attribute.input';
+import { CoachTacticalAttributeType } from '@interfaces/graphql/types/coach-tactical-attribute.type';
 
 @ObjectType()
 class CoachTacticalAttributesResponse extends Paginated(CoachTacticalAttributeType) {}

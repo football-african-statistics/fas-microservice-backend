@@ -16,14 +16,7 @@ import { CoachAttributeScoreOrmEntity } from './infrastructure/persistence/postg
 import { FeaturedTeamOrmEntity } from './infrastructure/persistence/postgres/entities/featured-team.orm-entity';
 import { RefereeOrmEntity } from './infrastructure/persistence/postgres/entities/referee.orm-entity';
 
-import { TeamResolver } from './interfaces/graphql/team.resolver';
-import { PlayerResolver } from './interfaces/graphql/player.resolver';
-import { CoachResolver } from './interfaces/graphql/coach.resolver';
-import { CoachHistoryResolver } from './interfaces/graphql/coach-history.resolver';
-import { CoachTacticalAttributeResolver } from './interfaces/graphql/coach-tactical-attribute.resolver';
-import { CoachAttributeScoreResolver } from './interfaces/graphql/coach-attribute-score.resolver';
-import { FeaturedTeamResolver } from './interfaces/graphql/featured-team.resolver';
-import { RefereeResolver } from './interfaces/graphql/referee.resolver';
+import { Resolvers } from './interfaces/graphql/resolvers';
 
 import appConfig from './infrastructure/config/app.config';
 import { typeOrmAsyncConfig } from './infrastructure/config/typeorm.config';
@@ -56,14 +49,7 @@ import { QueryHandlers } from '@application/queries';
     SharedModule.forRoot(),
   ],
   providers: [
-    TeamResolver,
-    PlayerResolver,
-    CoachResolver,
-    CoachHistoryResolver,
-    CoachTacticalAttributeResolver,
-    CoachAttributeScoreResolver,
-    FeaturedTeamResolver,
-    RefereeResolver,
+    ...Resolvers,
     ...CommandHandlers,
     ...QueryHandlers,
   ],

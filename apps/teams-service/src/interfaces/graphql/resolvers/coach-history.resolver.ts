@@ -3,14 +3,14 @@ import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { UseGuards } from '@nestjs/common';
 import { JwtAuthGuard, RolesGuard, Roles, Paginated, PaginationArgs } from '@fas/shared';
 
-import { GetCoachHistoriesQuery } from '../../application/queries/coach-history/get-coach-histories.query';
-import { GetCoachHistoryByIdQuery } from '../../application/queries/coach-history/get-coach-history-by-id.query';
-import { CreateCoachHistoryCommand } from '../../application/commands/coach-history/create-coach-history.command';
-import { UpdateCoachHistoryCommand } from '../../application/commands/coach-history/update-coach-history.command';
-import { DeleteCoachHistoryCommand } from '../../application/commands/coach-history/delete-coach-history.command';
-import { CreateCoachHistoryInput } from './inputs/create-coach-history.input';
-import { UpdateCoachHistoryInput } from './inputs/update-coach-history.input';
-import { CoachHistoryType } from './types/coach-history.type';
+import { GetCoachHistoriesQuery } from '@application/queries/coach-history/get-coach-histories.query';
+import { GetCoachHistoryByIdQuery } from '@application/queries/coach-history/get-coach-history-by-id.query';
+import { CreateCoachHistoryCommand } from '@application/commands/coach-history/create-coach-history.command';
+import { UpdateCoachHistoryCommand } from '@application/commands/coach-history/update-coach-history.command';
+import { DeleteCoachHistoryCommand } from '@application/commands/coach-history/delete-coach-history.command';
+import { CreateCoachHistoryInput } from '@interfaces/graphql/inputs/create-coach-history.input';
+import { UpdateCoachHistoryInput } from '@interfaces/graphql/inputs/update-coach-history.input';
+import { CoachHistoryType } from '@interfaces/graphql/types/coach-history.type';
 
 @ObjectType()
 class CoachHistoriesResponse extends Paginated(CoachHistoryType) {}

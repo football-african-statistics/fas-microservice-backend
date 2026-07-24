@@ -14,9 +14,7 @@ import { UserSubscriptionOrmEntity } from './infrastructure/persistence/postgres
 import { SubscriptionPaymentOrmEntity } from './infrastructure/persistence/postgres/entities/subscription-payment.orm-entity';
 
 // Resolvers
-import { SubscriptionCategoryResolver } from './interfaces/graphql/subscription-category.resolver';
-import { SubscriptionPlanResolver } from './interfaces/graphql/subscription-plan.resolver';
-import { UserSubscriptionResolver } from './interfaces/graphql/user-subscription.resolver';
+import { Resolvers } from './interfaces/graphql/resolvers';
 
 // Command Handlers
 import { CreateSubscriptionCategoryHandler } from './application/commands/subscription-category/handler/create-subscription-category.handler';
@@ -66,9 +64,7 @@ const QueryHandlers = [
     SharedModule.forRoot(),
   ],
   providers: [
-    SubscriptionCategoryResolver,
-    SubscriptionPlanResolver,
-    UserSubscriptionResolver,
+    ...Resolvers,
     ...CommandHandlers,
     ...QueryHandlers,
   ],

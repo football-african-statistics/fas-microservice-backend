@@ -3,14 +3,14 @@ import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { UseGuards } from '@nestjs/common';
 import { JwtAuthGuard, RolesGuard, Roles, Paginated, PaginationArgs } from '@fas/shared';
 
-import { GetCoachAttributeScoresQuery } from '../../application/queries/coach-attribute-score/get-coach-attribute-scores.query';
-import { GetCoachAttributeScoreByIdQuery } from '../../application/queries/coach-attribute-score/get-coach-attribute-score-by-id.query';
-import { CreateCoachAttributeScoreCommand } from '../../application/commands/coach-attribute-score/create-coach-attribute-score.command';
-import { UpdateCoachAttributeScoreCommand } from '../../application/commands/coach-attribute-score/update-coach-attribute-score.command';
-import { DeleteCoachAttributeScoreCommand } from '../../application/commands/coach-attribute-score/delete-coach-attribute-score.command';
-import { CreateCoachAttributeScoreInput } from './inputs/create-coach-attribute-score.input';
-import { UpdateCoachAttributeScoreInput } from './inputs/update-coach-attribute-score.input';
-import { CoachAttributeScoreType } from './types/coach-attribute-score.type';
+import { GetCoachAttributeScoresQuery } from '@application/queries/coach-attribute-score/get-coach-attribute-scores.query';
+import { GetCoachAttributeScoreByIdQuery } from '@application/queries/coach-attribute-score/get-coach-attribute-score-by-id.query';
+import { CreateCoachAttributeScoreCommand } from '@application/commands/coach-attribute-score/create-coach-attribute-score.command';
+import { UpdateCoachAttributeScoreCommand } from '@application/commands/coach-attribute-score/update-coach-attribute-score.command';
+import { DeleteCoachAttributeScoreCommand } from '@application/commands/coach-attribute-score/delete-coach-attribute-score.command';
+import { CreateCoachAttributeScoreInput } from '@interfaces/graphql/inputs/create-coach-attribute-score.input';
+import { UpdateCoachAttributeScoreInput } from '@interfaces/graphql/inputs/update-coach-attribute-score.input';
+import { CoachAttributeScoreType } from '@interfaces/graphql/types/coach-attribute-score.type';
 
 @ObjectType()
 class CoachAttributeScoresResponse extends Paginated(CoachAttributeScoreType) { }

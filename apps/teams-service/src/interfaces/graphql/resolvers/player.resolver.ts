@@ -3,14 +3,14 @@ import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { UseGuards } from '@nestjs/common';
 import { JwtAuthGuard, RolesGuard, Roles, Paginated, PaginationArgs } from '@fas/shared';
 
-import { GetPlayersQuery } from '../../application/queries/player/get-players.query';
-import { GetPlayerByIdQuery } from '../../application/queries/player/get-player-by-id.query';
-import { CreatePlayerCommand } from '../../application/commands/player/create-player.command';
-import { UpdatePlayerCommand } from '../../application/commands/player/update-player.command';
-import { DeletePlayerCommand } from '../../application/commands/player/delete-player.command';
-import { CreatePlayerInput } from './inputs/create-player.input';
-import { UpdatePlayerInput } from './inputs/update-player.input';
-import { PlayerType } from './types/player.type';
+import { GetPlayersQuery } from '@application/queries/player/get-players.query';
+import { GetPlayerByIdQuery } from '@application/queries/player/get-player-by-id.query';
+import { CreatePlayerCommand } from '@application/commands/player/create-player.command';
+import { UpdatePlayerCommand } from '@application/commands/player/update-player.command';
+import { DeletePlayerCommand } from '@application/commands/player/delete-player.command';
+import { CreatePlayerInput } from '@interfaces/graphql/inputs/create-player.input';
+import { UpdatePlayerInput } from '@interfaces/graphql/inputs/update-player.input';
+import { PlayerType } from '@interfaces/graphql/types/player.type';
 
 @ObjectType()
 class PlayersResponse extends Paginated(PlayerType) {}

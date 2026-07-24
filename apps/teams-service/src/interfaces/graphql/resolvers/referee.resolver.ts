@@ -3,14 +3,14 @@ import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { UseGuards } from '@nestjs/common';
 import { JwtAuthGuard, RolesGuard, Roles, Paginated, PaginationArgs } from '@fas/shared';
 
-import { GetRefereesQuery } from '../../application/queries/referee/get-referees.query';
-import { GetRefereeByIdQuery } from '../../application/queries/referee/get-referee-by-id.query';
-import { CreateRefereeCommand } from '../../application/commands/referee/create-referee.command';
-import { UpdateRefereeCommand } from '../../application/commands/referee/update-referee.command';
-import { DeleteRefereeCommand } from '../../application/commands/referee/delete-referee.command';
-import { CreateRefereeInput } from './inputs/create-referee.input';
-import { UpdateRefereeInput } from './inputs/update-referee.input';
-import { RefereeType } from './types/referee.type';
+import { GetRefereesQuery } from '@application/queries/referee/get-referees.query';
+import { GetRefereeByIdQuery } from '@application/queries/referee/get-referee-by-id.query';
+import { CreateRefereeCommand } from '@application/commands/referee/create-referee.command';
+import { UpdateRefereeCommand } from '@application/commands/referee/update-referee.command';
+import { DeleteRefereeCommand } from '@application/commands/referee/delete-referee.command';
+import { CreateRefereeInput } from '@interfaces/graphql/inputs/create-referee.input';
+import { UpdateRefereeInput } from '@interfaces/graphql/inputs/update-referee.input';
+import { RefereeType } from '@interfaces/graphql/types/referee.type';
 
 @ObjectType()
 class RefereesResponse extends Paginated(RefereeType) {}

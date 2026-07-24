@@ -3,14 +3,14 @@ import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { UseGuards } from '@nestjs/common';
 import { JwtAuthGuard, RolesGuard, Roles, Paginated, PaginationArgs } from '@fas/shared';
 
-import { GetTeamsQuery } from '../../application/queries/team/get-teams.query';
-import { GetTeamByIdQuery } from '../../application/queries/team/get-team-by-id.query';
-import { CreateTeamCommand } from '../../application/commands/team/create-team.command';
-import { UpdateTeamCommand } from '../../application/commands/team/update-team.command';
-import { DeleteTeamCommand } from '../../application/commands/team/delete-team.command';
-import { CreateTeamInput } from './inputs/create-team.input';
-import { UpdateTeamInput } from './inputs/update-team.input';
-import { TeamType } from './types/team.type';
+import { GetTeamsQuery } from '@application/queries/team/get-teams.query';
+import { GetTeamByIdQuery } from '@application/queries/team/get-team-by-id.query';
+import { CreateTeamCommand } from '@application/commands/team/create-team.command';
+import { UpdateTeamCommand } from '@application/commands/team/update-team.command';
+import { DeleteTeamCommand } from '@application/commands/team/delete-team.command';
+import { CreateTeamInput } from '@interfaces/graphql/inputs/create-team.input';
+import { UpdateTeamInput } from '@interfaces/graphql/inputs/update-team.input';
+import { TeamType } from '@interfaces/graphql/types/team.type';
 
 @ObjectType()
 class TeamsResponse extends Paginated(TeamType) {}

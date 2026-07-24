@@ -3,14 +3,14 @@ import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { UseGuards } from '@nestjs/common';
 import { JwtAuthGuard, RolesGuard, Roles, Paginated, PaginationArgs } from '@fas/shared';
 
-import { GetFeaturedTeamsQuery } from '../../application/queries/featured-team/get-featured-teams.query';
-import { GetFeaturedTeamByIdQuery } from '../../application/queries/featured-team/get-featured-team-by-id.query';
-import { CreateFeaturedTeamCommand } from '../../application/commands/featured-team/create-featured-team.command';
-import { UpdateFeaturedTeamCommand } from '../../application/commands/featured-team/update-featured-team.command';
-import { DeleteFeaturedTeamCommand } from '../../application/commands/featured-team/delete-featured-team.command';
-import { CreateFeaturedTeamInput } from './inputs/create-featured-team.input';
-import { UpdateFeaturedTeamInput } from './inputs/update-featured-team.input';
-import { FeaturedTeamType } from './types/featured-team.type';
+import { GetFeaturedTeamsQuery } from '@application/queries/featured-team/get-featured-teams.query';
+import { GetFeaturedTeamByIdQuery } from '@application/queries/featured-team/get-featured-team-by-id.query';
+import { CreateFeaturedTeamCommand } from '@application/commands/featured-team/create-featured-team.command';
+import { UpdateFeaturedTeamCommand } from '@application/commands/featured-team/update-featured-team.command';
+import { DeleteFeaturedTeamCommand } from '@application/commands/featured-team/delete-featured-team.command';
+import { CreateFeaturedTeamInput } from '@interfaces/graphql/inputs/create-featured-team.input';
+import { UpdateFeaturedTeamInput } from '@interfaces/graphql/inputs/update-featured-team.input';
+import { FeaturedTeamType } from '@interfaces/graphql/types/featured-team.type';
 
 @ObjectType()
 class FeaturedTeamsResponse extends Paginated(FeaturedTeamType) {}

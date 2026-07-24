@@ -2,10 +2,10 @@ import { Resolver, Query, Args, Mutation, ObjectType } from '@nestjs/graphql';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { UseGuards } from '@nestjs/common';
 import { JwtAuthGuard, RolesGuard, Roles, Paginated, PaginationArgs } from '@fas/shared';
-import { SubscriptionPlanType } from './types/subscription-plan.type';
-import { GetSubscriptionPlansQuery } from '../../application/queries/subscription-plan/get-subscription-plans.query';
-import { CreateSubscriptionPlanCommand } from '../../application/commands/subscription-plan/create-subscription-plan.command';
-import { CreateSubscriptionPlanInput } from './inputs/create-subscription-plan.input';
+import { SubscriptionPlanType } from '@interfaces/graphql/types/subscription-plan.type';
+import { GetSubscriptionPlansQuery } from '@application/queries/subscription-plan/get-subscription-plans.query';
+import { CreateSubscriptionPlanCommand } from '@application/commands/subscription-plan/create-subscription-plan.command';
+import { CreateSubscriptionPlanInput } from '@interfaces/graphql/inputs/create-subscription-plan.input';
 
 @ObjectType()
 class SubscriptionPlansResponse extends Paginated(SubscriptionPlanType) {}
