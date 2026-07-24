@@ -24,10 +24,10 @@ export class RefereeResolver {
 
   @Query(() => RefereesResponse, {
     name: 'referees',
-    description: 'List all referees (paginated)',
+    description: 'List all referees ',
   })
-  async getReferees(@Args() { page, limit }: PaginationArgs) {
-    return this.queryBus.execute(new GetRefereesQuery(page, limit));
+  async getReferees(@Args() pagination: PaginationArgs) {
+    return this.queryBus.execute(Object.assign(new GetRefereesQuery(), pagination));
   }
 
   @Query(() => RefereeType, {
@@ -46,7 +46,7 @@ export class RefereeResolver {
     description: 'Create a new referee. Requires SUPER_ADMIN.',
   })
   async refereeCreate(@Args('input') input: CreateRefereeInput) {
-    return this.commandBus.execute(new CreateRefereeCommand({ ...input }));
+    return this.commandBus.execute(new CreateRefereeCommand(input));
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
@@ -56,21 +56,7 @@ export class RefereeResolver {
     description: 'Update a referee. Requires SUPER_ADMIN.',
   })
   async refereeUpdate(@Args('input') input: UpdateRefereeInput) {
-    return this.commandBus.execute(
-      new UpdateRefereeCommand(
-        input.id,
-        input.federationId,
-        input.firstName,
-        input.lastName,
-        input.dateOfBirth,
-        input.badgeType,
-        input.isActive,
-        input.nationality,
-        input.city,
-        input.isFifaBadge,
-        input.refereeDivision,
-      ),
-    );
+    return this.commandBus.execute(new UpdateRefereeCommand(input));
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)

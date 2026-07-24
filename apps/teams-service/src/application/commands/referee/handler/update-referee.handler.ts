@@ -13,13 +13,11 @@ export class UpdateRefereeHandler implements ICommandHandler<UpdateRefereeComman
   ) {}
 
   async execute(command: UpdateRefereeCommand) {
-    const { id, ...updates } = command;
-    const entity = await this.repo.findOne({ where: { id } });
-    if (!entity) throw new NotFoundException(`Referee ${id} not found`);
-    Object.assign(
-      entity,
-      Object.fromEntries(Object.entries(updates).filter(([, v]) => v !== undefined)),
-    );
-    return this.repo.save(entity);
+    const { input } = command;
+    const preload = await this.repo.preload({ ...input });
+    if (!preload) {
+      throw new NotFoundException(`Referee with id: ${input.id} not found`);
+    }
+    return this.repo.save(preload);
   }
 }

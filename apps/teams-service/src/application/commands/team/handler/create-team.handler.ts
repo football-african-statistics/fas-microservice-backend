@@ -12,13 +12,7 @@ export class CreateTeamHandler implements ICommandHandler<CreateTeamCommand> {
   ) {}
 
   async execute(command: CreateTeamCommand) {
-    const entity = this.repo.create({
-      name: command.name,
-      federationId: command.federationId,
-      logoUrl: command.logoUrl,
-      isNationalTeam: command.isNationalTeam,
-      teamGender: command.teamGender,
-    });
+    const entity = this.repo.create({ ...command.input });
     return this.repo.save(entity);
   }
 }

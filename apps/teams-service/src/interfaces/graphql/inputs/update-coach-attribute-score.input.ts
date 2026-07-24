@@ -1,22 +1,11 @@
-import { InputType, Field, Int } from '@nestjs/graphql';
-import { IsNotEmpty, IsOptional, IsUUID, IsInt, IsBoolean, Min, Max } from 'class-validator';
+import { CreateCoachAttributeScoreInput } from '@interfaces/graphql/inputs/create-coach-attribute-score.input';
+import { InputType, Field, PartialType } from '@nestjs/graphql';
+import { IsNotEmpty, IsUUID } from 'class-validator';
 
 @InputType()
-export class UpdateCoachAttributeScoreInput {
+export class UpdateCoachAttributeScoreInput extends PartialType(CreateCoachAttributeScoreInput) {
   @Field()
   @IsNotEmpty()
   @IsUUID()
   id!: string;
-
-  @Field(() => Int, { nullable: true })
-  @IsOptional()
-  @IsInt()
-  @Min(1)
-  @Max(100)
-  scoreValue?: number;
-
-  @Field({ nullable: true })
-  @IsOptional()
-  @IsBoolean()
-  isCurrent?: boolean;
 }

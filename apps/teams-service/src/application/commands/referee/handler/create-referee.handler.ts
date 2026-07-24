@@ -12,17 +12,7 @@ export class CreateRefereeHandler implements ICommandHandler<CreateRefereeComman
   ) {}
 
   async execute(command: CreateRefereeCommand) {
-    const entity = this.repo.create({
-      federationId: command.federationId,
-      firstName: command.firstName,
-      lastName: command.lastName,
-      dateOfBirth: command.dateOfBirth,
-      badgeType: command.badgeType,
-      nationality: command.nationality,
-      city: command.city,
-      isFifaBadge: command.isFifaBadge ?? false,
-      refereeDivision: command.refereeDivision ?? 1,
-    });
+    const entity = this.repo.create({ ...command.input });
     return this.repo.save(entity);
   }
 }

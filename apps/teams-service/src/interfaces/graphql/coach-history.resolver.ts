@@ -24,10 +24,10 @@ export class CoachHistoryResolver {
 
   @Query(() => CoachHistoriesResponse, {
     name: 'coachHistories',
-    description: 'List all coach history entries (paginated)',
+    description: 'List all coach history entries ',
   })
-  async getCoachHistories(@Args() { page, limit }: PaginationArgs) {
-    return this.queryBus.execute(new GetCoachHistoriesQuery(page, limit));
+  async getCoachHistories(@Args() pagination: PaginationArgs) {
+    return this.queryBus.execute(Object.assign(new GetCoachHistoriesQuery(), pagination));
   }
 
   @Query(() => CoachHistoryType, {
@@ -46,7 +46,7 @@ export class CoachHistoryResolver {
     description: 'Create a new coach history entry. Requires SUPER_ADMIN.',
   })
   async coachHistoryCreate(@Args('input') input: CreateCoachHistoryInput) {
-    return this.commandBus.execute(new CreateCoachHistoryCommand({ ...input }));
+    return this.commandBus.execute(new CreateCoachHistoryCommand(input));
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
@@ -55,21 +55,8 @@ export class CoachHistoryResolver {
     name: 'coachHistoryUpdate',
     description: 'Update a coach history entry. Requires SUPER_ADMIN.',
   })
-  async coachHistoryUpdate(
-    @Args('id', { type: () => ID }) id: string,
-    @Args('input') input: UpdateCoachHistoryInput,
-  ) {
-    return this.commandBus.execute(
-      new UpdateCoachHistoryCommand(
-        id,
-        input.teamName,
-        input.countryCode,
-        input.role,
-        input.startYear,
-        input.endYear,
-        input.achievementBadge,
-      ),
-    );
+  async coachHistoryUpdate(@Args('input') input: UpdateCoachHistoryInput) {
+    return this.commandBus.execute(new UpdateCoachHistoryCommand(input));
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)

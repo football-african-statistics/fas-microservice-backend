@@ -1,6 +1,3 @@
-export class GetFeaturedTeamsQuery {
-  constructor(
-    public readonly page: number = 1,
-    public readonly limit: number = 10,
-  ) {}
-}
+import { PaginationArgs } from '@fas/shared';
+
+export class GetFeaturedTeamsQuery extends PaginationArgs {}

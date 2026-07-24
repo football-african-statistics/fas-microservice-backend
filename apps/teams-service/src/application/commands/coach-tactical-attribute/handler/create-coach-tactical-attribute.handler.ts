@@ -12,11 +12,7 @@ export class CreateCoachTacticalAttributeHandler implements ICommandHandler<Crea
   ) {}
 
   async execute(command: CreateCoachTacticalAttributeCommand) {
-    const entity = this.repo.create({
-      code: command.code,
-      displayName: command.displayName,
-      description: command.description,
-    });
+    const entity = this.repo.create({ ...command.input });
     return this.repo.save(entity);
   }
 }

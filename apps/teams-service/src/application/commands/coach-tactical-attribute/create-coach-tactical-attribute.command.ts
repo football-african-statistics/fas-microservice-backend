@@ -1,11 +1,5 @@
-export class CreateCoachTacticalAttributeCommand {
-  public readonly code: string;
-  public readonly displayName: string;
-  public readonly description?: string;
+import { CreateCoachTacticalAttributeInput } from '@interfaces/graphql/inputs/create-coach-tactical-attribute.input';
 
-  constructor(data: { code: string; displayName: string; description?: string }) {
-    this.code = data.code;
-    this.displayName = data.displayName;
-    this.description = data.description;
-  }
+export class CreateCoachTacticalAttributeCommand {
+  constructor(public readonly input: CreateCoachTacticalAttributeInput) {}
 }

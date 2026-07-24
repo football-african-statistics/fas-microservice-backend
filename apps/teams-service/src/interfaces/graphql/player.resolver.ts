@@ -24,10 +24,10 @@ export class PlayerResolver {
 
   @Query(() => PlayersResponse, {
     name: 'players',
-    description: 'List all players (paginated)',
+    description: 'List all players ',
   })
-  async getPlayers(@Args() { page, limit }: PaginationArgs) {
-    return this.queryBus.execute(new GetPlayersQuery(page, limit));
+  async getPlayers(@Args() pagination: PaginationArgs) {
+    return this.queryBus.execute(Object.assign(new GetPlayersQuery(), pagination));
   }
 
   @Query(() => PlayerType, {
@@ -43,46 +43,27 @@ export class PlayerResolver {
   @Roles('SUPER_ADMIN', 'CLUB_ADMIN')
   @Mutation(() => PlayerType, {
     name: 'playerCreate',
-    description: 'Create a new player. Requires SUPER_ADMIN.',
+    description: 'Create a new player. Requires SUPER_ADMIN or CLUB_ADMIN.',
   })
   async playerCreate(@Args('input') input: CreatePlayerInput) {
-    return this.commandBus.execute(new CreatePlayerCommand({ ...input }));
+    return this.commandBus.execute(new CreatePlayerCommand(input));
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('SUPER_ADMIN', 'CLUB_ADMIN')
   @Mutation(() => PlayerType, {
     name: 'playerUpdate',
-    description: 'Update a player. Requires SUPER_ADMIN.',
+    description: 'Update a player. Requires SUPER_ADMIN or CLUB_ADMIN.',
   })
-  async playerUpdate(
-    @Args('id', { type: () => ID }) id: string,
-    @Args('input') input: UpdatePlayerInput,
-  ) {
-    return this.commandBus.execute(
-      new UpdatePlayerCommand(
-        id,
-        input.firstName,
-        input.lastName,
-        input.dateOfBirth,
-        input.nationality,
-        input.position,
-        input.teamId,
-        input.shirtNumber,
-        input.heightCm,
-        input.weightKg,
-        input.preferredFoot,
-        input.isActive,
-        input.dataTier,
-      ),
-    );
+  async playerUpdate(@Args('input') input: UpdatePlayerInput) {
+    return this.commandBus.execute(new UpdatePlayerCommand(input));
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('SUPER_ADMIN', 'CLUB_ADMIN')
   @Mutation(() => Boolean, {
     name: 'playerDelete',
-    description: 'Delete a player. Requires SUPER_ADMIN.',
+    description: 'Delete a player. Requires SUPER_ADMIN or CLUB_ADMIN.',
   })
   async playerDelete(@Args('id', { type: () => ID }) id: string): Promise<boolean> {
     return this.commandBus.execute(new DeletePlayerCommand(id));

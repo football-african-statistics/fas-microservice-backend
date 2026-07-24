@@ -1,18 +1,5 @@
-export class CreateCoachAttributeScoreCommand {
-  public readonly coachId: string;
-  public readonly attributeId: string;
-  public readonly scoreValue: number;
-  public readonly evaluationDate?: string;
+import { CreateCoachAttributeScoreInput } from '@interfaces/graphql/inputs/create-coach-attribute-score.input';
 
-  constructor(data: {
-    coachId: string;
-    attributeId: string;
-    scoreValue: number;
-    evaluationDate?: string;
-  }) {
-    this.coachId = data.coachId;
-    this.attributeId = data.attributeId;
-    this.scoreValue = data.scoreValue;
-    this.evaluationDate = data.evaluationDate;
-  }
+export class CreateCoachAttributeScoreCommand {
+  constructor(public readonly input: CreateCoachAttributeScoreInput) {}
 }

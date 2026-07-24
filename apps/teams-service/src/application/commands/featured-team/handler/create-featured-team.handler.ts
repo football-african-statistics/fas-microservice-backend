@@ -12,13 +12,7 @@ export class CreateFeaturedTeamHandler implements ICommandHandler<CreateFeatured
   ) {}
 
   async execute(command: CreateFeaturedTeamCommand) {
-    const entity = this.repo.create({
-      teamId: command.teamId,
-      confederationId: command.confederationId,
-      featuredReason: command.featuredReason,
-      startDate: command.startDate,
-      endDate: command.endDate,
-    });
+    const entity = this.repo.create({ ...command.input });
     return this.repo.save(entity);
   }
 }

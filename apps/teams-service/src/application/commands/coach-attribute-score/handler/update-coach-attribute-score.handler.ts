@@ -13,13 +13,11 @@ export class UpdateCoachAttributeScoreHandler implements ICommandHandler<UpdateC
   ) {}
 
   async execute(command: UpdateCoachAttributeScoreCommand) {
-    const { id, ...updates } = command;
-    const entity = await this.repo.findOne({ where: { id } });
-    if (!entity) throw new NotFoundException(`CoachAttributeScore ${id} not found`);
-    Object.assign(
-      entity,
-      Object.fromEntries(Object.entries(updates).filter(([, v]) => v !== undefined)),
-    );
-    return this.repo.save(entity);
+    const { input } = command;
+    const preload = await this.repo.preload({ ...input });
+    if (!preload) {
+      throw new NotFoundException(`CoachAttributeScore with id: ${input.id} not found`);
+    }
+    return this.repo.save(preload);
   }
 }

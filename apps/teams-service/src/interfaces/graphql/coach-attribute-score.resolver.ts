@@ -13,21 +13,21 @@ import { UpdateCoachAttributeScoreInput } from './inputs/update-coach-attribute-
 import { CoachAttributeScoreType } from './types/coach-attribute-score.type';
 
 @ObjectType()
-class CoachAttributeScoresResponse extends Paginated(CoachAttributeScoreType) {}
+class CoachAttributeScoresResponse extends Paginated(CoachAttributeScoreType) { }
 
 @Resolver(() => CoachAttributeScoreType)
 export class CoachAttributeScoreResolver {
   constructor(
     private readonly queryBus: QueryBus,
     private readonly commandBus: CommandBus,
-  ) {}
+  ) { }
 
   @Query(() => CoachAttributeScoresResponse, {
     name: 'coachAttributeScores',
-    description: 'List all coach attribute scores (paginated)',
+    description: 'List all coach attribute scores',
   })
-  async getCoachAttributeScores(@Args() { page, limit }: PaginationArgs) {
-    return this.queryBus.execute(new GetCoachAttributeScoresQuery(page, limit));
+  async getCoachAttributeScores(@Args() pagination: PaginationArgs) {
+    return this.queryBus.execute(Object.assign(new GetCoachAttributeScoresQuery(), pagination));
   }
 
   @Query(() => CoachAttributeScoreType, {
@@ -46,7 +46,7 @@ export class CoachAttributeScoreResolver {
     description: 'Create a new coach attribute score. Requires SUPER_ADMIN.',
   })
   async coachAttributeScoreCreate(@Args('input') input: CreateCoachAttributeScoreInput) {
-    return this.commandBus.execute(new CreateCoachAttributeScoreCommand({ ...input }));
+    return this.commandBus.execute(new CreateCoachAttributeScoreCommand(input));
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
@@ -56,11 +56,10 @@ export class CoachAttributeScoreResolver {
     description: 'Update a coach attribute score. Requires SUPER_ADMIN.',
   })
   async coachAttributeScoreUpdate(
-    @Args('id', { type: () => ID }) id: string,
     @Args('input') input: UpdateCoachAttributeScoreInput,
   ) {
     return this.commandBus.execute(
-      new UpdateCoachAttributeScoreCommand(id, input.scoreValue, input.isCurrent),
+      new UpdateCoachAttributeScoreCommand(input),
     );
   }
 

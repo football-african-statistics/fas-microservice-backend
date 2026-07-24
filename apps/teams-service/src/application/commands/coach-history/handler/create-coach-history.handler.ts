@@ -12,15 +12,7 @@ export class CreateCoachHistoryHandler implements ICommandHandler<CreateCoachHis
   ) {}
 
   async execute(command: CreateCoachHistoryCommand) {
-    const entity = this.repo.create({
-      coachId: command.coachId,
-      teamName: command.teamName,
-      countryCode: command.countryCode,
-      role: command.role,
-      startYear: command.startYear,
-      endYear: command.endYear,
-      achievementBadge: command.achievementBadge,
-    });
+    const entity = this.repo.create({ ...command.input });
     return this.repo.save(entity);
   }
 }

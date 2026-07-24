@@ -24,10 +24,10 @@ export class TeamResolver {
 
   @Query(() => TeamsResponse, {
     name: 'teams',
-    description: 'List all teams (paginated)',
+    description: 'List all teams ',
   })
-  async getTeams(@Args() { page, limit }: PaginationArgs) {
-    return this.queryBus.execute(new GetTeamsQuery(page, limit));
+  async getTeams(@Args() pagination: PaginationArgs) {
+    return this.queryBus.execute(Object.assign(new GetTeamsQuery(), pagination));
   }
 
   @Query(() => TeamType, {
@@ -43,39 +43,27 @@ export class TeamResolver {
   @Roles('SUPER_ADMIN', 'CLUB_ADMIN')
   @Mutation(() => TeamType, {
     name: 'teamCreate',
-    description: 'Create a new team. Requires SUPER_ADMIN.',
+    description: 'Create a new team. Requires SUPER_ADMIN or CLUB_ADMIN.',
   })
   async teamCreate(@Args('input') input: CreateTeamInput) {
-    return this.commandBus.execute(new CreateTeamCommand({ ...input }));
+    return this.commandBus.execute(new CreateTeamCommand(input));
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('SUPER_ADMIN', 'CLUB_ADMIN')
   @Mutation(() => TeamType, {
     name: 'teamUpdate',
-    description: 'Update a team. Requires SUPER_ADMIN.',
+    description: 'Update a team. Requires SUPER_ADMIN or CLUB_ADMIN.',
   })
-  async teamUpdate(
-    @Args('id', { type: () => ID }) id: string,
-    @Args('input') input: UpdateTeamInput,
-  ) {
-    return this.commandBus.execute(
-      new UpdateTeamCommand(
-        id,
-        input.name,
-        input.federationId,
-        input.logoUrl,
-        input.isNationalTeam,
-        input.teamGender,
-      ),
-    );
+  async teamUpdate(@Args('input') input: UpdateTeamInput) {
+    return this.commandBus.execute(new UpdateTeamCommand(input));
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('SUPER_ADMIN', 'CLUB_ADMIN')
   @Mutation(() => Boolean, {
     name: 'teamDelete',
-    description: 'Delete a team. Requires SUPER_ADMIN.',
+    description: 'Delete a team. Requires SUPER_ADMIN or CLUB_ADMIN.',
   })
   async teamDelete(@Args('id', { type: () => ID }) id: string): Promise<boolean> {
     return this.commandBus.execute(new DeleteTeamCommand(id));

@@ -24,10 +24,10 @@ export class FeaturedTeamResolver {
 
   @Query(() => FeaturedTeamsResponse, {
     name: 'featuredTeams',
-    description: 'List all featured teams (paginated)',
+    description: 'List all featured teams ',
   })
-  async getFeaturedTeams(@Args() { page, limit }: PaginationArgs) {
-    return this.queryBus.execute(new GetFeaturedTeamsQuery(page, limit));
+  async getFeaturedTeams(@Args() pagination: PaginationArgs) {
+    return this.queryBus.execute(Object.assign(new GetFeaturedTeamsQuery(), pagination));
   }
 
   @Query(() => FeaturedTeamType, {
@@ -46,7 +46,7 @@ export class FeaturedTeamResolver {
     description: 'Create a new featured team. Requires SUPER_ADMIN.',
   })
   async featuredTeamCreate(@Args('input') input: CreateFeaturedTeamInput) {
-    return this.commandBus.execute(new CreateFeaturedTeamCommand({ ...input }));
+    return this.commandBus.execute(new CreateFeaturedTeamCommand(input));
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
@@ -55,13 +55,8 @@ export class FeaturedTeamResolver {
     name: 'featuredTeamUpdate',
     description: 'Update a featured team. Requires SUPER_ADMIN.',
   })
-  async featuredTeamUpdate(
-    @Args('id', { type: () => ID }) id: string,
-    @Args('input') input: UpdateFeaturedTeamInput,
-  ) {
-    return this.commandBus.execute(
-      new UpdateFeaturedTeamCommand(id, input.featuredReason, input.endDate, input.isActive),
-    );
+  async featuredTeamUpdate(@Args('input') input: UpdateFeaturedTeamInput) {
+    return this.commandBus.execute(new UpdateFeaturedTeamCommand(input));
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)

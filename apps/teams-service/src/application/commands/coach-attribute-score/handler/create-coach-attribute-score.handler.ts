@@ -12,12 +12,7 @@ export class CreateCoachAttributeScoreHandler implements ICommandHandler<CreateC
   ) {}
 
   async execute(command: CreateCoachAttributeScoreCommand) {
-    const entity = this.repo.create({
-      coachId: command.coachId,
-      attributeId: command.attributeId,
-      scoreValue: command.scoreValue,
-      evaluationDate: command.evaluationDate,
-    });
+    const entity = this.repo.create({ ...command.input });
     return this.repo.save(entity);
   }
 }

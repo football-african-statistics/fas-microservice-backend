@@ -13,13 +13,11 @@ export class UpdateCoachHistoryHandler implements ICommandHandler<UpdateCoachHis
   ) {}
 
   async execute(command: UpdateCoachHistoryCommand) {
-    const { id, ...updates } = command;
-    const entity = await this.repo.findOne({ where: { id } });
-    if (!entity) throw new NotFoundException(`CoachHistory ${id} not found`);
-    Object.assign(
-      entity,
-      Object.fromEntries(Object.entries(updates).filter(([, v]) => v !== undefined)),
-    );
-    return this.repo.save(entity);
+    const { input } = command;
+    const preload = await this.repo.preload({ ...input });
+    if (!preload) {
+      throw new NotFoundException(`CoachHistory with id: ${input.id} not found`);
+    }
+    return this.repo.save(preload);
   }
 }

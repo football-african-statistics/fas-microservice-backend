@@ -24,10 +24,10 @@ export class CoachTacticalAttributeResolver {
 
   @Query(() => CoachTacticalAttributesResponse, {
     name: 'coachTacticalAttributes',
-    description: 'List all coach tactical attributes (paginated)',
+    description: 'List all coach tactical attributes ',
   })
-  async getCoachTacticalAttributes(@Args() { page, limit }: PaginationArgs) {
-    return this.queryBus.execute(new GetCoachTacticalAttributesQuery(page, limit));
+  async getCoachTacticalAttributes(@Args() pagination: PaginationArgs) {
+    return this.queryBus.execute(Object.assign(new GetCoachTacticalAttributesQuery(), pagination));
   }
 
   @Query(() => CoachTacticalAttributeType, {
@@ -46,7 +46,7 @@ export class CoachTacticalAttributeResolver {
     description: 'Create a new coach tactical attribute. Requires SUPER_ADMIN.',
   })
   async coachTacticalAttributeCreate(@Args('input') input: CreateCoachTacticalAttributeInput) {
-    return this.commandBus.execute(new CreateCoachTacticalAttributeCommand({ ...input }));
+    return this.commandBus.execute(new CreateCoachTacticalAttributeCommand(input));
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
@@ -55,19 +55,8 @@ export class CoachTacticalAttributeResolver {
     name: 'coachTacticalAttributeUpdate',
     description: 'Update a coach tactical attribute. Requires SUPER_ADMIN.',
   })
-  async coachTacticalAttributeUpdate(
-    @Args('id', { type: () => ID }) id: string,
-    @Args('input') input: UpdateCoachTacticalAttributeInput,
-  ) {
-    return this.commandBus.execute(
-      new UpdateCoachTacticalAttributeCommand(
-        id,
-        input.code,
-        input.displayName,
-        input.description,
-        input.isActive,
-      ),
-    );
+  async coachTacticalAttributeUpdate(@Args('input') input: UpdateCoachTacticalAttributeInput) {
+    return this.commandBus.execute(new UpdateCoachTacticalAttributeCommand(input));
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)

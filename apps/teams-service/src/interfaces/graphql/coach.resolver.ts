@@ -24,10 +24,10 @@ export class CoachResolver {
 
   @Query(() => CoachesResponse, {
     name: 'coaches',
-    description: 'List all coaches (paginated)',
+    description: 'List all coaches ',
   })
-  async getCoaches(@Args() { page, limit }: PaginationArgs) {
-    return this.queryBus.execute(new GetCoachesQuery(page, limit));
+  async getCoaches(@Args() pagination: PaginationArgs) {
+    return this.queryBus.execute(Object.assign(new GetCoachesQuery(), pagination));
   }
 
   @Query(() => CoachType, {
@@ -46,7 +46,7 @@ export class CoachResolver {
     description: 'Create a new coach. Requires SUPER_ADMIN.',
   })
   async coachCreate(@Args('input') input: CreateCoachInput) {
-    return this.commandBus.execute(new CreateCoachCommand({ ...input }));
+    return this.commandBus.execute(new CreateCoachCommand(input));
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
@@ -55,24 +55,8 @@ export class CoachResolver {
     name: 'coachUpdate',
     description: 'Update a coach. Requires SUPER_ADMIN.',
   })
-  async coachUpdate(
-    @Args('id', { type: () => ID }) id: string,
-    @Args('input') input: UpdateCoachInput,
-  ) {
-    return this.commandBus.execute(
-      new UpdateCoachCommand(
-        id,
-        input.firstName,
-        input.lastName,
-        input.dateOfBirth,
-        input.nationality,
-        input.languages,
-        input.licenseType,
-        input.currentTeamId,
-        input.contractUntil,
-        input.assistantName,
-      ),
-    );
+  async coachUpdate(@Args('input') input: UpdateCoachInput) {
+    return this.commandBus.execute(new UpdateCoachCommand(input));
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
