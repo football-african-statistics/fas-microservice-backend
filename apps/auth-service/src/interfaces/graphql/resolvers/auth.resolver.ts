@@ -8,19 +8,18 @@ import {
   AuthTokensResponse,
   MfaSetupResponse,
   MfaEnabledResponse,
-} from './types/auth.types';
-import { SignUpInput } from './inputs/signup.input';
-import { ConfirmSignUpInput } from './inputs/confirm-signup.input';
-import { SignInInput } from './inputs/signin.input';
-import { ForgotPasswordInput } from './inputs/forgot-password.input';
-import { ForgotPasswordConfirmInput } from './inputs/confirm-forgot-password.input';
-import { VerifyMfaInput } from './inputs/verify-mfa.input';
-import { SetupMfaInput } from './inputs/setup-mfa.input';
-import { VerifyMfaSetupInput } from './inputs/verify-mfa-setup-input';
-import { PermissionsArgs } from './inputs/args/permissions.args';
-import { RolePermissionsType } from './types/role-permissions.type';
-import { RoleType } from './types/role.type';
-import { PermissionType } from './types/permission.type';
+} from '../types/auth.types';
+import { SignUpInput } from '../inputs/signup.input';
+import { ConfirmSignUpInput } from '../inputs/confirm-signup.input';
+import { SignInInput } from '../inputs/signin.input';
+import { ForgotPasswordInput } from '../inputs/forgot-password.input';
+import { ForgotPasswordConfirmInput } from '../inputs/confirm-forgot-password.input';
+import { VerifyMfaInput } from '../inputs/verify-mfa.input';
+import { SetupMfaInput } from '../inputs/setup-mfa.input';
+import { VerifyMfaSetupInput } from '../inputs/verify-mfa-setup-input';
+import { PermissionsArgs } from '../inputs/args/permissions.args';
+import { RoleType } from '../types/role.type';
+import { PermissionType } from '../types/permission.type';
 
 @Resolver()
 export class AuthResolver {

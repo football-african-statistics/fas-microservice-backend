@@ -2,7 +2,7 @@ import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { NotFoundException } from '@nestjs/common';
-import { CoachAttributeScoreOrmEntity } from '../../../../infrastructure/persistence/postgres/entities/coach-attribute-score.orm-entity';
+import { CoachAttributeScoreOrmEntity } from '@infrastructure/persistence/postgres/entities/coach-attribute-score.orm-entity';
 import { DeleteCoachAttributeScoreCommand } from '../delete-coach-attribute-score.command';
 
 @CommandHandler(DeleteCoachAttributeScoreCommand)

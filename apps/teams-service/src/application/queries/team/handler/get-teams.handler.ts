@@ -3,7 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { buildPaginationMeta } from '@fas/shared';
 import { GetTeamsQuery } from '../get-teams.query';
-import { TeamOrmEntity } from '../../../../infrastructure/persistence/postgres/entities/team.orm-entity';
+import { TeamOrmEntity } from '@infrastructure/persistence/postgres/entities/team.orm-entity';
 
 @QueryHandler(GetTeamsQuery)
 export class GetTeamsHandler implements IQueryHandler<GetTeamsQuery> {

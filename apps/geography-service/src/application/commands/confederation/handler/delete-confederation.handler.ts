@@ -2,8 +2,8 @@ import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { NotFoundException } from '@nestjs/common';
-import { ConfederationOrmEntity } from '../../../../infrastructure/persistence/postgres/entities/confederation.orm-entity';
-import { EventPublisher } from '../../../../infrastructure/messaging/event-publisher';
+import { ConfederationOrmEntity } from '@infrastructure/persistence/postgres/entities/confederation.orm-entity';
+import { EventPublisher } from '@infrastructure/messaging/event-publisher';
 import { DeleteConfederationCommand } from '../delete-confederation.command';
 
 @CommandHandler(DeleteConfederationCommand)

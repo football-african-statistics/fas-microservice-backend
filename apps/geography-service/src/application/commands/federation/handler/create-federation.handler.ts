@@ -1,9 +1,9 @@
 import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { EventPublisher } from '../../../../infrastructure/messaging/event-publisher';
+import { EventPublisher } from '@infrastructure/messaging/event-publisher';
 import { CreateFederationCommand } from '../create-federation.command';
-import { FederationOrmEntity } from '../../../../infrastructure/persistence/postgres/entities/federation.orm-entity';
+import { FederationOrmEntity } from '@infrastructure/persistence/postgres/entities/federation.orm-entity';
 
 @CommandHandler(CreateFederationCommand)
 export class CreateFederationHandler implements ICommandHandler<CreateFederationCommand> {

@@ -2,7 +2,7 @@ import { IQueryHandler, QueryHandler } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { GetFeaturedTeamByIdQuery } from '../get-featured-team-by-id.query';
-import { FeaturedTeamOrmEntity } from '../../../../infrastructure/persistence/postgres/entities/featured-team.orm-entity';
+import { FeaturedTeamOrmEntity } from '@infrastructure/persistence/postgres/entities/featured-team.orm-entity';
 
 @QueryHandler(GetFeaturedTeamByIdQuery)
 export class GetFeaturedTeamByIdHandler implements IQueryHandler<GetFeaturedTeamByIdQuery> {

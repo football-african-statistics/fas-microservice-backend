@@ -1,9 +1,9 @@
 import { Inject, Injectable, BadRequestException } from '@nestjs/common';
-import { AUTH_PROVIDER, AuthProvider } from '../../domain/ports/auth-provider.interface';
-import { USER_REPOSITORY, UserRepository } from '../../domain/ports/user-repository.interface';
-import { SignInCredentials } from '../../domain/ports/interfaces';
-import { Role } from '../../domain/entities/user.entity';
-import { SignUpInput } from '../../interfaces/graphql/inputs/signup.input';
+import { AUTH_PROVIDER, AuthProvider } from '@domain/ports/auth-provider.interface';
+import { USER_REPOSITORY, UserRepository } from '@domain/ports/user-repository.interface';
+import { SignInCredentials } from '@domain/ports/interfaces';
+import { Role } from '@domain/entities/user.entity';
+import { SignUpInput } from '@interfaces/graphql/inputs/signup.input';
 import { RbacService } from './rbac.service';
 
 @Injectable()

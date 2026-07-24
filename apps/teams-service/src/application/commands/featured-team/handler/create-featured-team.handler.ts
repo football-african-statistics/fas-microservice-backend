@@ -1,7 +1,7 @@
 import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { FeaturedTeamOrmEntity } from '../../../../infrastructure/persistence/postgres/entities/featured-team.orm-entity';
+import { FeaturedTeamOrmEntity } from '@infrastructure/persistence/postgres/entities/featured-team.orm-entity';
 import { CreateFeaturedTeamCommand } from '../create-featured-team.command';
 
 @CommandHandler(CreateFeaturedTeamCommand)

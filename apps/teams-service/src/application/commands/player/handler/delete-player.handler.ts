@@ -2,7 +2,7 @@ import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { NotFoundException } from '@nestjs/common';
-import { PlayerOrmEntity } from '../../../../infrastructure/persistence/postgres/entities/player.orm-entity';
+import { PlayerOrmEntity } from '@infrastructure/persistence/postgres/entities/player.orm-entity';
 import { DeletePlayerCommand } from '../delete-player.command';
 
 @CommandHandler(DeletePlayerCommand)

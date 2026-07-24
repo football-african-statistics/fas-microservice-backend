@@ -15,14 +15,14 @@ import {
   AuthFlowType,
   ChallengeNameType,
 } from '@aws-sdk/client-cognito-identity-provider';
-import { AuthProvider } from '../../domain/ports/auth-provider.interface';
+import { AuthProvider } from '@domain/ports/auth-provider.interface';
 import {
   SignUpResult,
   SignInResult,
   SignInCredentials,
   AuthTokens,
-} from '../../domain/ports/interfaces';
-import { SignUpCredentials } from '../../domain/ports/interfaces/sign-up-credentials.interface';
+} from '@domain/ports/interfaces';
+import { SignUpCredentials } from '@domain/ports/interfaces/sign-up-credentials.interface';
 import { getPermissionsForRole as resolveRolePermissions } from '@fas/shared';
 
 @Injectable()

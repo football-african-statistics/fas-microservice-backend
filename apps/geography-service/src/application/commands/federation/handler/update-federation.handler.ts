@@ -2,8 +2,8 @@ import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { NotFoundException } from '@nestjs/common';
-import { FederationOrmEntity } from '../../../../infrastructure/persistence/postgres/entities/federation.orm-entity';
-import { EventPublisher } from '../../../../infrastructure/messaging/event-publisher';
+import { FederationOrmEntity } from '@infrastructure/persistence/postgres/entities/federation.orm-entity';
+import { EventPublisher } from '@infrastructure/messaging/event-publisher';
 import { UpdateFederationCommand } from '../update-federation.command';
 
 @CommandHandler(UpdateFederationCommand)

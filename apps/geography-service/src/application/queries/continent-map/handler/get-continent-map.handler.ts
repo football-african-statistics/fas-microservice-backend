@@ -2,8 +2,8 @@ import { IQueryHandler, QueryHandler } from '@nestjs/cqrs';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { GetContinentMapQuery } from '../get-continent-map.query';
-import { CountryStatsReadModel } from '../../../../infrastructure/persistence/mongo/schemas/country-stats.schema';
-import { RedisService } from '../../../../infrastructure/persistence/redis/redis.service';
+import { CountryStatsReadModel } from '@infrastructure/persistence/mongo/schemas/country-stats.schema';
+import { RedisService } from '@infrastructure/persistence/redis/redis.service';
 
 const CACHE_KEY = 'continent-map';
 const CACHE_TTL = 43200; // 12 hours in seconds

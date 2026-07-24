@@ -1,8 +1,8 @@
 import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { AssociationOrmEntity } from '../../../../infrastructure/persistence/postgres/entities/association.orm.entity';
-import { EventPublisher } from '../../../../infrastructure/messaging/event-publisher';
+import { AssociationOrmEntity } from '@infrastructure/persistence/postgres/entities/association.orm.entity';
+import { EventPublisher } from '@infrastructure/messaging/event-publisher';
 import { CreateAssociationCommand } from '../create-association.command';
 
 @CommandHandler(CreateAssociationCommand)

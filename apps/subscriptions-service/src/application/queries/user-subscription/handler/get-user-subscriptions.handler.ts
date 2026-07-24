@@ -3,7 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { buildPaginationMeta } from '@fas/shared';
 import { GetUserSubscriptionsQuery } from '../get-user-subscriptions.query';
-import { UserSubscriptionOrmEntity } from '../../../../infrastructure/persistence/postgres/entities/user-subscription.orm-entity';
+import { UserSubscriptionOrmEntity } from '@infrastructure/persistence/postgres/entities/user-subscription.orm-entity';
 
 @QueryHandler(GetUserSubscriptionsQuery)
 export class GetUserSubscriptionsHandler implements IQueryHandler<GetUserSubscriptionsQuery> {

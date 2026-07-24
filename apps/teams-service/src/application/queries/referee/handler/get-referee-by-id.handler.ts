@@ -2,7 +2,7 @@ import { IQueryHandler, QueryHandler } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { GetRefereeByIdQuery } from '../get-referee-by-id.query';
-import { RefereeOrmEntity } from '../../../../infrastructure/persistence/postgres/entities/referee.orm-entity';
+import { RefereeOrmEntity } from '@infrastructure/persistence/postgres/entities/referee.orm-entity';
 
 @QueryHandler(GetRefereeByIdQuery)
 export class GetRefereeByIdHandler implements IQueryHandler<GetRefereeByIdQuery> {

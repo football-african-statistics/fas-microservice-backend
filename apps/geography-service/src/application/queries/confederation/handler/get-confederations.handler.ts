@@ -3,7 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { buildPaginationMeta } from '@fas/shared';
 import { GetConfederationsQuery } from '../get-confederations.query';
-import { ConfederationOrmEntity } from '../../../../infrastructure/persistence/postgres/entities/confederation.orm-entity';
+import { ConfederationOrmEntity } from '@infrastructure/persistence/postgres/entities/confederation.orm-entity';
 
 @QueryHandler(GetConfederationsQuery)
 export class GetConfederationsHandler implements IQueryHandler<GetConfederationsQuery> {

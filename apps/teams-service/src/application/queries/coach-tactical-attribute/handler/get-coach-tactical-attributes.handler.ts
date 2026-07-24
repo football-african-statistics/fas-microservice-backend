@@ -3,7 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { buildPaginationMeta } from '@fas/shared';
 import { GetCoachTacticalAttributesQuery } from '../get-coach-tactical-attributes.query';
-import { CoachTacticalAttributeOrmEntity } from '../../../../infrastructure/persistence/postgres/entities/coach-tactical-attribute.orm-entity';
+import { CoachTacticalAttributeOrmEntity } from '@infrastructure/persistence/postgres/entities/coach-tactical-attribute.orm-entity';
 
 @QueryHandler(GetCoachTacticalAttributesQuery)
 export class GetCoachTacticalAttributesHandler implements IQueryHandler<GetCoachTacticalAttributesQuery> {

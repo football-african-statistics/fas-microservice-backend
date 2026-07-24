@@ -2,7 +2,7 @@ import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { NotFoundException } from '@nestjs/common';
-import { CoachHistoryOrmEntity } from '../../../../infrastructure/persistence/postgres/entities/coach-history.orm-entity';
+import { CoachHistoryOrmEntity } from '@infrastructure/persistence/postgres/entities/coach-history.orm-entity';
 import { UpdateCoachHistoryCommand } from '../update-coach-history.command';
 
 @CommandHandler(UpdateCoachHistoryCommand)

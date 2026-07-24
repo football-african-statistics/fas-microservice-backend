@@ -3,7 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { buildPaginationMeta } from '@fas/shared';
 import { GetAssociationsQuery } from '../get-associations.query';
-import { AssociationOrmEntity } from '../../../../infrastructure/persistence/postgres/entities/association.orm.entity';
+import { AssociationOrmEntity } from '@infrastructure/persistence/postgres/entities/association.orm.entity';
 
 @QueryHandler(GetAssociationsQuery)
 export class GetAssociationsHandler implements IQueryHandler<GetAssociationsQuery> {

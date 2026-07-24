@@ -2,7 +2,7 @@ import { IQueryHandler, QueryHandler } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { GetCoachHistoryByIdQuery } from '../get-coach-history-by-id.query';
-import { CoachHistoryOrmEntity } from '../../../../infrastructure/persistence/postgres/entities/coach-history.orm-entity';
+import { CoachHistoryOrmEntity } from '@infrastructure/persistence/postgres/entities/coach-history.orm-entity';
 
 @QueryHandler(GetCoachHistoryByIdQuery)
 export class GetCoachHistoryByIdHandler implements IQueryHandler<GetCoachHistoryByIdQuery> {

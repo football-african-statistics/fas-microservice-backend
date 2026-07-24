@@ -2,7 +2,7 @@ import { IQueryHandler, QueryHandler } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { GetPlayerByIdQuery } from '../get-player-by-id.query';
-import { PlayerOrmEntity } from '../../../../infrastructure/persistence/postgres/entities/player.orm-entity';
+import { PlayerOrmEntity } from '@infrastructure/persistence/postgres/entities/player.orm-entity';
 
 @QueryHandler(GetPlayerByIdQuery)
 export class GetPlayerByIdHandler implements IQueryHandler<GetPlayerByIdQuery> {

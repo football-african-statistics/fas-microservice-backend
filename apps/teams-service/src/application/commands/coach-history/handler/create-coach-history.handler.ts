@@ -1,7 +1,7 @@
 import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { CoachHistoryOrmEntity } from '../../../../infrastructure/persistence/postgres/entities/coach-history.orm-entity';
+import { CoachHistoryOrmEntity } from '@infrastructure/persistence/postgres/entities/coach-history.orm-entity';
 import { CreateCoachHistoryCommand } from '../create-coach-history.command';
 
 @CommandHandler(CreateCoachHistoryCommand)

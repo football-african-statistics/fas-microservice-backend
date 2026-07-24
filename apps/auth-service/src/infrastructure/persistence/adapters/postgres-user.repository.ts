@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { User } from '../../../domain/entities/user.entity';
-import { UserRepository } from '../../../domain/ports/user-repository.interface';
+import { User } from '@domain/entities/user.entity';
+import { UserRepository } from '@domain/ports/user-repository.interface';
 import { UserOrmEntity } from '../postgres/entities/user.orm-entity';
 import { RoleOrmEntity } from '../postgres/entities/role.orm-entity';
 import { UserRoleOrmEntity } from '../postgres/entities/user-role.orm-entity';

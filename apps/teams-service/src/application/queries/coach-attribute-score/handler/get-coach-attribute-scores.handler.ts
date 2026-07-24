@@ -3,7 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { buildPaginationMeta } from '@fas/shared';
 import { GetCoachAttributeScoresQuery } from '../get-coach-attribute-scores.query';
-import { CoachAttributeScoreOrmEntity } from '../../../../infrastructure/persistence/postgres/entities/coach-attribute-score.orm-entity';
+import { CoachAttributeScoreOrmEntity } from '@infrastructure/persistence/postgres/entities/coach-attribute-score.orm-entity';
 
 @QueryHandler(GetCoachAttributeScoresQuery)
 export class GetCoachAttributeScoresHandler implements IQueryHandler<GetCoachAttributeScoresQuery> {

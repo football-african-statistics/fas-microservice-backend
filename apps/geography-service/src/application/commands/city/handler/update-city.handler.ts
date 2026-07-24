@@ -2,8 +2,8 @@ import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { NotFoundException } from '@nestjs/common';
-import { CityOrmEntity } from '../../../../infrastructure/persistence/postgres/entities/city.orm-entity';
-import { EventPublisher } from '../../../../infrastructure/messaging/event-publisher';
+import { CityOrmEntity } from '@infrastructure/persistence/postgres/entities/city.orm-entity';
+import { EventPublisher } from '@infrastructure/messaging/event-publisher';
 import { UpdateCityCommand } from '../update-city.command';
 
 @CommandHandler(UpdateCityCommand)

@@ -1,7 +1,7 @@
 import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { PlayerOrmEntity } from '../../../../infrastructure/persistence/postgres/entities/player.orm-entity';
+import { PlayerOrmEntity } from '@infrastructure/persistence/postgres/entities/player.orm-entity';
 import { CreatePlayerCommand } from '../create-player.command';
 
 @CommandHandler(CreatePlayerCommand)

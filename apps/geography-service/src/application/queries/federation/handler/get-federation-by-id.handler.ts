@@ -2,7 +2,7 @@ import { IQueryHandler, QueryHandler } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { GetFederationByIdQuery } from '../get-federation-by-id.query';
-import { FederationOrmEntity } from '../../../../infrastructure/persistence/postgres/entities/federation.orm-entity';
+import { FederationOrmEntity } from '@infrastructure/persistence/postgres/entities/federation.orm-entity';
 
 @QueryHandler(GetFederationByIdQuery)
 export class GetFederationByIdHandler implements IQueryHandler<GetFederationByIdQuery> {

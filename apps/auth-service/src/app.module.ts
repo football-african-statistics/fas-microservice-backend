@@ -13,7 +13,7 @@ import { UserOrmEntity } from './infrastructure/persistence/postgres/entities/us
 import { RoleOrmEntity } from './infrastructure/persistence/postgres/entities/role.orm-entity';
 import { PermissionOrmEntity } from './infrastructure/persistence/postgres/entities/permission.orm-entity';
 import { UserRoleOrmEntity } from './infrastructure/persistence/postgres/entities/user-role.orm-entity';
-import { AuthResolver } from './interfaces/graphql/auth.resolver';
+import { AuthResolver } from './interfaces/graphql/resolvers/auth.resolver';
 import cognitoConfig from './infrastructure/config/cognito.config';
 import redisConfig from './infrastructure/config/redis.config';
 import { typeormConfig } from './infrastructure/config/typeorm.config';

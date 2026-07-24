@@ -2,7 +2,7 @@ import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { NotFoundException } from '@nestjs/common';
-import { RefereeOrmEntity } from '../../../../infrastructure/persistence/postgres/entities/referee.orm-entity';
+import { RefereeOrmEntity } from '@infrastructure/persistence/postgres/entities/referee.orm-entity';
 import { UpdateRefereeCommand } from '../update-referee.command';
 
 @CommandHandler(UpdateRefereeCommand)

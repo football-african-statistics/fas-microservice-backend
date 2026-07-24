@@ -1,7 +1,7 @@
 import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { UserSubscriptionOrmEntity } from '../../../../infrastructure/persistence/postgres/entities/user-subscription.orm-entity';
+import { UserSubscriptionOrmEntity } from '@infrastructure/persistence/postgres/entities/user-subscription.orm-entity';
 import { CreateUserSubscriptionCommand } from '../create-user-subscription.command';
 
 @CommandHandler(CreateUserSubscriptionCommand)
