@@ -6,7 +6,8 @@
     "build": "nest build",
     "start:dev": "nest start --watch --builder swc --type-check",
     "start:prod": "node dist/main",
-    "lint": "eslint 'src/**/*.ts'"
+    "lint": "eslint 'src/**/*.ts'",
+    "seed:membership": "ts-node src/infrastructure/persistence/seeds/membership.seed.ts"
   },
   "dependencies": {
     "@apollo/server": "^5.5.1",
@@ -22,6 +23,7 @@
     "@nestjs/graphql": "^13.4.2",
     "@nestjs/passport": "^11.0.0",
     "@nestjs/platform-fastify": "^11.1.0",
+    "@nestjs/schedule": "^6.1.3",
     "@nestjs/typeorm": "11.0.1",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.0",

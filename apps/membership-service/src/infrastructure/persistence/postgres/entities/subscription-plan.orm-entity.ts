@@ -5,6 +5,7 @@ import {
   CreateDateColumn,
   ManyToOne,
   JoinColumn,
+  UpdateDateColumn,
 } from 'typeorm';
 import { SubscriptionCategoryOrmEntity } from './subscription-category.orm-entity';
 
@@ -29,6 +30,9 @@ export class SubscriptionPlanOrmEntity {
   @Column({ type: 'numeric', precision: 6, scale: 2, name: 'price_annual' })
   priceAnnual!: number;
 
+  @Column({ type: 'numeric', precision: 6, scale: 2, name: 'price_monthly' })
+  priceMonthly: number;
+
   @Column({ default: false, name: 'requires_verification' })
   requiresVerification!: boolean;
 
@@ -41,6 +45,13 @@ export class SubscriptionPlanOrmEntity {
   @Column({ default: true, name: 'is_active' })
   isActive!: boolean;
 
+  @Column({ length: 30, name: 'role_code' })
+  roleCode!: string;
+
   @CreateDateColumn()
   createdAt!: Date;
+
+  @UpdateDateColumn()
+  updatedAt!: Date;
+
 }

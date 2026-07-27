@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
   PaymentGateway,
@@ -11,6 +11,7 @@ import {
 
 @Injectable()
 export class PayitCardAdapter implements PaymentGateway {
+  private readonly logger: Logger = new Logger(PayitCardAdapter.name)
   private readonly baseUrl: string;
   private readonly apiKey: string;
 
@@ -43,16 +44,17 @@ export class PayitCardAdapter implements PaymentGateway {
       status_url: request.statusUrl,
     };
 
-    const response = await fetch(`${this.baseUrl}/process payment.php`, {
+    const response = await fetch(`${this.baseUrl}/process_payment.php`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: this.apiKey,
+        Authorization: `Bearer ${this.apiKey}`,
       },
       body: JSON.stringify(body),
     });
 
     const data = await response.json();
+    this.logger.debug(data)
 
     return {
       code: data.code,
@@ -67,7 +69,7 @@ export class PayitCardAdapter implements PaymentGateway {
   }
 
   async getOrderStatus(invoiceNumber: string): Promise<OrderStatusResponse> {
-    const response = await fetch(`${this.baseUrl}/get order status.php`, {
+    const response = await fetch(`${this.baseUrl}/get_order_status.php`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -90,7 +92,7 @@ export class PayitCardAdapter implements PaymentGateway {
   }
 
   async refund(request: RefundRequest): Promise<RefundResponse> {
-    const response = await fetch(`${this.baseUrl}/process refund.php`, {
+    const response = await fetch(`${this.baseUrl}/process_refund.php`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

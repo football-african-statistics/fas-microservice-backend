@@ -4,6 +4,7 @@ import { CqrsModule } from '@nestjs/cqrs';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { GraphQLModule } from '@nestjs/graphql';
 import { ApolloFederationDriver, ApolloFederationDriverConfig } from '@nestjs/apollo';
+import { ScheduleModule } from '@nestjs/schedule';
 import { SharedModule } from '@fas/shared';
 import { HelpersModule } from '@fas/helpers';
 
@@ -29,12 +30,14 @@ import payitConfig from '@infrastructure/config/payit.config';
 import { typeOrmAsyncConfig } from '@infrastructure/config/typeorm.config';
 import { CommandHandlers } from '@application/commands';
 import { QueryHandlers } from '@application/queries';
+import { SubscriptionExpiryJob } from '@application/jobs/subscription-expiry.job';
 
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true, load: [appConfig, payitConfig] }),
     CqrsModule,
+    ScheduleModule.forRoot(),
 
     GraphQLModule.forRoot<ApolloFederationDriverConfig>({
       driver: ApolloFederationDriver,
@@ -57,6 +60,7 @@ import { QueryHandlers } from '@application/queries';
   providers: [
     { provide: PAYMENT_GATEWAY_CARD, useClass: PayitCardAdapter },
     { provide: PAYMENT_GATEWAY_CRYPTO, useClass: PayitCryptoAdapter },
+    SubscriptionExpiryJob,
     ...Resolvers,
     ...CommandHandlers,
     ...QueryHandlers,

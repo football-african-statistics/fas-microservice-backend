@@ -7,6 +7,11 @@ export class CheckoutSubscriptionInput {
   @IsUUID()
   planId!: string;
 
+  @Field({ description: 'MONTHLY or ANNUAL' })
+  @IsString()
+  @IsIn(['MONTHLY', 'ANNUAL'])
+  billingPeriod!: string;
+
   @Field()
   @IsString()
   @IsIn(['BASIC_CARD', 'CRYPTO_IN'])

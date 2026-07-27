@@ -62,7 +62,7 @@ export class PayitCryptoAdapter implements PaymentGateway {
   }
 
   async getOrderStatus(invoiceNumber: string): Promise<OrderStatusResponse> {
-    const response = await fetch(`${this.baseUrl}/get order status.php`, {
+    const response = await fetch(`${this.baseUrl}/get_order_status.php`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

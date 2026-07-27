@@ -21,6 +21,9 @@ export class SubscriptionPlanType {
   @Field(() => Float, { description: 'Annual price in EUR' })
   priceAnnual!: number;
 
+  @Field(() => Float, { description: 'Monthly price in EUR' })
+  priceMonthly!: number;
+
   @Field({ description: 'Whether the plan requires KYC verification' })
   requiresVerification!: boolean;
 

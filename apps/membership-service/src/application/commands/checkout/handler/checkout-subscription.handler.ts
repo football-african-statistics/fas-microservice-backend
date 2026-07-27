@@ -28,7 +28,7 @@ export class CheckoutSubscriptionHandler implements ICommandHandler<CheckoutSubs
   ) {}
 
   async execute(command: CheckoutSubscriptionCommand) {
-    const { userId, input } = command;
+    const { input } = command;
 
     // 1. Validate plan exists
     const plan = await this.planRepo.findOne({ where: { id: input.planId, isActive: true } });
@@ -37,18 +37,23 @@ export class CheckoutSubscriptionHandler implements ICommandHandler<CheckoutSubs
     // 2. Generate invoice number (min 7 chars)
     const invoiceNumber = this.generateInvoiceNumber();
 
-    // 3. Create pending subscription
+    // 3. Create pending subscription (use email as userId until user is created on payment success)
+    const isAnnual = input.billingPeriod === 'ANNUAL';
     const now = new Date();
     const endDate = new Date(now);
-    endDate.setMonth(endDate.getMonth() + 1); // Monthly subscription
+    if (isAnnual) {
+      endDate.setFullYear(endDate.getFullYear() + 1);
+    } else {
+      endDate.setMonth(endDate.getMonth() + 1);
+    }
 
     const subscription = this.subscriptionRepo.create({
-      userId,
+      userId: input.email,
       planId: plan.id,
       status: 'PENDING_PAYMENT',
       startDate: now,
       endDate,
-      autoRenew: true,
+      autoRenew: !isAnnual,
     });
     await this.subscriptionRepo.save(subscription);
 
@@ -56,7 +61,9 @@ export class CheckoutSubscriptionHandler implements ICommandHandler<CheckoutSubs
     const isCard = input.paymentMethod === 'BASIC_CARD';
     const gateway = isCard ? this.cardGateway : this.cryptoGateway;
     const currency = isCard ? 'EUR' : (input.cryptoCurrency || 'USDT_ERC20');
-    const amount = Number(plan.priceAnnual) / 12; // Monthly price
+    const amount = isAnnual
+      ? Number(plan.priceAnnual)
+      : Number(plan.priceMonthly ?? plan.priceAnnual);
 
     // 5. Create pending payment record
     const payment = this.paymentRepo.create({

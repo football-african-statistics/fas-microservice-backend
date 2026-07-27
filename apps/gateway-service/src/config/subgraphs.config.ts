@@ -1,0 +1,22 @@
+export const subgraphs = [
+  {
+    name: 'auth',
+    url: process.env.AUTH_SERVICE_URL ?? 'http://localhost:3001/graphql',
+    required: false,
+  },
+  {
+    name: 'geography',
+    url: process.env.GEOGRAPHY_SERVICE_URL ?? 'http://localhost:3000/graphql',
+    required: false,
+  },
+  {
+    name: 'teams',
+    url: process.env.TEAMS_SERVICE_URL ?? 'http://localhost:3002/graphql',
+    required: false,
+  },
+  {
+    name: 'membership',
+    url: process.env.MEMBERSHIP_SERVICE_URL ?? 'http://localhost:3003/graphql',
+    required: false,
+  },
+];

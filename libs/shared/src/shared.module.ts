@@ -6,20 +6,17 @@ import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
 import { RolesGuard } from './auth/guards/roles.guard';
 import { PermissionsGuard } from './auth/guards/permissions.guard';
 import { RbacService } from './auth/rbac/rbac.service';
+import { EmailService } from './email/email.service';
 import { CommonModule } from './common/common.module';
 
 @Module({})
 export class SharedModule {
-  /**
-   * Registra el módulo con autenticación JWT (Cognito).
-   * Requiere ConfigModule con AWS_REGION y COGNITO_USER_POOL_ID.
-   */
   static forRoot(): DynamicModule {
     return {
       module: SharedModule,
       imports: [ConfigModule, PassportModule.register({ defaultStrategy: 'jwt' }), CommonModule],
-      providers: [JwtStrategy, JwtAuthGuard, RolesGuard, PermissionsGuard, RbacService],
-      exports: [PassportModule, JwtStrategy, JwtAuthGuard, RolesGuard, PermissionsGuard, RbacService],
+      providers: [JwtStrategy, JwtAuthGuard, RolesGuard, PermissionsGuard, RbacService, EmailService],
+      exports: [PassportModule, JwtStrategy, JwtAuthGuard, RolesGuard, PermissionsGuard, RbacService, EmailService],
       global: true,
     };
   }

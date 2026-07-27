@@ -640,6 +640,7 @@ CREATE TABLE subscription_plans (
     code VARCHAR(30) NOT NULL UNIQUE,
     name VARCHAR(50) NOT NULL,
     price_annual NUMERIC(6,2) NOT NULL,
+    price_monthly NUMERIC(6,2) NOT NULL,
     requires_verification BOOLEAN NOT NULL DEFAULT FALSE,
     has_contact_access BOOLEAN NOT NULL DEFAULT FALSE,
     has_transfer_access BOOLEAN NOT NULL DEFAULT FALSE,

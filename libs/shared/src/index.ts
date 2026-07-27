@@ -33,3 +33,6 @@ export * from './common/dto/build-pagination-meta';
 export * from './common/dto/args/search.args';
 export * from './common/dto/args/pagination.args';
 export * from './common/dto/args/paginated-search.args';
+
+// Email
+export * from './email/email.service';
