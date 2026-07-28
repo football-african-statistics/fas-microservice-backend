@@ -1,0 +1,41 @@
+describe('Subgraphs Config', () => {
+  beforeEach(() => {
+    jest.resetModules();
+    delete process.env.AUTH_SERVICE_URL;
+    delete process.env.GEOGRAPHY_SERVICE_URL;
+    delete process.env.TEAMS_SERVICE_URL;
+    delete process.env.MEMBERSHIP_SERVICE_URL;
+  });
+
+  it('should have 4 subgraphs configured', () => {
+    const { subgraphs } = require('./subgraphs.config');
+    expect(subgraphs).toHaveLength(4);
+  });
+
+  it('should use default URLs when env vars are not set', () => {
+    const { subgraphs } = require('./subgraphs.config');
+    const names = subgraphs.map((s: any) => s.name);
+    expect(names).toEqual(['auth', 'geography', 'teams', 'membership']);
+
+    expect(subgraphs[0].url).toBe('http://localhost:3001/graphql');
+    expect(subgraphs[1].url).toBe('http://localhost:3000/graphql');
+    expect(subgraphs[2].url).toBe('http://localhost:3002/graphql');
+    expect(subgraphs[3].url).toBe('http://localhost:3003/graphql');
+  });
+
+  it('should use env vars when defined', () => {
+    process.env.AUTH_SERVICE_URL = 'http://auth:3001/graphql';
+    process.env.MEMBERSHIP_SERVICE_URL = 'http://membership:3003/graphql';
+
+    const { subgraphs } = require('./subgraphs.config');
+    expect(subgraphs[0].url).toBe('http://auth:3001/graphql');
+    expect(subgraphs[3].url).toBe('http://membership:3003/graphql');
+  });
+
+  it('should mark all subgraphs as not required', () => {
+    const { subgraphs } = require('./subgraphs.config');
+    subgraphs.forEach((s: any) => {
+      expect(s.required).toBe(false);
+    });
+  });
+});
