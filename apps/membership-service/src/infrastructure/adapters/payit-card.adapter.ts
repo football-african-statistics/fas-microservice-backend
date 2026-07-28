@@ -48,7 +48,7 @@ export class PayitCardAdapter implements PaymentGateway {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${this.apiKey}`,
+        Authorization: this.apiKey,
       },
       body: JSON.stringify(body),
     });

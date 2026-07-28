@@ -1,6 +1,9 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { SESClient, SendEmailCommand } from '@aws-sdk/client-ses';
+import { welcomeTemplate } from './templates/welcome.template';
+import { paymentConfirmationTemplate } from './templates/payment-confirmation.template';
+import { renewalReminderTemplate } from './templates/renewal-reminder.template';
 
 export interface SendEmailOptions {
   to: string | string[];
@@ -55,14 +58,7 @@ export class EmailService {
     return this.send({
       to: email,
       subject: 'Welcome to Football African Statistics',
-      html: `
-        <h2>Welcome to FAS Platform! 🌍⚽</h2>
-        <p>Your membership <strong>${planName}</strong> is now active.</p>
-        <p>You can now access the platform with your registered email.</p>
-        <p>If you haven't set a password yet, use the "Forgot Password" option to create one.</p>
-        <br/>
-        <p>— The FAS Team</p>
-      `,
+      html: welcomeTemplate(planName),
     });
   }
 
@@ -70,28 +66,15 @@ export class EmailService {
     return this.send({
       to: email,
       subject: 'Your FAS membership expires soon',
-      html: `
-        <h2>Membership Renewal Reminder</h2>
-        <p>Your <strong>${planName}</strong> membership expires on <strong>${expiryDate}</strong>.</p>
-        <p>Renew now to keep your access.</p>
-        <p><a href="https://app.fas-platform.com/membership">Renew Membership</a></p>
-        <br/>
-        <p>— The FAS Team</p>
-      `,
+      html: renewalReminderTemplate(planName, expiryDate),
     });
   }
 
-  async sendPaymentConfirmation(email: string, planName: string, amount: number, currency: string): Promise<boolean> {
+  async sendPaymentConfirmation(email: string, planName: string, amount: number, currency: string, invoiceNumber?: string): Promise<boolean> {
     return this.send({
       to: email,
       subject: 'Payment confirmed — FAS Membership',
-      html: `
-        <h2>Payment Confirmed ✓</h2>
-        <p>We received your payment of <strong>${currency} ${amount.toFixed(2)}</strong> for the <strong>${planName}</strong> plan.</p>
-        <p>Your membership is now active.</p>
-        <br/>
-        <p>— The FAS Team</p>
-      `,
+      html: paymentConfirmationTemplate(planName, amount, currency, invoiceNumber),
     });
   }
 }
