@@ -1,6 +1,10 @@
 echo "Running tests before push..."
-cd libs/shared && npx jest --no-coverage --passWithNoTests || exit 1
-cd ../../apps/auth-service && npx jest --no-coverage --passWithNoTests || exit 1
+cd libs/shared && npx jest --no-coverage --passWithNoTests --forceExit || exit 1
+cd ../../apps/auth-service && npx jest --no-coverage --passWithNoTests --forceExit || exit 1
+cd ../geography-service && npx jest --no-coverage --passWithNoTests --forceExit || exit 1
+cd ../teams-service && npx jest --no-coverage --passWithNoTests --forceExit || exit 1
+cd ../membership-service && npx jest --no-coverage --passWithNoTests --forceExit || exit 1
+cd ../gateway-service && npx jest --no-coverage --passWithNoTests --forceExit || exit 1
 cd ../..
 
 echo "Running build check before push..."
