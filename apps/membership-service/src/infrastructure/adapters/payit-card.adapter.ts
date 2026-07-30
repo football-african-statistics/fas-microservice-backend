@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import axios from 'axios';
 import {
   PaymentGateway,
   ProcessPaymentRequest,
@@ -11,7 +12,7 @@ import {
 
 @Injectable()
 export class PayitCardAdapter implements PaymentGateway {
-  private readonly logger: Logger = new Logger(PayitCardAdapter.name)
+  private readonly logger = new Logger(PayitCardAdapter.name);
   private readonly baseUrl: string;
   private readonly apiKey: string;
 
@@ -44,17 +45,15 @@ export class PayitCardAdapter implements PaymentGateway {
       status_url: request.statusUrl,
     };
 
-    const response = await fetch(`${this.baseUrl}/process_payment.php`, {
-      method: 'POST',
+    const { data } = await axios.post(`${this.baseUrl}/process_payment.php`, body, {
       headers: {
         'Content-Type': 'application/json',
-        Authorization: this.apiKey,
+        Authorization: `Bearer ${this.apiKey}`,
       },
-      body: JSON.stringify(body),
+      timeout: 30000,
     });
 
-    const data = await response.json();
-    this.logger.debug(data)
+    this.logger.debug(`Payit response: ${JSON.stringify(data)}`);
 
     return {
       code: data.code,
@@ -69,16 +68,13 @@ export class PayitCardAdapter implements PaymentGateway {
   }
 
   async getOrderStatus(invoiceNumber: string): Promise<OrderStatusResponse> {
-    const response = await fetch(`${this.baseUrl}/get_order_status.php`, {
-      method: 'POST',
+    const { data } = await axios.post(`${this.baseUrl}/get_order_status.php`, { invoiceNumber }, {
       headers: {
         'Content-Type': 'application/json',
-        Authorization: this.apiKey,
+        Authorization: `Bearer ${this.apiKey}`,
       },
-      body: JSON.stringify({ invoiceNumber }),
+      timeout: 30000
     });
-
-    const data = await response.json();
 
     return {
       code: data.code,
@@ -92,20 +88,17 @@ export class PayitCardAdapter implements PaymentGateway {
   }
 
   async refund(request: RefundRequest): Promise<RefundResponse> {
-    const response = await fetch(`${this.baseUrl}/process_refund.php`, {
-      method: 'POST',
+    const { data } = await axios.post(`${this.baseUrl}/process_refund.php`, {
+      invoiceNumber: request.invoiceNumber,
+      refundReason: request.refundReason,
+      refundAmount: request.refundAmount.toFixed(2),
+    }, {
       headers: {
         'Content-Type': 'application/json',
-        Authorization: this.apiKey,
+        Authorization: `Bearer ${this.apiKey}`,
       },
-      body: JSON.stringify({
-        invoiceNumber: request.invoiceNumber,
-        refundReason: request.refundReason,
-        refundAmount: request.refundAmount.toFixed(2),
-      }),
+      timeout: 30000
     });
-
-    const data = await response.json();
 
     return {
       code: data.code,

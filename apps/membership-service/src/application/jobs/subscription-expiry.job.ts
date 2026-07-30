@@ -1,8 +1,9 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Inject } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, LessThanOrEqual, Between } from 'typeorm';
 import { EmailService } from '@fas/shared';
+import { UserManagement, USER_MANAGEMENT } from '@domain/ports/user-management.interface';
 import { UserSubscriptionOrmEntity } from '@infrastructure/persistence/postgres/entities/user-subscription.orm-entity';
 
 @Injectable()
@@ -12,6 +13,7 @@ export class SubscriptionExpiryJob {
   constructor(
     @InjectRepository(UserSubscriptionOrmEntity)
     private readonly subscriptionRepo: Repository<UserSubscriptionOrmEntity>,
+    @Inject(USER_MANAGEMENT) private readonly userManagement: UserManagement,
     private readonly emailService: EmailService,
   ) {}
 
@@ -25,13 +27,17 @@ export class SubscriptionExpiryJob {
         status: 'ACTIVE',
         endDate: LessThanOrEqual(now),
       },
+      relations: ['plan'],
     });
 
     for (const sub of expired) {
       sub.status = 'EXPIRED';
       await this.subscriptionRepo.save(sub);
+      // Remove role from user
+      if (sub.plan?.roleCode) {
+        await this.userManagement.removeRole(sub.userId, sub.plan.roleCode);
+      }
       this.logger.log(`Subscription ${sub.id} expired for user ${sub.userId}`);
-      // TODO: Remove role from user via auth-service
     }
 
     if (expired.length > 0) {

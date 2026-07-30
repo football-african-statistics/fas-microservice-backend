@@ -17,6 +17,21 @@ export class UserOrmEntity {
   @Column({ unique: true })
   email!: string;
 
+  @Column({ length: 75, name: 'first_name', nullable: true })
+  firstName?: string;
+
+  @Column({ length: 75, name: 'last_name', nullable: true })
+  lastName?: string;
+
+  @Column({ length: 20, nullable: true })
+  phone?: string;
+
+  @Column({ length: 50, nullable: true })
+  city?: string;
+
+  @Column({ length: 2, nullable: true })
+  country?: string;
+
   @CreateDateColumn()
   createdAt!: Date;
 

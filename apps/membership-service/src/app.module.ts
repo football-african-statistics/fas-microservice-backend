@@ -23,7 +23,9 @@ import { PaymentCallbackController } from '@interfaces/http/payment-callback.con
 // Payment Adapters
 import { PayitCardAdapter } from '@infrastructure/adapters/payit-card.adapter';
 import { PayitCryptoAdapter } from '@infrastructure/adapters/payit-crypto.adapter';
+import { AuthServiceAdapter } from '@infrastructure/adapters/auth-service.adapter';
 import { PAYMENT_GATEWAY_CARD, PAYMENT_GATEWAY_CRYPTO } from '@domain/ports/payment-gateway.interface';
+import { USER_MANAGEMENT } from '@domain/ports/user-management.interface';
 
 import appConfig from '@infrastructure/config/app.config';
 import payitConfig from '@infrastructure/config/payit.config';
@@ -60,6 +62,7 @@ import { SubscriptionExpiryJob } from '@application/jobs/subscription-expiry.job
   providers: [
     { provide: PAYMENT_GATEWAY_CARD, useClass: PayitCardAdapter },
     { provide: PAYMENT_GATEWAY_CRYPTO, useClass: PayitCryptoAdapter },
+    { provide: USER_MANAGEMENT, useClass: AuthServiceAdapter },
     SubscriptionExpiryJob,
     ...Resolvers,
     ...CommandHandlers,

@@ -30,9 +30,10 @@ export class CheckoutSubscriptionHandler implements ICommandHandler<CheckoutSubs
   async execute(command: CheckoutSubscriptionCommand) {
     const { input } = command;
 
-    // 1. Validate plan exists
-    const plan = await this.planRepo.findOne({ where: { id: input.planId, isActive: true } });
-    if (!plan) throw new BadRequestException('Plan not found or inactive');
+    try {
+      // 1. Validate plan exists
+      const plan = await this.planRepo.findOne({ where: { id: input.planId, isActive: true } });
+      if (!plan) throw new BadRequestException('Plan not found or inactive');
 
     // 2. Generate invoice number (min 7 chars)
     const invoiceNumber = this.generateInvoiceNumber();
@@ -71,8 +72,13 @@ export class CheckoutSubscriptionHandler implements ICommandHandler<CheckoutSubs
       amount,
       currency,
       paymentGateway: isCard ? 'PAYIT_CARD' : 'PAYIT_CRYPTO',
-      gatewayTxId: invoiceNumber, // Temporary, will update with real txId
+      gatewayTxId: invoiceNumber,
       paymentStatus: 'PENDING',
+      customerFirstName: input.firstName,
+      customerLastName: input.lastName,
+      customerPhone: input.phone,
+      customerCity: input.city,
+      customerCountry: input.country,
     });
     await this.paymentRepo.save(payment);
 
@@ -109,12 +115,18 @@ export class CheckoutSubscriptionHandler implements ICommandHandler<CheckoutSubs
       await this.paymentRepo.save(payment);
     }
 
+    console.log('[CheckoutHandler] Payit result:', JSON.stringify(result));
+
     return {
       invoiceNumber,
       status: result.status,
       redirectUrl: result.redirectUrl,
       message: result.message,
     };
+    } catch (error: any) {
+      console.error('[CheckoutHandler] ERROR:', error.message, error.stack?.split('\n').slice(0, 3).join('\n'));
+      throw error;
+    }
   }
 
   private generateInvoiceNumber(): string {

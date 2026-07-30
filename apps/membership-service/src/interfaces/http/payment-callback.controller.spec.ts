@@ -4,8 +4,8 @@ import { PaymentCallbackController } from './payment-callback.controller';
 import { SubscriptionPaymentOrmEntity } from '@infrastructure/persistence/postgres/entities/subscription-payment.orm-entity';
 import { UserSubscriptionOrmEntity } from '@infrastructure/persistence/postgres/entities/user-subscription.orm-entity';
 import { SubscriptionPlanOrmEntity } from '@infrastructure/persistence/postgres/entities/subscription-plan.orm-entity';
+import { USER_MANAGEMENT } from '@domain/ports/user-management.interface';
 
-// Mock EmailService
 jest.mock('@fas/shared', () => ({
   EmailService: jest.fn().mockImplementation(() => ({
     sendPaymentConfirmation: jest.fn().mockResolvedValue(true),
@@ -21,6 +21,7 @@ describe('PaymentCallbackController', () => {
   let subscriptionRepo: any;
   let planRepo: any;
   let emailService: any;
+  let userManagement: any;
 
   beforeEach(async () => {
     paymentRepo = {
@@ -38,6 +39,11 @@ describe('PaymentCallbackController', () => {
       sendPaymentConfirmation: jest.fn().mockResolvedValue(true),
       sendWelcome: jest.fn().mockResolvedValue(true),
     };
+    userManagement = {
+      assignRole: jest.fn().mockResolvedValue(undefined),
+      removeRole: jest.fn().mockResolvedValue(undefined),
+      userExists: jest.fn().mockResolvedValue(false),
+    };
 
     const module: TestingModule = await Test.createTestingModule({
       controllers: [PaymentCallbackController],
@@ -45,6 +51,7 @@ describe('PaymentCallbackController', () => {
         { provide: getRepositoryToken(SubscriptionPaymentOrmEntity), useValue: paymentRepo },
         { provide: getRepositoryToken(UserSubscriptionOrmEntity), useValue: subscriptionRepo },
         { provide: getRepositoryToken(SubscriptionPlanOrmEntity), useValue: planRepo },
+        { provide: USER_MANAGEMENT, useValue: userManagement },
         { provide: EmailService, useValue: emailService },
       ],
     }).compile();

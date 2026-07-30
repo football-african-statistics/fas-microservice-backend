@@ -70,4 +70,55 @@ export class AuthService {
   async getPermissions() {
     return this.rbacService.getAllPermissions();
   }
+
+  async assignRoleByEmail(
+    email: string,
+    roleCode: string,
+    firstName?: string,
+    lastName?: string,
+    phone?: string,
+    city?: string,
+    country?: string,
+  ): Promise<boolean> {
+    let user = await this.userRepository.findByEmail(email);
+
+    if (!user) {
+      // Create user without Cognito (will be linked later on first login)
+      user = await this.userRepository.create(
+        `pending_${Date.now()}`, // temporary cognitoSub until user logs in
+        email,
+        [roleCode as Role],
+      );
+    } else {
+      // Add role to existing user
+      const currentRoles = user.roles || [];
+      if (!currentRoles.includes(roleCode as Role)) {
+        await this.userRepository.updateRoles(user.id, [...currentRoles, roleCode as Role]);
+      }
+    }
+
+    // Update profile fields if provided
+    if (firstName || lastName || phone || city || country) {
+      await this.userRepository.updateProfile?.(user.id, { firstName, lastName, phone, city, country });
+    }
+
+    return true;
+  }
+
+  async removeRoleByEmail(email: string, roleCode: string): Promise<boolean> {
+    const user = await this.userRepository.findByEmail(email);
+    if (!user) return false;
+
+    const updatedRoles = user.roles.filter((r) => r !== roleCode);
+    if (updatedRoles.length === 0) {
+      updatedRoles.push(Role.PUBLIC);
+    }
+    await this.userRepository.updateRoles(user.id, updatedRoles);
+    return true;
+  }
+
+  async userExistsByEmail(email: string): Promise<boolean> {
+    const user = await this.userRepository.findByEmail(email);
+    return !!user;
+  }
 }

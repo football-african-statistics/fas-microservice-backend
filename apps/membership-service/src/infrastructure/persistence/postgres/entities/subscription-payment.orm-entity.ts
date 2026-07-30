@@ -41,6 +41,22 @@ export class SubscriptionPaymentOrmEntity {
   @Column({ length: 255, nullable: true, name: 'invoice_url' })
   invoiceUrl?: string;
 
+  // Customer data (stored at payment time for user creation)
+  @Column({ length: 75, name: 'customer_first_name', nullable: true })
+  customerFirstName?: string;
+
+  @Column({ length: 75, name: 'customer_last_name', nullable: true })
+  customerLastName?: string;
+
+  @Column({ length: 20, name: 'customer_phone', nullable: true })
+  customerPhone?: string;
+
+  @Column({ length: 50, name: 'customer_city', nullable: true })
+  customerCity?: string;
+
+  @Column({ length: 2, name: 'customer_country', nullable: true })
+  customerCountry?: string;
+
   @CreateDateColumn()
   createdAt!: Date;
 }

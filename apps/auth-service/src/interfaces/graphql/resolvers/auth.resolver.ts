@@ -92,4 +92,39 @@ export class AuthResolver {
   async permissions(): Promise<PermissionType[]> {
     return this.authService.getPermissions();
   }
+
+  @Mutation(() => Boolean, {
+    name: 'assignRoleByEmail',
+    description: 'Assign a role to a user by email. Creates user if not exists. Internal use.',
+  })
+  async assignRoleByEmail(
+    @Args('email') email: string,
+    @Args('roleCode') roleCode: string,
+    @Args('firstName', { nullable: true }) firstName?: string,
+    @Args('lastName', { nullable: true }) lastName?: string,
+    @Args('phone', { nullable: true }) phone?: string,
+    @Args('city', { nullable: true }) city?: string,
+    @Args('country', { nullable: true }) country?: string,
+  ): Promise<boolean> {
+    return this.authService.assignRoleByEmail(email, roleCode, firstName, lastName, phone, city, country);
+  }
+
+  @Mutation(() => Boolean, {
+    name: 'removeRoleByEmail',
+    description: 'Remove a role from a user by email. Internal use.',
+  })
+  async removeRoleByEmail(
+    @Args('email') email: string,
+    @Args('roleCode') roleCode: string,
+  ): Promise<boolean> {
+    return this.authService.removeRoleByEmail(email, roleCode);
+  }
+
+  @Query(() => Boolean, {
+    name: 'userExistsByEmail',
+    description: 'Check if a user exists by email.',
+  })
+  async userExistsByEmail(@Args('email') email: string): Promise<boolean> {
+    return this.authService.userExistsByEmail(email);
+  }
 }

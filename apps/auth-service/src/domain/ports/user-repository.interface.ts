@@ -8,4 +8,5 @@ export interface UserRepository {
   findByCognitoSub(cognitoSub: string): Promise<User | null>;
   findByEmail(email: string): Promise<User | null>;
   updateRoles(id: string, roles: Role[]): Promise<User>;
+  updateProfile?(id: string, profile: { firstName?: string; lastName?: string; phone?: string; city?: string; country?: string }): Promise<void>;
 }

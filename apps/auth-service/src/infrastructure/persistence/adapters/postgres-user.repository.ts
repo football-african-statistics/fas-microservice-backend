@@ -66,6 +66,16 @@ export class PostgresUserRepository implements UserRepository {
     return this.toDomain(entity, roles);
   }
 
+  async updateProfile(id: string, profile: { firstName?: string; lastName?: string; phone?: string; city?: string; country?: string }): Promise<void> {
+    await this.repo.update(id, {
+      ...(profile.firstName && { firstName: profile.firstName }),
+      ...(profile.lastName && { lastName: profile.lastName }),
+      ...(profile.phone && { phone: profile.phone }),
+      ...(profile.city && { city: profile.city }),
+      ...(profile.country && { country: profile.country }),
+    });
+  }
+
   private async getUserRoles(userId: string): Promise<Role[]> {
     const userRoles = await this.userRoleRepo.find({
       where: { userId },

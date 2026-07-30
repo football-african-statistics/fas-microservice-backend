@@ -1,5 +1,6 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import axios from 'axios';
 import {
   PaymentGateway,
   ProcessPaymentRequest,
@@ -11,6 +12,7 @@ import {
 
 @Injectable()
 export class PayitCryptoAdapter implements PaymentGateway {
+  private readonly logger = new Logger(PayitCryptoAdapter.name);
   private readonly baseUrl: string;
   private readonly apiKey: string;
 
@@ -38,16 +40,14 @@ export class PayitCryptoAdapter implements PaymentGateway {
       status_url: request.statusUrl,
     };
 
-    const response = await fetch(`${this.baseUrl}/process_payment.php`, {
-      method: 'POST',
+    const { data } = await axios.post(`${this.baseUrl}/process_payment.php`, body, {
       headers: {
         'Content-Type': 'application/json',
-        Authorization: this.apiKey,
+        Authorization: `Bearer ${this.apiKey}`,
       },
-      body: JSON.stringify(body),
     });
 
-    const data = await response.json();
+    this.logger.debug(`Payit crypto response: ${JSON.stringify(data)}`);
 
     return {
       code: data.code,
@@ -62,16 +62,12 @@ export class PayitCryptoAdapter implements PaymentGateway {
   }
 
   async getOrderStatus(invoiceNumber: string): Promise<OrderStatusResponse> {
-    const response = await fetch(`${this.baseUrl}/get_order_status.php`, {
-      method: 'POST',
+    const { data } = await axios.post(`${this.baseUrl}/get_order_status.php`, { invoiceNumber }, {
       headers: {
         'Content-Type': 'application/json',
-        Authorization: this.apiKey,
+        Authorization: `Bearer ${this.apiKey}`,
       },
-      body: JSON.stringify({ invoiceNumber }),
     });
-
-    const data = await response.json();
 
     return {
       code: data.code,

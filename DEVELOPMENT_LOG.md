@@ -1,107 +1,161 @@
 # FAS Platform — Development Log
 
-## Session: July 2026
-
-### Problems Solved
-
-#### 1. Service Startup Hanging
-- **Problem**: `pnpm run auth` hung after SWC compilation
-- **Root cause**: `@fas/shared` dist was stale — referenced old file paths
-- **Fix**: Added `start:dev` task in `turbo.json` with `dependsOn: ["^build"]` to auto-recompile libs before starting services
-- **Additional fix**: Added `--force` flag to dev scripts to skip turbo cache
-
-#### 2. SharedModule Refactor
-- Reorganized `@fas/shared` from flat exports to a proper NestJS `DynamicModule`
-- `SharedModule.forRoot()` registers JwtStrategy, guards, and PassportModule globally
-- Structure: `auth/strategies/`, `auth/guards/`, `auth/decorators/`, `auth/interfaces/`
-
-#### 3. Circular References in TypeORM Entities
-- **Problem**: `Cannot access 'EntityName' before initialization`
-- **Fix**: Use string-based `@ManyToOne('EntityName', 'relation')` with `import type` instead of direct imports
-- Applied in: geography (Confederation↔Federation), teams (Team↔Player, Coach↔CoachHistory)
-
-#### 4. Validation (forbidNonWhitelisted)
-- **Problem**: Using multiple `@Args()` with `@ArgsType()` caused "property should not exist" errors
-- **Fix**: Created `PaginatedSearchArgs` combining pagination + search in one class
-- Created `IsUnique` validator (case-insensitive with `ILike`) for create inputs
-- Created `IsUniqueExceptSelf` validator for update inputs (excludes own record)
-
-#### 5. Docker Compose Issues
-- Postgres healthcheck: Fixed `pg_isready -U fas` → `pg_isready -U fas -d fas_geography`
-- MongoDB: Added auth (fas/fas), silenced verbose logs with `--logpath /dev/null`
-- Redis: `RedisService` was reading from non-existent `database.redis.host` key → fixed to read `REDIS_HOST` directly
-- Init script: PostgreSQL doesn't support `IF NOT EXISTS` for `CREATE DATABASE` → used `\gexec` pattern
-- Teams service: Missing `POSTGRES_DB` env var, missing `TEAMS_SERVICE_URL` in gateway
+## Last Updated: July 2026
 
 ---
 
-### Architecture Decisions
-
-#### Hexagonal Architecture (per service)
-- **geography-service**: No `domain/` layer — CQRS with ORM entities directly (CRUD, no complex business logic)
-- **auth-service**: Has `domain/` with ports + entities (Cognito is an external adapter, User has permission logic)
-- **teams-service**: No `domain/` layer (same as geography)
-- **Future services** (transfers, matches): Will use `domain/` for state machines and business rules
-
-#### Config Organization (geography-service pattern)
-```
-infrastructure/config/
-├── app.config.ts        ← NODE_ENV, PORT, SERVICE_NAME
-├── typeorm.config.ts    ← Postgres connection + DataSource for CLI
-├── mongoose.config.ts   ← MongoDB connection
-└── redis.config.ts      ← Redis/BullMQ connection
-```
-
-#### Seed Architecture
-```
-seeds/
-├── seed.ts              ← Entry point (orchestrates by FK dependency order)
-├── data/                ← Pure data arrays (easy to update)
-└── runners/             ← Functions that insert data using DataSource
-```
-
----
-
-### Services Status
+## Services Status
 
 | Service | Port | Entities | Status |
 |---------|------|----------|--------|
-| auth-service | 3001 | User (Cognito) | ✅ Complete |
+| auth-service | 3001 | User, Role, Permission, UserRole (Cognito + RBAC) | ✅ Complete |
 | geography-service | 3000 | Continent, Country, Confederation, Federation, Association, City, Stadium | ✅ Complete |
-| teams-service | 3002 | Team, Player, Coach, CoachHistory, CoachTacticalAttribute, CoachAttributeScore, FeaturedTeam | ✅ Complete |
-| gateway-service | 3010 | Apollo Federation Router | ✅ Complete |
-| competitions-service | — | Seasons, Competitions, Stages, Fixtures | 🔜 Next |
-| matches-service | — | Matches, Events, Stats, Referees | 🔜 Pending |
-| transfers-service | — | TransferMarket | 🔜 Pending |
-| membership-service | — | MembershipPlan, UserSubscription | 🔜 Pending |
+| teams-service | 3002 | Team, Player, Coach, CoachHistory, CoachTacticalAttribute, CoachAttributeScore, FeaturedTeam, Referee | ✅ Complete |
+| membership-service | 3003 | SubscriptionCategory, SubscriptionPlan, UserSubscription, SubscriptionPayment | ✅ Complete |
+| gateway-service | 3010 | Apollo Federation Router + Payment Webhook Proxy | ✅ Complete |
+| competitions-service | — | Seasons, Competitions, Stages, Fixtures, Standings | 🔜 Next |
+| matches-service | — | Matches, Events, Stats, LineUps | 🔜 Pending |
+| transfers-service | — | TransferMarket, TransferWindows | 🔜 Pending |
 | data-ingestion-service | — | OCR pipeline (Signal → MinerU → DB) | 🔜 Pending |
 
 ---
 
-### Shared Libraries
+## Testing
+
+| Service | Suites | Tests |
+|---------|--------|-------|
+| @fas/shared | 3 | 24 |
+| auth-service | 2 | 16 |
+| geography-service | 3 | 6 |
+| teams-service | 3 | 6 |
+| membership-service | 4 | 18 |
+| gateway-service | 2 | 7 |
+| **Total** | **17** | **77** |
+
+Pre-push hook runs all tests + build before allowing git push.
+
+---
+
+## Shared Libraries
 
 | Package | Purpose |
 |---------|---------|
-| `@fas/shared` | SharedModule (JWT, guards), enums, pagination, GraphQL utilities |
+| `@fas/shared` | SharedModule (JWT, guards, RBAC), enums, pagination, GraphQL utilities, EmailService (SES), CurrentUser decorator |
 | `@fas/helpers` | Validators (IsUnique, IsUniqueExceptSelf, ValueExistsValidator) |
 
 ---
 
-### Deployment (AWS)
+## Membership Service (Detailed)
 
-- **Elastic Beanstalk** with Docker Compose
-- **CodeBuild** builds Docker images → pushes to ECR → deploys to EB
-- **RDS** (PostgreSQL) — shared across services with separate databases
-- **Secrets Manager** stores env vars (`fas/development`, `fas/production`)
-- **Build optimization**: Sequential builds with shared ECR layer cache (`build-cache:latest`)
+### Payment Integration
+- **Provider**: Payit (Card + Crypto)
+- **Card**: Visa/MC via 3DS authentication
+- **Crypto**: USDT_ERC20, TRX_USDT_S2UZ, USDC_ERC20
+- **Flow**: Public checkout → Payit 3DS/wallet redirect → callback activates subscription → assigns role
+- **Architecture**: Hexagonal (ports: PaymentGateway, UserManagement / adapters: PayitCard, PayitCrypto, AuthService)
+
+### Plans (11 total, 7 categories)
+| Plan | Annual | Monthly | Role |
+|------|--------|---------|------|
+| Clubs | €500 | €50 | CLUB_ADMIN |
+| Betting | €500 | €50 | BETTING |
+| Media | €250 | €25 | MEDIA |
+| Agents | €150 | €15 | AGENT |
+| Scouts | €150 | €15 | SCOUT |
+| Academies | €50 | €5 | ACADEMY |
+| Referees | €15 | €2 | REFEREE |
+| Coaches | €15 | €2 | COACH |
+| Player Pkg 1 | €25 | €3 | INDIVIDUAL_PLAYER |
+| Player Pkg 2 | €15 | €2 | INDIVIDUAL_PLAYER |
+| Fans | €15 | €2 | FAN |
+
+### Features
+- Public checkout (no auth required for new users)
+- Payit Card + Crypto adapters
+- Payment callback via Gateway proxy → membership-service
+- Subscription expiry cron (daily 08:00 UTC)
+- Renewal reminder emails (7 days before expiry)
+- Refund mutation (SUPER_ADMIN only, card payments)
+- `mySubscription` query for authenticated users
+- `paymentStatus` query (polling)
+- Customer profile stored in payment record for user creation
+- Email templates: welcome, payment confirmation, renewal reminder
 
 ---
 
-### Pending Tasks
+## RBAC System
 
-1. **Gateway hardening**: Depth limiting (max 5), Redis cache per field
-2. **continentMap query**: Cron job (12h) → MongoDB → Redis cache
-3. **CompetitionGender enum**: Add to `@fas/shared`
-4. **competitions-service**: Next service to implement
-5. **data-ingestion-service**: Signal → signal-cli → S3 → OCR → DB
-6. **Subscriptions**: Membership plans with permissions control
+### Roles (12)
+SUPER_ADMIN, CLUB_ADMIN, BETTING, MEDIA, AGENT, SCOUT, ACADEMY, REFEREE, COACH, INDIVIDUAL_PLAYER, FAN, PUBLIC
+
+### Implementation
+- Postgres: roles, permissions, user_roles tables (auth-service)
+- Redis cache: permissions loaded on startup, 5min TTL
+- Static fallback: ROLE_PERMISSIONS constant in @fas/shared
+- PermissionsGuard checks via RbacService.hasAllPermissions()
+- SUPER_ADMIN returns ['*'] wildcard
+
+---
+
+## Architecture Patterns
+
+### Per Service Structure
+```
+src/
+├── domain/ports/           (hexagonal only: auth, membership)
+├── application/
+│   ├── commands/           CQRS write handlers
+│   ├── queries/            CQRS read handlers
+│   └── jobs/               Scheduled tasks
+├── infrastructure/
+│   ├── adapters/           Port implementations
+│   ├── config/             App, TypeORM, Redis, Payit configs
+│   └── persistence/postgres/entities/
+└── interfaces/
+    ├── graphql/
+    │   ├── resolvers/      (barrel: index.ts)
+    │   ├── inputs/
+    │   └── types/
+    └── http/               REST controllers (callbacks)
+```
+
+### Code Conventions
+- Commands receive `input: CreateXxxInput` (typed from GraphQL input)
+- Update inputs use `PartialType(CreateXxxInput)` + id field
+- Update handlers use `repo.preload({ ...input })`
+- Queries extend `PaginationArgs` from @fas/shared
+- Path aliases: @domain/, @infrastructure/, @interfaces/, @application/
+- Barrel files for resolvers, entities, commands, queries
+- No cross-layer relative imports (use aliases)
+
+---
+
+## Deployment (AWS)
+
+- **Elastic Beanstalk** with Docker Compose
+- **CodeBuild** builds Docker images → pushes to ECR → deploys to EB
+- **RDS** (PostgreSQL) — separate databases per service (fas_auth, fas_geography, fas_teams, fas_membership)
+- **Secrets Manager** stores env vars
+- **SES** for transactional emails
+- **Build optimization**: `--concurrency=1` for turbo (ARM64 QEMU OOM fix)
+
+---
+
+## Git Workflow
+
+- Branch: `release/development`
+- Pre-commit: lint-staged (Prettier + ESLint)
+- Pre-push: Jest tests (all services) + turbo build
+- Commits with `--no-verify` during development, hooks validate on push
+
+---
+
+## Pending Tasks (Priority Order)
+
+1. **competitions-service** — Seasons, leagues, cups, standings, fixtures
+2. **matches-service** — Match events, lineups, stats, live updates
+3. **transfers-service** — Transfer windows, player movements, market values
+4. **Auth role assignment end-to-end** — Implement `assignRoleByEmail` mutation in auth-service
+5. **data-ingestion-service** — OCR pipeline for match sheets
+6. **KYC verification** — Document upload + review flow
+7. **Gateway hardening** — Query depth limiting, field-level caching

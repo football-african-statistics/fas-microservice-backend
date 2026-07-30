@@ -36,3 +36,6 @@ export * from './common/dto/args/paginated-search.args';
 
 // Email
 export * from './email/email.service';
+
+// Events
+export * from './events';

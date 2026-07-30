@@ -18,6 +18,7 @@ import cognitoConfig from './infrastructure/config/cognito.config';
 import redisConfig from './infrastructure/config/redis.config';
 import { typeormConfig } from './infrastructure/config/typeorm.config';
 import { CognitoAdapter } from './infrastructure/adapters/cognito.adapter';
+import { SubscriptionEventsListener } from './application/listeners/subscription-events.listener';
 
 @Module({
   imports: [
@@ -37,6 +38,7 @@ import { CognitoAdapter } from './infrastructure/adapters/cognito.adapter';
     AuthService,
     RbacService,
     AuthResolver,
+    SubscriptionEventsListener,
   ],
   exports: [RbacService],
 })
