@@ -1,0 +1,29 @@
+import { GetSeasonsHandler } from '@application/queries/season/handler/get-seasons.handler';
+import { GetSeasonByIdHandler } from '@application/queries/season/handler/get-season-by-id.handler';
+import { GetCompetitionsHandler } from '@application/queries/competition/handler/get-competitions.handler';
+import { GetCompetitionByIdHandler } from '@application/queries/competition/handler/get-competition-by-id.handler';
+import { GetStagesHandler } from '@application/queries/stage/handler/get-stages.handler';
+import { GetStageByIdHandler } from '@application/queries/stage/handler/get-stage-by-id.handler';
+import { GetFixturesHandler } from '@application/queries/fixture/handler/get-fixtures.handler';
+import { GetFixtureByIdHandler } from '@application/queries/fixture/handler/get-fixture-by-id.handler';
+import { GetMatchesHandler } from '@application/queries/match/handler/get-matches.handler';
+import { GetMatchByIdHandler } from '@application/queries/match/handler/get-match-by-id.handler';
+import { GetMatchEventsHandler } from '@application/queries/match-event/handler/get-match-events.handler';
+import { GetMatchEventByIdHandler } from '@application/queries/match-event/handler/get-match-event-by-id.handler';
+import { GetStandingsHandler } from '@application/queries/standing/handler/get-standings.handler';
+
+export const QueryHandlers = [
+  GetSeasonsHandler,
+  GetSeasonByIdHandler,
+  GetCompetitionsHandler,
+  GetCompetitionByIdHandler,
+  GetStagesHandler,
+  GetStageByIdHandler,
+  GetFixturesHandler,
+  GetFixtureByIdHandler,
+  GetMatchesHandler,
+  GetMatchByIdHandler,
+  GetMatchEventsHandler,
+  GetMatchEventByIdHandler,
+  GetStandingsHandler,
+];

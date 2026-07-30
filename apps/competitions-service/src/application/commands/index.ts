@@ -1,0 +1,35 @@
+import { CreateSeasonHandler } from '@application/commands/season/handler/create-season.handler';
+import { UpdateSeasonHandler } from '@application/commands/season/handler/update-season.handler';
+import { DeleteSeasonHandler } from '@application/commands/season/handler/delete-season.handler';
+import { CreateCompetitionHandler } from '@application/commands/competition/handler/create-competition.handler';
+import { UpdateCompetitionHandler } from '@application/commands/competition/handler/update-competition.handler';
+import { DeleteCompetitionHandler } from '@application/commands/competition/handler/delete-competition.handler';
+import { CreateStageHandler } from '@application/commands/stage/handler/create-stage.handler';
+import { UpdateStageHandler } from '@application/commands/stage/handler/update-stage.handler';
+import { DeleteStageHandler } from '@application/commands/stage/handler/delete-stage.handler';
+import { CreateFixtureHandler } from '@application/commands/fixture/handler/create-fixture.handler';
+import { UpdateFixtureHandler } from '@application/commands/fixture/handler/update-fixture.handler';
+import { DeleteFixtureHandler } from '@application/commands/fixture/handler/delete-fixture.handler';
+import { CreateMatchHandler } from '@application/commands/match/handler/create-match.handler';
+import { UpdateMatchHandler } from '@application/commands/match/handler/update-match.handler';
+import { DeleteMatchHandler } from '@application/commands/match/handler/delete-match.handler';
+import { CreateMatchEventHandler } from '@application/commands/match-event/handler/create-match-event.handler';
+
+export const CommandHandlers = [
+  CreateSeasonHandler,
+  UpdateSeasonHandler,
+  DeleteSeasonHandler,
+  CreateCompetitionHandler,
+  UpdateCompetitionHandler,
+  DeleteCompetitionHandler,
+  CreateStageHandler,
+  UpdateStageHandler,
+  DeleteStageHandler,
+  CreateFixtureHandler,
+  UpdateFixtureHandler,
+  DeleteFixtureHandler,
+  CreateMatchHandler,
+  UpdateMatchHandler,
+  DeleteMatchHandler,
+  CreateMatchEventHandler,
+];

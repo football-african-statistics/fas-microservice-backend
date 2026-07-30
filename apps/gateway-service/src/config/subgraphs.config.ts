@@ -19,4 +19,9 @@ export const subgraphs = [
     url: process.env.MEMBERSHIP_SERVICE_URL ?? 'http://localhost:3003/graphql',
     required: false,
   },
+  {
+    name: 'competitions',
+    url: process.env.COMPETITIONS_SERVICE_URL ?? 'http://localhost:3004/graphql',
+    required: false,
+  },
 ];

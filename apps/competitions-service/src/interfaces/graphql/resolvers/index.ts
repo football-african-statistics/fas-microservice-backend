@@ -1,0 +1,17 @@
+import { SeasonResolver } from './season.resolver';
+import { CompetitionResolver } from './competition.resolver';
+import { StageResolver } from './stage.resolver';
+import { FixtureResolver } from './fixture.resolver';
+import { MatchResolver } from './match.resolver';
+import { MatchEventResolver } from './match-event.resolver';
+import { StandingResolver } from './standing.resolver';
+
+export const Resolvers = [
+  SeasonResolver,
+  CompetitionResolver,
+  StageResolver,
+  FixtureResolver,
+  MatchResolver,
+  MatchEventResolver,
+  StandingResolver,
+];

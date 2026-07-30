@@ -1,0 +1,27 @@
+import { SeasonOrmEntity } from './season.orm-entity';
+import { CompetitionOrmEntity } from './competition.orm-entity';
+import { StageOrmEntity } from './stage.orm-entity';
+import { FixtureOrmEntity } from './fixture.orm-entity';
+import { MatchOrmEntity } from './match.orm-entity';
+import { MatchEventOrmEntity } from './match-event.orm-entity';
+import { StandingOrmEntity } from './standing.orm-entity';
+
+export const Entities = [
+  SeasonOrmEntity,
+  CompetitionOrmEntity,
+  StageOrmEntity,
+  FixtureOrmEntity,
+  MatchOrmEntity,
+  MatchEventOrmEntity,
+  StandingOrmEntity,
+];
+
+export {
+  SeasonOrmEntity,
+  CompetitionOrmEntity,
+  StageOrmEntity,
+  FixtureOrmEntity,
+  MatchOrmEntity,
+  MatchEventOrmEntity,
+  StandingOrmEntity,
+};
