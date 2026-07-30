@@ -1,0 +1,99 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { S3Client, PutObjectCommand, DeleteObjectCommand, GetObjectCommand } from '@aws-sdk/client-s3';
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+
+export interface UploadUrlResult {
+  uploadUrl: string;
+  key: string;
+  publicUrl: string;
+}
+
+@Injectable()
+export class MediaService {
+  private readonly logger = new Logger(MediaService.name);
+  private readonly s3: S3Client;
+  private readonly bucket: string;
+  private readonly region: string;
+  private readonly cdnUrl?: string;
+
+  constructor(private readonly config: ConfigService) {
+    this.region = this.config.get('AWS_REGION', 'eu-west-3');
+    this.bucket = this.config.get('S3_BUCKET', 'fas-platform-media');
+    this.cdnUrl = this.config.get('CDN_URL'); // CloudFront URL (optional)
+
+    this.s3 = new S3Client({
+      region: this.region,
+      credentials: {
+        accessKeyId: this.config.get('AWS_S3_ACCESS_KEY_ID') || this.config.get('AWS_ACCESS_KEY_ID', ''),
+        secretAccessKey: this.config.get('AWS_S3_SECRET_ACCESS_KEY') || this.config.get('AWS_SECRET_ACCESS_KEY', ''),
+      },
+    });
+  }
+
+  /**
+   * Generate a presigned URL for the frontend to upload directly to S3.
+   * @param folder - e.g. 'players', 'match-sheets', 'teams', 'documents'
+   * @param filename - original filename
+   * @param contentType - MIME type (image/jpeg, application/pdf, etc.)
+   * @param expiresIn - seconds until URL expires (default 5 min)
+   */
+  async getUploadUrl(
+    folder: string,
+    filename: string,
+    contentType: string,
+    expiresIn = 300,
+  ): Promise<UploadUrlResult> {
+    const timestamp = Date.now();
+    const sanitized = filename.replace(/[^a-zA-Z0-9._-]/g, '_');
+    const key = `${folder}/${timestamp}_${sanitized}`;
+
+    const command = new PutObjectCommand({
+      Bucket: this.bucket,
+      Key: key,
+      ContentType: contentType,
+    });
+
+    const uploadUrl = await getSignedUrl(this.s3, command, { expiresIn });
+    const publicUrl = this.getPublicUrl(key);
+
+    this.logger.debug(`Upload URL generated: ${key}`);
+
+    return { uploadUrl, key, publicUrl };
+  }
+
+  /**
+   * Generate a presigned URL for reading a private file.
+   * @param key - S3 key
+   * @param expiresIn - seconds (default 1 hour)
+   */
+  async getReadUrl(key: string, expiresIn = 3600): Promise<string> {
+    const command = new GetObjectCommand({
+      Bucket: this.bucket,
+      Key: key,
+    });
+
+    return getSignedUrl(this.s3, command, { expiresIn });
+  }
+
+  /**
+   * Get public URL (via CDN if configured, otherwise S3 direct).
+   */
+  getPublicUrl(key: string): string {
+    if (this.cdnUrl) {
+      return `${this.cdnUrl}/${key}`;
+    }
+    return `https://${this.bucket}.s3.${this.region}.amazonaws.com/${key}`;
+  }
+
+  /**
+   * Delete a file from S3.
+   */
+  async delete(key: string): Promise<void> {
+    await this.s3.send(new DeleteObjectCommand({
+      Bucket: this.bucket,
+      Key: key,
+    }));
+    this.logger.debug(`Deleted: ${key}`);
+  }
+}

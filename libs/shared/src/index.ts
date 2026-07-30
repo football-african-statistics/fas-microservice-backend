@@ -39,3 +39,6 @@ export * from './email/email.service';
 
 // Events
 export * from './events';
+
+// Media
+export * from './media/media.service';
