@@ -24,4 +24,9 @@ export const subgraphs = [
     url: process.env.COMPETITIONS_SERVICE_URL ?? 'http://localhost:3004/graphql',
     required: false,
   },
+  {
+    name: 'data-ingestion',
+    url: process.env.DATA_INGESTION_SERVICE_URL ?? 'http://localhost:3005/graphql',
+    required: false,
+  },
 ];
