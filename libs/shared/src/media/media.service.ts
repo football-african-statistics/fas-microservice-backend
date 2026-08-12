@@ -1,6 +1,11 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { S3Client, PutObjectCommand, DeleteObjectCommand, GetObjectCommand } from '@aws-sdk/client-s3';
+import {
+  S3Client,
+  PutObjectCommand,
+  DeleteObjectCommand,
+  GetObjectCommand,
+} from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 
 export interface UploadUrlResult {
@@ -25,8 +30,11 @@ export class MediaService {
     this.s3 = new S3Client({
       region: this.region,
       credentials: {
-        accessKeyId: this.config.get('AWS_S3_ACCESS_KEY_ID') || this.config.get('AWS_ACCESS_KEY_ID', ''),
-        secretAccessKey: this.config.get('AWS_S3_SECRET_ACCESS_KEY') || this.config.get('AWS_SECRET_ACCESS_KEY', ''),
+        accessKeyId:
+          this.config.get('AWS_S3_ACCESS_KEY_ID') || this.config.get('AWS_ACCESS_KEY_ID', ''),
+        secretAccessKey:
+          this.config.get('AWS_S3_SECRET_ACCESS_KEY') ||
+          this.config.get('AWS_SECRET_ACCESS_KEY', ''),
       },
     });
   }
@@ -90,10 +98,44 @@ export class MediaService {
    * Delete a file from S3.
    */
   async delete(key: string): Promise<void> {
-    await this.s3.send(new DeleteObjectCommand({
-      Bucket: this.bucket,
-      Key: key,
-    }));
+    await this.s3.send(
+      new DeleteObjectCommand({
+        Bucket: this.bucket,
+        Key: key,
+      }),
+    );
     this.logger.debug(`Deleted: ${key}`);
+  }
+
+  /**
+   * Upload a file buffer directly to S3 (server-side upload).
+   * @param folder - e.g. 'player-cvs', 'match-sheets'
+   * @param filename - original filename
+   * @param body - file content as Buffer
+   * @param contentType - MIME type
+   */
+  async upload(
+    folder: string,
+    filename: string,
+    body: Buffer,
+    contentType: string,
+  ): Promise<{ key: string; publicUrl: string }> {
+    const timestamp = Date.now();
+    const sanitized = filename.replace(/[^a-zA-Z0-9._-]/g, '_');
+    const key = `${folder}/${timestamp}_${sanitized}`;
+
+    await this.s3.send(
+      new PutObjectCommand({
+        Bucket: this.bucket,
+        Key: key,
+        Body: body,
+        ContentType: contentType,
+      }),
+    );
+
+    const publicUrl = this.getPublicUrl(key);
+    this.logger.debug(`Uploaded: ${key} (${body.length} bytes)`);
+
+    return { key, publicUrl };
   }
 }
