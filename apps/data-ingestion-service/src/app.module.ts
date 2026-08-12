@@ -6,28 +6,15 @@ import { GraphQLModule } from '@nestjs/graphql';
 import { ApolloFederationDriver, ApolloFederationDriverConfig } from '@nestjs/apollo';
 import { SharedModule } from '@fas/shared';
 
-import { IngestionDocumentOrmEntity } from '@infrastructure/persistence/postgres/entities/ingestion-document.orm-entity';
-
-import { IngestionResolver } from '@interfaces/graphql/resolvers/ingestion.resolver';
-
-import { MineruAdapter } from '@infrastructure/adapters/mineru.adapter';
-import { Phi4ExtractorAdapter } from '@infrastructure/adapters/phi4-extractor.adapter';
-import { OCR_PROVIDER } from '@domain/ports/ocr-provider.interface';
-import { LLM_EXTRACTOR } from '@domain/ports/llm-extractor.interface';
-
-import { UploadDocumentHandler } from '@application/commands/handler/upload-document.handler';
-import { ProcessDocumentHandler } from '@application/commands/handler/process-document.handler';
-import { ReviewDocumentHandler } from '@application/commands/handler/review-document.handler';
-import { OcrExtractionWorker } from '@application/workers/ocr-extraction.worker';
+import { Entities } from '@infrastructure/persistence/postgres/entities';
+import { Resolvers } from '@interfaces/graphql/resolvers';
+import { CommandHandlers } from '@application/commands';
+import { OcrExtractionWorker } from '@application/workers';
+import { MineruAdapter, Phi4ExtractorAdapter } from '@infrastructure/adapters';
+import { OCR_PROVIDER, LLM_EXTRACTOR } from '@domain/ports';
 
 import appConfig from '@infrastructure/config/app.config';
 import { typeOrmAsyncConfig } from '@infrastructure/config/typeorm.config';
-
-const CommandHandlers = [
-  UploadDocumentHandler,
-  ProcessDocumentHandler,
-  ReviewDocumentHandler,
-];
 
 @Module({
   imports: [
@@ -37,16 +24,17 @@ const CommandHandlers = [
       driver: ApolloFederationDriver,
       autoSchemaFile: { federation: 2 },
       playground: true,
+      csrfPrevention: false,
     }),
     TypeOrmModule.forRootAsync(typeOrmAsyncConfig),
-    TypeOrmModule.forFeature([IngestionDocumentOrmEntity]),
+    TypeOrmModule.forFeature(Entities),
     SharedModule.forRoot(),
   ],
   providers: [
     { provide: OCR_PROVIDER, useClass: MineruAdapter },
     { provide: LLM_EXTRACTOR, useClass: Phi4ExtractorAdapter },
     OcrExtractionWorker,
-    IngestionResolver,
+    ...Resolvers,
     ...CommandHandlers,
   ],
 })

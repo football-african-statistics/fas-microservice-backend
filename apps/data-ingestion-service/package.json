@@ -16,6 +16,7 @@
     "@as-integrations/fastify": "^3.1.0",
     "@fas/helpers": "workspace:*",
     "@fas/shared": "workspace:*",
+    "@fastify/multipart": "^10.1.0",
     "@nestjs/apollo": "^13.4.2",
     "@nestjs/bull": "^11.0.3",
     "@nestjs/common": "^11.1.0",

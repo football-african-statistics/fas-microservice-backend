@@ -13,10 +13,16 @@ export class MineruAdapter implements OcrProvider {
     this.baseUrl = this.config.get('MINERU_URL', 'http://localhost:8000');
   }
 
-  async submitTask(fileBuffer: Buffer, filename: string): Promise<string> {
+  async submitTask(fileBuffer: Buffer, filename: string, contentType: string): Promise<string> {
+    // Configurable backend, defaulting to 'pipeline' for full layout/text OCR
+    const defaultBackend = this.config.get('MINERU_BACKEND', 'pipeline');
+    const backend = defaultBackend;
+
     const form = new FormData();
-    form.append('files', fileBuffer, { filename, contentType: 'application/pdf' });
-    form.append('backend', 'pipeline');
+    form.append('files', fileBuffer, { filename, contentType });
+    form.append('backend', backend);
+
+    this.logger.log(`Submitting to MinerU: ${filename} (${contentType}, backend: ${backend})`);
 
     const { data } = await axios.post(`${this.baseUrl}/tasks`, form, {
       headers: {
@@ -49,7 +55,6 @@ export class MineruAdapter implements OcrProvider {
       timeout: 10000,
     });
 
-    // MinerU returns: { results: { "filename": { md_content: "..." } } }
     const results = data.results || {};
     const firstFile = Object.values(results)[0] as any;
     const markdownContent = firstFile?.md_content || '';

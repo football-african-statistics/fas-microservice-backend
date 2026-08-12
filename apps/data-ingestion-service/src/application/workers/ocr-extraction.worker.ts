@@ -7,6 +7,7 @@ import { OcrProvider, OCR_PROVIDER } from '@domain/ports/ocr-provider.interface'
 import { LlmExtractor, LLM_EXTRACTOR } from '@domain/ports/llm-extractor.interface';
 import { MediaService } from '@fas/shared';
 import { IngestionDocumentOrmEntity } from '@infrastructure/persistence/postgres/entities/ingestion-document.orm-entity';
+import { DocumentType, DocumentStatus } from '@domain/enums';
 
 export interface OcrJobData {
   documentId: string;
@@ -48,8 +49,10 @@ export class OcrExtractionWorker implements OnModuleInit {
     if (!doc) return;
 
     try {
-      // 1. Update status to PROCESSING
-      doc.status = 'PROCESSING';
+      // 1. Update status to PROCESSING, clear previous errors
+      //doc.status = DocumentStatus.PROCESSING;
+      doc.errorMessage = undefined;
+      doc.extractedData = undefined;
       await this.docRepo.save(doc);
 
       // 2. Download file from S3
@@ -58,7 +61,11 @@ export class OcrExtractionWorker implements OnModuleInit {
       const fileBuffer = Buffer.from(await response.arrayBuffer());
 
       // 3. Submit to MinerU
-      const taskId = await this.ocrProvider.submitTask(fileBuffer, doc.originalFilename);
+      const taskId = await this.ocrProvider.submitTask(
+        fileBuffer,
+        doc.originalFilename,
+        doc.contentType,
+      );
       doc.mineruTaskId = taskId;
       await this.docRepo.save(doc);
 
@@ -78,29 +85,44 @@ export class OcrExtractionWorker implements OnModuleInit {
       // 5. Get OCR result
       const ocrResult = await this.ocrProvider.getTaskResult(taskId);
       doc.ocrRawText = ocrResult.markdownContent || '';
-      doc.status = 'EXTRACTED';
+      // doc.status = DocumentStatus.EXTRACTED;
       await this.docRepo.save(doc);
 
       this.logger.log(`OCR completed for document ${documentId}, extracting with LLM...`);
 
       // 6. Extract structured data with LLM
       let extractedData: Record<string, any> = {};
-      if (doc.documentType === 'PLAYER_CV') {
+      if (doc.documentType === DocumentType.PLAYER_CV) {
         const extraction = await this.llmExtractor.extractPlayerData(doc.ocrRawText);
         extractedData = extraction.data;
-      } else if (doc.documentType === 'MATCH_SHEET') {
+      } else if (doc.documentType === DocumentType.MATCH_SHEET) {
         const extraction = await this.llmExtractor.extractMatchSheetData(doc.ocrRawText);
+        extractedData = extraction.data;
+      } else if (doc.documentType === DocumentType.SQUAD_LIST) {
+        const extraction = await this.llmExtractor.extractSquadListData(doc.ocrRawText);
+        extractedData = extraction.data;
+      } else if (doc.documentType === DocumentType.TRANSFER_DOC) {
+        const extraction = await this.llmExtractor.extractTransferData(doc.ocrRawText);
+        extractedData = extraction.data;
+      } else if (doc.documentType === DocumentType.COACH_PROFILE) {
+        const extraction = await this.llmExtractor.extractCoachData(doc.ocrRawText);
+        extractedData = extraction.data;
+      } else if (doc.documentType === DocumentType.REFEREE_PROFILE) {
+        const extraction = await this.llmExtractor.extractRefereeData(doc.ocrRawText);
+        extractedData = extraction.data;
+      } else {
+        const extraction = await this.llmExtractor.extractPlayerData(doc.ocrRawText);
         extractedData = extraction.data;
       }
 
       // 7. Save extracted data and move to REVIEW
       doc.extractedData = extractedData;
-      doc.status = 'REVIEW';
+      //doc.status = DocumentStatus.REVIEW;
       await this.docRepo.save(doc);
 
       this.logger.log(`Document ${documentId} ready for review`);
     } catch (error: any) {
-      doc.status = 'EXTRACTED'; // Keep whatever OCR text we got
+      //doc.status = DocumentStatus.EXTRACTED; // Keep whatever OCR text we got
       doc.errorMessage = error.message;
       await this.docRepo.save(doc);
       this.logger.error(`Processing failed for ${documentId}: ${error.message}`);

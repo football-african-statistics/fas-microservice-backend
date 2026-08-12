@@ -6,7 +6,7 @@ export interface OcrResult {
 }
 
 export interface OcrProvider {
-  submitTask(fileBuffer: Buffer, filename: string): Promise<string>; // returns taskId
+  submitTask(fileBuffer: Buffer, filename: string, contentType: string): Promise<string>;
   getTaskStatus(taskId: string): Promise<OcrResult>;
   getTaskResult(taskId: string): Promise<OcrResult>;
 }

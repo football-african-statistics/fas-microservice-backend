@@ -4,6 +4,7 @@ import { Repository } from 'typeorm';
 import { NotFoundException, BadRequestException } from '@nestjs/common';
 import { ReviewDocumentCommand } from '../review-document.command';
 import { IngestionDocumentOrmEntity } from '@infrastructure/persistence/postgres/entities/ingestion-document.orm-entity';
+import { DocumentStatus } from '@domain/enums';
 
 @CommandHandler(ReviewDocumentCommand)
 export class ReviewDocumentHandler implements ICommandHandler<ReviewDocumentCommand> {
@@ -17,9 +18,10 @@ export class ReviewDocumentHandler implements ICommandHandler<ReviewDocumentComm
 
     const doc = await this.repo.findOne({ where: { id: documentId } });
     if (!doc) throw new NotFoundException('Document not found');
-    if (doc.status !== 'REVIEW') throw new BadRequestException('Document is not in REVIEW status');
+    if (doc.status !== DocumentStatus.REVIEW)
+      throw new BadRequestException('Document is not in REVIEW status');
 
-    doc.status = decision;
+    doc.status = decision === 'APPROVED' ? DocumentStatus.APPROVED : DocumentStatus.REJECTED;
     doc.reviewedBy = reviewedBy;
     doc.reviewedAt = new Date();
     doc.reviewNotes = notes || undefined;

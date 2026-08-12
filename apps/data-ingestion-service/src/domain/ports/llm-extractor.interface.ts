@@ -5,7 +5,11 @@ export interface ExtractionResult {
 
 export interface LlmExtractor {
   extractPlayerData(markdownText: string): Promise<ExtractionResult>;
+  extractSquadListData(markdownText: string): Promise<ExtractionResult>;
   extractMatchSheetData(markdownText: string): Promise<ExtractionResult>;
+  extractTransferData(markdownText: string): Promise<ExtractionResult>;
+  extractCoachData(markdownText: string): Promise<ExtractionResult>;
+  extractRefereeData(markdownText: string): Promise<ExtractionResult>;
 }
 
 export const LLM_EXTRACTOR = 'LLM_EXTRACTOR';

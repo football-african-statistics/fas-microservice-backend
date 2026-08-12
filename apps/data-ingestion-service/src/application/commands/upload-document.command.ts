@@ -1,8 +1,8 @@
+import { IngestionUploadInput } from '@interfaces/graphql/inputs/ingestion-upload.input';
+
 export class UploadDocumentCommand {
   constructor(
-    public readonly documentType: string,
-    public readonly filename: string,
-    public readonly contentType: string,
-    public readonly uploadedBy?: string,
+    public readonly ingestionUploadInput: IngestionUploadInput,
+    public readonly userId: string,
   ) {}
 }

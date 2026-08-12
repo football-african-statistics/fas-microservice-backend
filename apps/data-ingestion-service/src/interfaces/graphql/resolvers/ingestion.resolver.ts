@@ -1,36 +1,20 @@
-import { Resolver, Query, Mutation, Args, ID, ObjectType, Field } from '@nestjs/graphql';
+import { Resolver, Query, Mutation, Args, ID } from '@nestjs/graphql';
 import { CommandBus } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { UseGuards } from '@nestjs/common';
 import { JwtAuthGuard, RolesGuard, Roles, CurrentUser } from '@fas/shared';
+
 import { UploadDocumentCommand } from '@application/commands/upload-document.command';
 import { ProcessDocumentCommand } from '@application/commands/process-document.command';
 import { ReviewDocumentCommand } from '@application/commands/review-document.command';
 import { IngestionDocumentOrmEntity } from '@infrastructure/persistence/postgres/entities/ingestion-document.orm-entity';
-import GraphQLJSON from 'graphql-type-json';
-
-@ObjectType()
-class UploadResult {
-  @Field() documentId!: string;
-  @Field() uploadUrl!: string;
-  @Field() publicUrl!: string;
-  @Field() status!: string;
-}
-
-@ObjectType()
-class IngestionDocument {
-  @Field() id!: string;
-  @Field() documentType!: string;
-  @Field() originalFilename!: string;
-  @Field() status!: string;
-  @Field({ nullable: true }) ocrRawText?: string;
-  @Field(() => GraphQLJSON, { nullable: true }) extractedData?: Record<string, any>;
-  @Field({ nullable: true }) errorMessage?: string;
-  @Field({ nullable: true }) reviewedBy?: string;
-  @Field({ nullable: true }) reviewNotes?: string;
-  @Field() createdAt!: Date;
-}
+import { UploadResult } from '@interfaces/graphql/types/upload-result.type';
+import { IngestionDocument } from '@interfaces/graphql/types/ingestion-document.type';
+import { ReviewDocumentInput } from '@interfaces/graphql/inputs';
+import { DocumentStatus, DocumentType } from '@domain/enums';
+import { IngestionUploadInput } from '@interfaces/graphql/inputs/ingestion-upload.input';
+import { IngestionProcessInput } from '@interfaces/graphql/inputs/process-document.input';
 
 @Resolver()
 export class IngestionResolver {
@@ -44,15 +28,14 @@ export class IngestionResolver {
   @Roles('SUPER_ADMIN', 'CLUB_ADMIN')
   @Mutation(() => UploadResult, {
     name: 'ingestionUpload',
-    description: 'Get presigned URL to upload a document for OCR processing.',
+    description:
+      'Upload a document for OCR processing. File as Data URI (data:<mime>;base64,<content>).',
   })
   async upload(
-    @Args('documentType', { description: 'PLAYER_CV | MATCH_SHEET | SQUAD_LIST' }) documentType: string,
-    @Args('filename') filename: string,
-    @Args('contentType') contentType: string,
-    @CurrentUser() user: { email: string },
+    @Args('ingestionUploadInput') ingestionUploadInput: IngestionUploadInput,
+    @CurrentUser() user: { id: string },
   ) {
-    return this.commandBus.execute(new UploadDocumentCommand(documentType, filename, contentType, user.email));
+    return this.commandBus.execute(new UploadDocumentCommand({ ...ingestionUploadInput }, user.id));
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
@@ -61,8 +44,10 @@ export class IngestionResolver {
     name: 'ingestionProcess',
     description: 'Start OCR + LLM extraction for an uploaded document.',
   })
-  async process(@Args('documentId', { type: () => ID }) documentId: string): Promise<boolean> {
-    await this.commandBus.execute(new ProcessDocumentCommand(documentId));
+  async process(
+    @Args('ingestionProcessInput') ingestionProcessInput: IngestionProcessInput,
+  ): Promise<boolean> {
+    await this.commandBus.execute(new ProcessDocumentCommand(ingestionProcessInput.documentId));
     return true;
   }
 
@@ -73,13 +58,11 @@ export class IngestionResolver {
     description: 'Approve or reject extracted data. Requires SUPER_ADMIN.',
   })
   async review(
-    @Args('documentId', { type: () => ID }) documentId: string,
-    @Args('decision', { description: 'APPROVED or REJECTED' }) decision: string,
-    @Args('notes', { nullable: true }) notes: string,
+    @Args('input') input: ReviewDocumentInput,
     @CurrentUser() user: { email: string },
   ): Promise<boolean> {
     await this.commandBus.execute(
-      new ReviewDocumentCommand(documentId, decision as any, user.email, notes),
+      new ReviewDocumentCommand(input.documentId, input.decision, user.email, input.notes),
     );
     return true;
   }
@@ -102,7 +85,7 @@ export class IngestionResolver {
     description: 'List documents by status.',
   })
   async listDocuments(
-    @Args('status', { nullable: true }) status?: string,
+    @Args('status', { type: () => DocumentStatus, nullable: true }) status?: DocumentStatus,
   ) {
     const where = status ? { status } : {};
     return this.docRepo.find({ where, order: { createdAt: 'DESC' }, take: 50 });
