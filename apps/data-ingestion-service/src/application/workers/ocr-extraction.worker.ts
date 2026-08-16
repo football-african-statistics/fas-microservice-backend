@@ -5,9 +5,10 @@ import { ConfigService } from '@nestjs/config';
 import { Worker, Job } from 'bullmq';
 import { OcrProvider, OCR_PROVIDER } from '@domain/ports/ocr-provider.interface';
 import { LlmExtractor, LLM_EXTRACTOR } from '@domain/ports/llm-extractor.interface';
+import { DocumentNotifier, DOCUMENT_NOTIFIER } from '@domain/ports/document-notifier.interface';
 import { MediaService } from '@fas/shared';
 import { IngestionDocumentOrmEntity } from '@infrastructure/persistence/postgres/entities/ingestion-document.orm-entity';
-import { DocumentType, DocumentStatus } from '@domain/enums';
+import { DocumentType, DocumentStatus, DocumentProgressStatus } from '@domain/enums';
 
 export interface OcrJobData {
   documentId: string;
@@ -21,6 +22,7 @@ export class OcrExtractionWorker implements OnModuleInit {
   constructor(
     @Inject(OCR_PROVIDER) private readonly ocrProvider: OcrProvider,
     @Inject(LLM_EXTRACTOR) private readonly llmExtractor: LlmExtractor,
+    @Inject(DOCUMENT_NOTIFIER) private readonly notifier: DocumentNotifier,
     private readonly mediaService: MediaService,
     @InjectRepository(IngestionDocumentOrmEntity)
     private readonly docRepo: Repository<IngestionDocumentOrmEntity>,
@@ -55,6 +57,13 @@ export class OcrExtractionWorker implements OnModuleInit {
       doc.extractedData = undefined;
       await this.docRepo.save(doc);
 
+      await this.notifier.notifyProgress({
+        documentId,
+        documentType: doc.documentType,
+        status: DocumentProgressStatus.PROCESSING,
+        message: 'Iniciando procesamiento: descarga y OCR',
+      });
+
       // 2. Download file from S3
       const fileUrl = await this.mediaService.getReadUrl(doc.s3Key);
       const response = await fetch(fileUrl);
@@ -68,6 +77,13 @@ export class OcrExtractionWorker implements OnModuleInit {
       );
       doc.mineruTaskId = taskId;
       await this.docRepo.save(doc);
+
+      await this.notifier.notifyProgress({
+        documentId,
+        documentType: doc.documentType,
+        status: DocumentProgressStatus.OCR_SUBMITTED,
+        message: `OCR en cola (task ${taskId})`,
+      });
 
       // 4. Poll until complete
       let result = await this.ocrProvider.getTaskStatus(taskId);
@@ -88,7 +104,22 @@ export class OcrExtractionWorker implements OnModuleInit {
       // doc.status = DocumentStatus.EXTRACTED;
       await this.docRepo.save(doc);
 
+      await this.notifier.notifyProgress({
+        documentId,
+        documentType: doc.documentType,
+        status: DocumentProgressStatus.OCR_COMPLETED,
+        message: 'OCR completado',
+        ocrRawText: doc.ocrRawText,
+      });
+
       this.logger.log(`OCR completed for document ${documentId}, extracting with LLM...`);
+
+      await this.notifier.notifyProgress({
+        documentId,
+        documentType: doc.documentType,
+        status: DocumentProgressStatus.LLM_PROCESSING,
+        message: 'Extrayendo datos con LLM',
+      });
 
       // 6. Extract structured data with LLM
       let extractedData: Record<string, any> = {};
@@ -120,11 +151,29 @@ export class OcrExtractionWorker implements OnModuleInit {
       //doc.status = DocumentStatus.REVIEW;
       await this.docRepo.save(doc);
 
+      await this.notifier.notifyProgress({
+        documentId,
+        documentType: doc.documentType,
+        status: DocumentProgressStatus.READY_FOR_REVIEW,
+        message: 'Documento listo para revisión',
+        extractedData,
+      });
+
       this.logger.log(`Document ${documentId} ready for review`);
     } catch (error: any) {
       //doc.status = DocumentStatus.EXTRACTED; // Keep whatever OCR text we got
       doc.errorMessage = error.message;
       await this.docRepo.save(doc);
+
+      await this.notifier.notifyProgress({
+        documentId,
+        documentType: doc.documentType,
+        status: DocumentProgressStatus.FAILED,
+        message: 'Procesamiento fallido',
+        error: error.message,
+        ocrRawText: doc.ocrRawText,
+      });
+
       this.logger.error(`Processing failed for ${documentId}: ${error.message}`);
     }
   }

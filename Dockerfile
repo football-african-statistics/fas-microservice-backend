@@ -15,6 +15,7 @@ COPY apps/auth-service/package.json apps/auth-service/
 COPY apps/geography-service/package.json apps/geography-service/
 COPY apps/teams-service/package.json apps/teams-service/
 COPY apps/membership-service/package.json apps/membership-service/
+COPY apps/websocket-service/package.json apps/websocket-service/
 COPY libs/shared/package.json libs/shared/
 COPY libs/helpers/package.json libs/helpers/
 RUN pnpm install --frozen-lockfile
@@ -29,6 +30,7 @@ COPY --from=deps /app/apps/auth-service/node_modules ./apps/auth-service/node_mo
 COPY --from=deps /app/apps/geography-service/node_modules ./apps/geography-service/node_modules
 COPY --from=deps /app/apps/teams-service/node_modules ./apps/teams-service/node_modules
 COPY --from=deps /app/apps/membership-service/node_modules ./apps/membership-service/node_modules
+COPY --from=deps /app/apps/websocket-service/node_modules ./apps/websocket-service/node_modules
 COPY --from=deps /app/libs/shared/node_modules ./libs/shared/node_modules
 COPY --from=deps /app/libs/helpers/node_modules ./libs/helpers/node_modules
 COPY . .
@@ -128,3 +130,17 @@ COPY --from=build /app/libs/helpers/dist ./libs/helpers/dist
 COPY --from=build /app/libs/helpers/package.json ./libs/helpers/
 EXPOSE 3004
 CMD ["node", "apps/membership-service/dist/main"]
+
+###############################################
+# Production - WebSocket Service
+###############################################
+FROM base AS websocket
+ENV NODE_ENV=production
+WORKDIR /app
+COPY --from=deps /app/node_modules ./node_modules
+COPY --from=deps /app/apps/websocket-service/node_modules ./apps/websocket-service/node_modules
+COPY --from=build /app/apps/websocket-service/dist ./apps/websocket-service/dist
+COPY --from=build /app/apps/websocket-service/package.json ./apps/websocket-service/
+COPY --from=build /app/apps/proto ./apps/proto
+EXPOSE 3006 50051
+CMD ["node", "apps/websocket-service/dist/src/main"]

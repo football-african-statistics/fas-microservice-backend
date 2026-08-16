@@ -13,6 +13,7 @@
     "dev:competitions": "turbo run start:dev --filter=@fas/competitions-service --force",
     "dev:gateway": "turbo run start:dev --filter=@fas/gateway-service --force",
     "dev:data-ingestion": "turbo run start:dev --filter=@fas/data-ingestion-service --force",
+    "dev:websocket": "turbo run start:dev --filter=@fas/websocket-service --force",
     "docker:infra": "docker compose up -d postgres mongo redis",
     "docker:up": "docker compose up -d",
     "docker:down": "docker compose down",

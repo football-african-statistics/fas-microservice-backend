@@ -76,6 +76,24 @@ services:
       start_period: 60s
     restart: always
 
+  websocket:
+    image: ${ECR_REGISTRY}/${ECR_PREFIX}/websocket:${IMAGE_TAG}
+    ports:
+      - "3006:3006"
+      - "50051:50051"
+    env_file: .env
+    environment:
+      - NODE_ENV=${NODE_ENV}
+      - SOCKET_PORT=3006
+      - GRPC_PORT=50051
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - ALLOWED_ORIGINS=${ALLOWED_ORIGINS}
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: always
+
   redis:
     image: redis:7-alpine
     ports:

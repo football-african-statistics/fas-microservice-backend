@@ -10,8 +10,12 @@ import { Entities } from '@infrastructure/persistence/postgres/entities';
 import { Resolvers } from '@interfaces/graphql/resolvers';
 import { CommandHandlers } from '@application/commands';
 import { OcrExtractionWorker } from '@application/workers';
-import { MineruAdapter, Phi4ExtractorAdapter } from '@infrastructure/adapters';
-import { OCR_PROVIDER, LLM_EXTRACTOR } from '@domain/ports';
+import {
+  MineruAdapter,
+  DocumentNotifierGrpcAdapter,
+  LlmExtractorProvider,
+} from '@infrastructure/adapters';
+import { OCR_PROVIDER, DOCUMENT_NOTIFIER } from '@domain/ports';
 
 import appConfig from '@infrastructure/config/app.config';
 import { typeOrmAsyncConfig } from '@infrastructure/config/typeorm.config';
@@ -32,7 +36,8 @@ import { typeOrmAsyncConfig } from '@infrastructure/config/typeorm.config';
   ],
   providers: [
     { provide: OCR_PROVIDER, useClass: MineruAdapter },
-    { provide: LLM_EXTRACTOR, useClass: Phi4ExtractorAdapter },
+    LlmExtractorProvider,
+    { provide: DOCUMENT_NOTIFIER, useClass: DocumentNotifierGrpcAdapter },
     OcrExtractionWorker,
     ...Resolvers,
     ...CommandHandlers,

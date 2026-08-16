@@ -17,33 +17,30 @@ export class Phi4ExtractorAdapter implements LlmExtractor {
   }
 
   async extractPlayerData(markdownText: string): Promise<ExtractionResult> {
-    const prompt = `You are an expert football data extraction assistant. Extract ALL player information from the following document text and return ONLY a valid JSON object (no explanation, no markdown fences).
+    const prompt = `You are a football data extraction assistant specializing in African football. Extract player information from the following document and return ONLY valid JSON (no explanation, no markdown fences).
 
 Return a JSON object with these fields:
-- fullName (string or null, e.g. "NWOSU DELIGHT ISAAC")
-- firstName (string, given names, e.g. "DELIGHT ISAAC")
-- lastName (string, surname/family name, e.g. "NWOSU")
-- dateOfBirth (ISO date YYYY-MM-DD or null, e.g. "2006-02-09")
+- firstName (string, required — the given/personal name)
+- lastName (string, required — the family/surname)
+- dateOfBirth (ISO date YYYY-MM-DD, or null if unknown)
 - nationality (3-letter ISO country code: SEN, CMR, NGA, GHA, CIV, MLI, GUI, BFA, etc.)
-- position (one of: GOALKEEPER, DEFENDER, MIDFIELDER, FORWARD — map ATTACK/STRIKER/WINGER/LFW/RFW to FORWARD)
-- secondaryPositions (array of strings, e.g. ["LFW", "RFW"])
+- position (one of: GOALKEEPER, DEFENDER, MIDFIELDER, FORWARD, or the exact text if it says ATTACK/STRIKER/WINGER)
 - shirtNumber (number or null)
-- heightCm (number in cm or null, e.g. "1.67M" -> 167)
-- weightKg (number in kg or null, e.g. "65KG" -> 65)
-- preferredFoot (one of: LEFT, RIGHT, AMBIDEXTROUS — default RIGHT)
-- placeOfBirth (string or null, e.g. "LAGOS STATE")
-- languages (array of strings, e.g. ["ENGLISH"])
-- currentClub (string or null — the PRESENT/CURRENT active club)
-- previousClubs (array of { name: string, startYear: number|null, endYear: number|null })
-- achievements (array of { title: string, year: number|null })
-- technicalAbilities (object with ratings 0-100 if present, e.g. { vision: 93, finishing: 92, heading: 91, shooting: 90 })
-- physicalAttributes (object of qualities if present, e.g. { speed: "Excellent", heading: "Very Good" })
+- heightCm (number or null — convert from meters if given, e.g. 1.67m = 167)
+- weightKg (number or null)
+- preferredFoot (one of: LEFT, RIGHT, AMBIDEXTROUS — look for "dominant foot" or "preferred foot" field)
+- currentClub (string or null — look for "present club" or "current club" label)
+- previousClubs (array of { name, startYear, endYear } or empty array — include ALL clubs listed, the most recent previous club is NOT the current club)
+- placeOfBirth (string or null)
+- languages (array of strings or empty array)
+- achievements (array of { title, year } or empty array)
 
-Rules:
-1. Preserve full names. If 3 words exist (e.g. "NWOSU DELIGHT ISAAC"), set lastName="NWOSU" and firstName="DELIGHT ISAAC".
-2. Format dateOfBirth strictly as YYYY-MM-DD.
-3. Height must be an integer in centimeters (e.g. 1.67M -> 167).
-4. Extract ALL previous clubs listed with their year.
+IMPORTANT RULES for African player CVs:
+- Name format is typically: SURNAME FIRSTNAME (e.g. "NWOSU DELIGHT ISAAC" → lastName: "Nwosu", firstName: "Delight Isaac")
+- The first word in all-caps name headers is usually the SURNAME/family name
+- "Present Club" or "Current Club" is DIFFERENT from the list of "Previous Clubs" — do not confuse them
+- List ALL previous clubs found in the document, in chronological order
+- If height is in meters (e.g. 1.67M), convert to centimeters (167)
 
 If the document contains MULTIPLE players, return an array of player objects.
 If it contains a single player, return a single object.

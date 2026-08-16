@@ -99,6 +99,11 @@ phases:
           -t $ECR_REGISTRY/$ECR_PREFIX/teams:$IMAGE_TAG \
           -t $ECR_REGISTRY/$ECR_PREFIX/teams:latest --push .
 
+        docker buildx build --platform linux/arm64 --target websocket \
+          $CACHE_FROM \
+          -t $ECR_REGISTRY/$ECR_PREFIX/websocket:$IMAGE_TAG \
+          -t $ECR_REGISTRY/$ECR_PREFIX/websocket:latest --push .
+
         echo "All images built and pushed successfully"
       - echo "Ensuring databases exist in RDS..."
       - |

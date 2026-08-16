@@ -1,2 +1,7 @@
 export { OcrProvider, OcrResult, OCR_PROVIDER } from './ocr-provider.interface';
 export { LlmExtractor, ExtractionResult, LLM_EXTRACTOR } from './llm-extractor.interface';
+export {
+  DocumentNotifier,
+  DocumentProgressPayload,
+  DOCUMENT_NOTIFIER,
+} from './document-notifier.interface';

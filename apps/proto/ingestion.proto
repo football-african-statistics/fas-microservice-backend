@@ -1,0 +1,21 @@
+syntax = "proto3";
+
+package ingestion;
+
+service DocumentNotification {
+  rpc NotifyDocumentProgress (DocumentProgressRequest) returns (DocumentProgressResponse);
+}
+
+message DocumentProgressRequest {
+  string documentId = 1;
+  string documentType = 2;
+  string status = 3;
+  string message = 4;
+  string error = 5;
+  string ocrRawText = 6;
+  string extractedDataJson = 7;
+}
+
+message DocumentProgressResponse {
+  bool success = 1;
+}
