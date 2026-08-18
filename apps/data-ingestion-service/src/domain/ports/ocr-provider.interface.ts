@@ -2,7 +2,17 @@ export interface OcrResult {
   taskId: string;
   status: 'pending' | 'processing' | 'completed' | 'failed';
   markdownContent?: string;
+  images?: OcrImage[];
   error?: string;
+}
+
+export interface OcrImage {
+  /** Original filename/path from MinerU (e.g. "images/abc123.jpg") */
+  name: string;
+  /** Base64-encoded image data */
+  data: string;
+  /** MIME type (e.g. "image/jpeg", "image/png") */
+  contentType: string;
 }
 
 export interface OcrProvider {

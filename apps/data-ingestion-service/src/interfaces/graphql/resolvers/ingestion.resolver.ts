@@ -2,8 +2,8 @@ import { Resolver, Query, Mutation, Args, ID } from '@nestjs/graphql';
 import { CommandBus } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { UseGuards } from '@nestjs/common';
-import { JwtAuthGuard, RolesGuard, Roles, CurrentUser } from '@fas/shared';
+import { UseGuards, Logger } from '@nestjs/common';
+import { JwtAuthGuard, RolesGuard, Roles, CurrentUser, MediaService } from '@fas/shared';
 
 import { UploadDocumentCommand } from '@application/commands/upload-document.command';
 import { ProcessDocumentCommand } from '@application/commands/process-document.command';
@@ -18,8 +18,11 @@ import { IngestionProcessInput } from '@interfaces/graphql/inputs/process-docume
 
 @Resolver()
 export class IngestionResolver {
+  private readonly logger = new Logger(IngestionResolver.name);
+
   constructor(
     private readonly commandBus: CommandBus,
+    private readonly mediaService: MediaService,
     @InjectRepository(IngestionDocumentOrmEntity)
     private readonly docRepo: Repository<IngestionDocumentOrmEntity>,
   ) {}
@@ -89,5 +92,46 @@ export class IngestionResolver {
   ) {
     const where = status ? { status } : {};
     return this.docRepo.find({ where, order: { createdAt: 'DESC' }, take: 50 });
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('SUPER_ADMIN', 'CLUB_ADMIN')
+  @Mutation(() => Boolean, {
+    name: 'ingestionDocumentDelete',
+    description: 'Delete an ingestion document and its associated S3 files.',
+  })
+  async deleteDocument(@Args('id', { type: () => ID }) id: string): Promise<boolean> {
+    const doc = await this.docRepo.findOne({ where: { id } });
+    if (!doc) return false;
+
+    const pathsToInvalidate: string[] = [];
+
+    // Delete original file from S3
+    if (doc.s3Key) {
+      try {
+        await this.mediaService.delete(doc.s3Key);
+        pathsToInvalidate.push(`/${doc.s3Key}`);
+      } catch (err: any) {
+        this.logger.warn(`Failed to delete S3 file ${doc.s3Key}: ${err.message}`);
+      }
+    }
+
+    // Delete all extracted images (ingestion/{id}/images/*)
+    try {
+      await this.mediaService.deleteByPrefix(`ingestion/${id}/images/`);
+      pathsToInvalidate.push(`/ingestion/${id}/images/*`);
+    } catch (err: any) {
+      this.logger.warn(`Failed to delete images for ${id}: ${err.message}`);
+    }
+
+    // Invalidate CDN cache
+    if (pathsToInvalidate.length > 0) {
+      await this.mediaService.invalidateCdn(pathsToInvalidate);
+    }
+
+    // Delete DB record
+    await this.docRepo.remove(doc);
+    this.logger.log(`Document ${id} fully deleted (DB + S3 + CDN invalidated)`);
+    return true;
   }
 }

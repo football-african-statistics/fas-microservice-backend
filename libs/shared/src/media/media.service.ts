@@ -5,7 +5,9 @@ import {
   PutObjectCommand,
   DeleteObjectCommand,
   GetObjectCommand,
+  ListObjectsV2Command,
 } from '@aws-sdk/client-s3';
+import { CloudFrontClient, CreateInvalidationCommand } from '@aws-sdk/client-cloudfront';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 
 export interface UploadUrlResult {
@@ -18,16 +20,30 @@ export interface UploadUrlResult {
 export class MediaService {
   private readonly logger = new Logger(MediaService.name);
   private readonly s3: S3Client;
+  private readonly cloudfront: CloudFrontClient;
   private readonly bucket: string;
   private readonly region: string;
   private readonly cdnUrl?: string;
+  private readonly distributionId?: string;
 
   constructor(private readonly config: ConfigService) {
     this.region = this.config.get('AWS_REGION', 'eu-west-3');
     this.bucket = this.config.get('S3_BUCKET', 'fas-platform-media');
     this.cdnUrl = this.config.get('CDN_URL'); // CloudFront URL (optional)
+    this.distributionId = this.config.get('CLOUDFRONT_DISTRIBUTION_ID');
 
     this.s3 = new S3Client({
+      region: this.region,
+      credentials: {
+        accessKeyId:
+          this.config.get('AWS_S3_ACCESS_KEY_ID') || this.config.get('AWS_ACCESS_KEY_ID', ''),
+        secretAccessKey:
+          this.config.get('AWS_S3_SECRET_ACCESS_KEY') ||
+          this.config.get('AWS_SECRET_ACCESS_KEY', ''),
+      },
+    });
+
+    this.cloudfront = new CloudFrontClient({
       region: this.region,
       credentials: {
         accessKeyId:
@@ -108,6 +124,39 @@ export class MediaService {
   }
 
   /**
+   * Delete all files under a given S3 prefix (folder).
+   * Useful for cleaning up all artifacts of an ingestion document.
+   */
+  async deleteByPrefix(prefix: string): Promise<number> {
+    let deleted = 0;
+    let continuationToken: string | undefined;
+
+    do {
+      const list = await this.s3.send(
+        new ListObjectsV2Command({
+          Bucket: this.bucket,
+          Prefix: prefix,
+          ContinuationToken: continuationToken,
+        }),
+      );
+
+      if (list.Contents) {
+        for (const obj of list.Contents) {
+          if (obj.Key) {
+            await this.s3.send(new DeleteObjectCommand({ Bucket: this.bucket, Key: obj.Key }));
+            deleted++;
+          }
+        }
+      }
+
+      continuationToken = list.IsTruncated ? list.NextContinuationToken : undefined;
+    } while (continuationToken);
+
+    this.logger.debug(`Deleted ${deleted} objects with prefix: ${prefix}`);
+    return deleted;
+  }
+
+  /**
    * Upload a file buffer directly to S3 (server-side upload).
    * @param folder - e.g. 'player-cvs', 'match-sheets'
    * @param filename - original filename
@@ -137,5 +186,34 @@ export class MediaService {
     this.logger.debug(`Uploaded: ${key} (${body.length} bytes)`);
 
     return { key, publicUrl };
+  }
+
+  /**
+   * Invalidate CloudFront cache for given paths.
+   * @param paths - array of paths to invalidate (e.g. ['/ingestion/uuid/images/*'])
+   */
+  async invalidateCdn(paths: string[]): Promise<void> {
+    if (!this.distributionId || !this.cdnUrl) {
+      this.logger.debug('CDN invalidation skipped — no distributionId configured');
+      return;
+    }
+
+    try {
+      await this.cloudfront.send(
+        new CreateInvalidationCommand({
+          DistributionId: this.distributionId,
+          InvalidationBatch: {
+            CallerReference: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+            Paths: {
+              Quantity: paths.length,
+              Items: paths.map((p) => (p.startsWith('/') ? p : `/${p}`)),
+            },
+          },
+        }),
+      );
+      this.logger.debug(`CDN invalidation created for ${paths.length} paths`);
+    } catch (err: any) {
+      this.logger.warn(`CDN invalidation failed: ${err.message}`);
+    }
   }
 }

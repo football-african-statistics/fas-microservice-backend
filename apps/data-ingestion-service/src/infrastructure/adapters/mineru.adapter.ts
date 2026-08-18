@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import axios from 'axios';
 import FormData from 'form-data';
-import { OcrProvider, OcrResult } from '@domain/ports/ocr-provider.interface';
+import { OcrProvider, OcrResult, OcrImage } from '@domain/ports/ocr-provider.interface';
 
 @Injectable()
 export class MineruAdapter implements OcrProvider {
@@ -21,6 +21,7 @@ export class MineruAdapter implements OcrProvider {
     form.append('files', fileBuffer, { filename, contentType });
     form.append('backend', backend);
     form.append('return_md', 'true');
+    form.append('return_images', 'true');
 
     // For hybrid backend, use high effort for better accuracy
     if (backend.startsWith('hybrid')) {
@@ -61,32 +62,39 @@ export class MineruAdapter implements OcrProvider {
   async getTaskResult(taskId: string): Promise<OcrResult> {
     const { data } = await axios.get(`${this.baseUrl}/tasks/${taskId}/result`, {
       headers: { 'ngrok-skip-browser-warning': 'true' },
-      timeout: 10000,
+      timeout: 30000,
     });
 
     this.logger.log(`Task result raw keys: ${JSON.stringify(Object.keys(data))}`);
-    this.logger.log(
-      `Task result raw (first 1000 chars): ${JSON.stringify(data).substring(0, 1000)}`,
-    );
 
     const results = data.results || {};
-    const resultKeys = Object.keys(results);
-    this.logger.log(`Result file keys: ${JSON.stringify(resultKeys)}`);
-
     const firstFile = Object.values(results)[0] as any;
-    this.logger.log(
-      `First file keys: ${firstFile ? JSON.stringify(Object.keys(firstFile)) : 'null'}`,
-    );
 
     const markdownContent = firstFile?.md_content || '';
-    this.logger.log(
-      `Markdown content length: ${markdownContent.length}, first 500 chars: ${markdownContent.substring(0, 500)}`,
-    );
+    this.logger.log(`Markdown content length: ${markdownContent.length}`);
+
+    // Extract images from result
+    const images: OcrImage[] = [];
+    const rawImages = firstFile?.images || {};
+
+    for (const [imageName, imageData] of Object.entries(rawImages)) {
+      if (typeof imageData === 'string' && imageData.length > 0) {
+        // Determine content type from filename
+        const ext = imageName.split('.').pop()?.toLowerCase();
+        const contentType =
+          ext === 'png' ? 'image/png' : ext === 'gif' ? 'image/gif' : 'image/jpeg';
+
+        images.push({ name: imageName, data: imageData, contentType });
+      }
+    }
+
+    this.logger.log(`Extracted ${images.length} images from OCR result`);
 
     return {
       taskId,
       status: 'completed',
       markdownContent,
+      images,
     };
   }
 }

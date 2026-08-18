@@ -52,7 +52,7 @@ export class OcrExtractionWorker implements OnModuleInit {
 
     try {
       // 1. Update status to PROCESSING, clear previous errors
-      //doc.status = DocumentStatus.PROCESSING;
+      doc.status = DocumentStatus.PROCESSING;
       doc.errorMessage = undefined;
       doc.extractedData = undefined;
       await this.docRepo.save(doc);
@@ -61,7 +61,7 @@ export class OcrExtractionWorker implements OnModuleInit {
         documentId,
         documentType: doc.documentType,
         status: DocumentProgressStatus.PROCESSING,
-        message: 'Iniciando procesamiento: descarga y OCR',
+        message: 'Starting to process OCR',
       });
 
       // 2. Download file from S3
@@ -82,7 +82,7 @@ export class OcrExtractionWorker implements OnModuleInit {
         documentId,
         documentType: doc.documentType,
         status: DocumentProgressStatus.OCR_SUBMITTED,
-        message: `OCR en cola (task ${taskId})`,
+        message: `OCR in queue (task ${taskId})`,
       });
 
       // 4. Poll until complete
@@ -101,14 +101,36 @@ export class OcrExtractionWorker implements OnModuleInit {
       // 5. Get OCR result
       const ocrResult = await this.ocrProvider.getTaskResult(taskId);
       doc.ocrRawText = ocrResult.markdownContent || '';
-      // doc.status = DocumentStatus.EXTRACTED;
       await this.docRepo.save(doc);
+
+      // 5b. Upload extracted images to S3
+      const imageUrls: string[] = [];
+      const cdnUrl = this.config.get<string>('CDN_URL', '');
+      if (ocrResult.images && ocrResult.images.length > 0) {
+        for (const image of ocrResult.images) {
+          try {
+            const imageBuffer = Buffer.from(image.data, 'base64');
+            const folder = `ingestion/${documentId}/images`;
+            const { key } = await this.mediaService.upload(
+              folder,
+              image.name,
+              imageBuffer,
+              image.contentType,
+            );
+            const url = cdnUrl ? `${cdnUrl}/${key}` : this.mediaService.getPublicUrl(key);
+            imageUrls.push(url);
+            this.logger.log(`Uploaded image: ${url}`);
+          } catch (err: any) {
+            this.logger.warn(`Failed to upload image ${image.name}: ${err.message}`);
+          }
+        }
+      }
 
       await this.notifier.notifyProgress({
         documentId,
         documentType: doc.documentType,
         status: DocumentProgressStatus.OCR_COMPLETED,
-        message: 'OCR completado',
+        message: 'OCR completed',
         ocrRawText: doc.ocrRawText,
       });
 
@@ -118,10 +140,12 @@ export class OcrExtractionWorker implements OnModuleInit {
         documentId,
         documentType: doc.documentType,
         status: DocumentProgressStatus.LLM_PROCESSING,
-        message: 'Extrayendo datos con LLM',
+        message: 'Retrieving information',
       });
 
       // 6. Extract structured data with LLM
+      doc.status = DocumentStatus.LLM_PROCESSING;
+      await this.docRepo.save(doc);
       let extractedData: Record<string, any> = {};
       if (doc.documentType === DocumentType.PLAYER_CV) {
         const extraction = await this.llmExtractor.extractPlayerData(doc.ocrRawText);
@@ -147,21 +171,32 @@ export class OcrExtractionWorker implements OnModuleInit {
       }
 
       // 7. Save extracted data and move to REVIEW
+      // Normalize: if LLM returns a single-element array, unwrap it
+      if (Array.isArray(extractedData) && extractedData.length === 1) {
+        extractedData = extractedData[0];
+      }
+      if (imageUrls.length > 0) {
+        if (Array.isArray(extractedData)) {
+          extractedData = { items: extractedData, imageUrls };
+        } else {
+          extractedData.imageUrls = imageUrls;
+        }
+      }
       doc.extractedData = extractedData;
-      //doc.status = DocumentStatus.REVIEW;
+      doc.status = DocumentStatus.REVIEW;
       await this.docRepo.save(doc);
 
       await this.notifier.notifyProgress({
         documentId,
         documentType: doc.documentType,
         status: DocumentProgressStatus.READY_FOR_REVIEW,
-        message: 'Documento listo para revisión',
+        message: 'Document ready to review',
         extractedData,
       });
 
       this.logger.log(`Document ${documentId} ready for review`);
     } catch (error: any) {
-      //doc.status = DocumentStatus.EXTRACTED; // Keep whatever OCR text we got
+      doc.status = DocumentStatus.EXTRACTED;
       doc.errorMessage = error.message;
       await this.docRepo.save(doc);
 
@@ -169,7 +204,7 @@ export class OcrExtractionWorker implements OnModuleInit {
         documentId,
         documentType: doc.documentType,
         status: DocumentProgressStatus.FAILED,
-        message: 'Procesamiento fallido',
+        message: 'Failed process',
         error: error.message,
         ocrRawText: doc.ocrRawText,
       });

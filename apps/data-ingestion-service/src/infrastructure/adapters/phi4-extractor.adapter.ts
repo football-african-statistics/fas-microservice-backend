@@ -24,7 +24,7 @@ Return a JSON object with these fields:
 - lastName (string, required — the family/surname)
 - dateOfBirth (ISO date YYYY-MM-DD, or null if unknown)
 - nationality (3-letter ISO country code: SEN, CMR, NGA, GHA, CIV, MLI, GUI, BFA, etc.)
-- position (one of: GOALKEEPER, DEFENDER, MIDFIELDER, FORWARD, or the exact text if it says ATTACK/STRIKER/WINGER)
+- position (one of: GOALKEEPER, DEFENDER, MIDFIELDER, FORWARD — map ATTACK/STRIKER to FORWARD, map WINGER to MIDFIELDER)
 - shirtNumber (number or null)
 - heightCm (number or null — convert from meters if given, e.g. 1.67m = 167)
 - weightKg (number or null)

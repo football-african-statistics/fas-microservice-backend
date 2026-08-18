@@ -15,4 +15,5 @@ export class IngestionDocument {
   @Field({ nullable: true }) reviewedBy?: string;
   @Field({ nullable: true }) reviewNotes?: string;
   @Field() createdAt!: Date;
+  @Field() updatedAt!: Date;
 }
