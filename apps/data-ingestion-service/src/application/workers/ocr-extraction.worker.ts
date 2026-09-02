@@ -150,11 +150,13 @@ export class OcrExtractionWorker implements OnModuleInit {
       const ocrResult = { images: allImages };
 
       // 5b. Upload extracted images to S3 (only for PLAYER_CV and COACH_PROFILE)
-      const imageUrls: string[] = [];
+      // Store S3 KEYS (not URLs). Presigned URLs are generated on-the-fly when
+      // the document is queried, because the bucket is private and signed URLs
+      // expire — persisting a static URL would return 403.
+      const imageKeys: string[] = [];
       const shouldExtractImages =
         doc.documentType === DocumentType.PLAYER_CV ||
         doc.documentType === DocumentType.COACH_PROFILE;
-      const cdnUrl = this.config.get<string>('CDN_URL', '');
       if (shouldExtractImages && ocrResult.images && ocrResult.images.length > 0) {
         for (const image of ocrResult.images) {
           try {
@@ -166,9 +168,8 @@ export class OcrExtractionWorker implements OnModuleInit {
               imageBuffer,
               image.contentType,
             );
-            const url = cdnUrl ? `${cdnUrl}/${key}` : this.mediaService.getPublicUrl(key);
-            imageUrls.push(url);
-            this.logger.log(`Uploaded image: ${url}`);
+            imageKeys.push(key);
+            this.logger.log(`Uploaded image: ${key}`);
           } catch (err: any) {
             this.logger.warn(`Failed to upload image ${image.name}: ${err.message}`);
           }
@@ -244,23 +245,33 @@ export class OcrExtractionWorker implements OnModuleInit {
       if (Array.isArray(extractedData) && extractedData.length === 1) {
         extractedData = extractedData[0];
       }
-      if (imageUrls.length > 0) {
+      if (imageKeys.length > 0) {
         if (Array.isArray(extractedData)) {
-          extractedData = { items: extractedData, imageUrls };
+          extractedData = { items: extractedData, imageKeys };
         } else {
-          extractedData.imageUrls = imageUrls;
+          extractedData.imageKeys = imageKeys;
         }
       }
       doc.extractedData = extractedData;
       doc.status = DocumentStatus.REVIEW;
       await this.docRepo.save(doc);
 
+      // Generate short-lived presigned URLs for the real-time notification only
+      // (never persisted — bucket is private, static URLs return 403).
+      const notifyData: Record<string, any> = { ...extractedData };
+      if (imageKeys.length > 0) {
+        const signed = await Promise.all(
+          imageKeys.map((key) => this.mediaService.getReadUrl(key, 3600).catch(() => null)),
+        );
+        notifyData.imageUrls = signed.filter(Boolean);
+      }
+
       await this.notifier.notifyProgress({
         documentId,
         documentType: doc.documentType,
         status: DocumentProgressStatus.READY_FOR_REVIEW,
         message: 'Document ready to review',
-        extractedData,
+        extractedData: notifyData,
       });
 
       this.logger.log(`Document ${documentId} ready for review`);

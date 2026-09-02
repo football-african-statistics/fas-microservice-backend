@@ -85,7 +85,8 @@ export class IngestionResolver {
     description: 'Get a document with its extraction status and data.',
   })
   async getDocument(@Args('id', { type: () => ID }) id: string) {
-    return this.docRepo.findOne({ where: { id } });
+    const doc = await this.docRepo.findOne({ where: { id } });
+    return doc ? this.withSignedImageUrls(doc) : null;
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
@@ -98,7 +99,31 @@ export class IngestionResolver {
     @Args('status', { type: () => DocumentStatus, nullable: true }) status?: DocumentStatus,
   ) {
     const where = status ? { status } : {};
-    return this.docRepo.find({ where, order: { createdAt: 'DESC' }, take: 50 });
+    const docs = await this.docRepo.find({ where, order: { createdAt: 'DESC' }, take: 50 });
+    return Promise.all(docs.map((d) => this.withSignedImageUrls(d)));
+  }
+
+  /**
+   * Generate short-lived presigned URLs for the document's image keys on the
+   * fly. The bucket is private, so persisted URLs would return 403 — signed
+   * URLs are generated per-query and expire (default 1h), never stored.
+   */
+  private async withSignedImageUrls(
+    doc: IngestionDocumentOrmEntity,
+  ): Promise<IngestionDocumentOrmEntity> {
+    const data = doc.extractedData;
+    if (!data) return doc;
+
+    const keys: string[] = Array.isArray(data.imageKeys) ? data.imageKeys : [];
+    if (keys.length === 0) return doc;
+
+    const imageUrls = await Promise.all(
+      keys.map((key) => this.mediaService.getReadUrl(key, 3600).catch(() => null)),
+    );
+
+    // Return a shallow copy with signed URLs added (do NOT persist these).
+    doc.extractedData = { ...data, imageUrls: imageUrls.filter(Boolean) };
+    return doc;
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
@@ -120,6 +145,19 @@ export class IngestionResolver {
         pathsToInvalidate.push(`/${doc.s3Key}`);
       } catch (err: any) {
         this.logger.warn(`Failed to delete S3 file ${doc.s3Key}: ${err.message}`);
+      }
+    }
+
+    // Delete additional uploaded pages (multi-file uploads)
+    const additionalFiles: string[] = Array.isArray(doc.extractedData?.additionalFiles)
+      ? doc.extractedData.additionalFiles
+      : [];
+    for (const key of additionalFiles) {
+      try {
+        await this.mediaService.delete(key);
+        pathsToInvalidate.push(`/${key}`);
+      } catch (err: any) {
+        this.logger.warn(`Failed to delete additional file ${key}: ${err.message}`);
       }
     }
 
