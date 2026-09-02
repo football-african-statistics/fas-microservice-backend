@@ -11,6 +11,10 @@
 export function cleanMarkdownForLlm(text: string): string {
   return (
     text
+      // Remove <details>...</details> blocks FIRST (VLM image descriptions) —
+      // must run before the generic tag stripper, otherwise the <details> tags
+      // get removed and the description text leaks into the prompt as noise.
+      .replace(/<details>[\s\S]*?<\/details>\n*/g, '')
       // Convert HTML tables to simple text (td → pipe-separated, tr → newlines)
       .replace(/<table>[\s\S]*?<\/table>/g, (table) =>
         table
@@ -26,8 +30,6 @@ export function cleanMarkdownForLlm(text: string): string {
       .replace(/<[^>]+>/g, '')
       // Remove markdown image references
       .replace(/!\[.*?\]\(.*?\)\n*/g, '')
-      // Remove <details>...</details> blocks (VLM image descriptions)
-      .replace(/<details>[\s\S]*?<\/details>\n*/g, '')
       // Remove horizontal rules
       .replace(/^---+\s*$/gm, '')
       // Remove LaTeX/math expressions like ${\mathrm{N}}^{*}$
@@ -104,6 +106,9 @@ function closeBrackets(input: string): string {
   return out;
 }
 
+/** Monotonic counter so parallel calls don't overwrite each other's debug file. */
+let debugPromptSeq = 0;
+
 /** Save the cleaned prompt to OCR_DEBUG_DIR for manual testing. */
 export function saveDebugPrompt(prompt: string): void {
   try {
@@ -112,7 +117,8 @@ export function saveDebugPrompt(prompt: string): void {
     const fs = require('fs');
     const path = require('path');
     fs.mkdirSync(debugDir, { recursive: true });
-    fs.writeFileSync(path.join(debugDir, `prompt_${Date.now()}.txt`), prompt, 'utf-8');
+    const seq = String(++debugPromptSeq).padStart(3, '0');
+    fs.writeFileSync(path.join(debugDir, `prompt_${Date.now()}_${seq}.txt`), prompt, 'utf-8');
   } catch {
     /* ignore debug errors */
   }

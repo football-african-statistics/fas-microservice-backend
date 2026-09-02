@@ -73,6 +73,9 @@ export class MineruAdapter implements OcrProvider {
     const markdownContent = firstFile?.md_content || '';
     this.logger.log(`Markdown content length: ${markdownContent.length}`);
 
+    // Map each image name to its VLM description parsed from the markdown.
+    const descriptions = this.parseImageDescriptions(markdownContent);
+
     // Extract images from result
     const images: OcrImage[] = [];
     const rawImages = firstFile?.images || {};
@@ -84,7 +87,12 @@ export class MineruAdapter implements OcrProvider {
         const contentType =
           ext === 'png' ? 'image/png' : ext === 'gif' ? 'image/gif' : 'image/jpeg';
 
-        images.push({ name: imageName, data: imageData, contentType });
+        images.push({
+          name: imageName,
+          data: imageData,
+          contentType,
+          description: descriptions[imageName] ?? descriptions[`images/${imageName}`],
+        });
       }
     }
 
@@ -96,5 +104,31 @@ export class MineruAdapter implements OcrProvider {
       markdownContent,
       images,
     };
+  }
+
+  /**
+   * Parse the markdown to associate each image path with the VLM description
+   * that follows it, e.g.:
+   *   ![](images/abc.jpg)
+   *   <details><summary>natural_image</summary>Portrait of a smiling man...</details>
+   * Returns a map { "images/abc.jpg": "Portrait of a smiling man..." }.
+   */
+  private parseImageDescriptions(markdown: string): Record<string, string> {
+    const map: Record<string, string> = {};
+    // Match an image ref optionally followed by a <details> block with the description.
+    const pattern =
+      /!\[\]\(([^)]+)\)\s*(?:<details>\s*<summary>[^<]*<\/summary>\s*([\s\S]*?)<\/details>)?/g;
+    let m: RegExpExecArray | null;
+    while ((m = pattern.exec(markdown)) !== null) {
+      const path = m[1]?.trim();
+      const desc = m[2]?.trim();
+      if (path && desc) {
+        map[path] = desc;
+        // Also index by bare filename for robustness.
+        const bare = path.split('/').pop();
+        if (bare) map[bare] = desc;
+      }
+    }
+    return map;
   }
 }

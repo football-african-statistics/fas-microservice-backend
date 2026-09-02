@@ -158,7 +158,18 @@ export class OcrExtractionWorker implements OnModuleInit {
         doc.documentType === DocumentType.PLAYER_CV ||
         doc.documentType === DocumentType.COACH_PROFILE;
       if (shouldExtractImages && ocrResult.images && ocrResult.images.length > 0) {
-        for (const image of ocrResult.images) {
+        // Keep only photos of people (portraits/players), drop logos/trophies/
+        // crowds/fields, and cap the count so the review panel stays usable.
+        const maxImages = this.config.get<number>('MAX_PERSON_IMAGES', 5);
+        const personImages = ocrResult.images
+          .filter((img) => this.isPersonImage(img.description))
+          .slice(0, maxImages);
+
+        this.logger.log(
+          `Filtered images: ${personImages.length} person photo(s) kept out of ${ocrResult.images.length} total`,
+        );
+
+        for (const image of personImages) {
           try {
             const imageBuffer = Buffer.from(image.data, 'base64');
             const folder = `ingestion/${documentId}/images`;
@@ -295,5 +306,56 @@ export class OcrExtractionWorker implements OnModuleInit {
 
   private delay(ms: number): Promise<void> {
     return new Promise((resolve) => setTimeout(resolve, ms));
+  }
+
+  /**
+   * Decide whether an image is a photo of a person (portrait/player) based on
+   * the VLM description. Keeps photos of people, drops logos, trophies, crowds,
+   * empty fields, badges. If there is no description, keep it (fail-open).
+   */
+  private isPersonImage(description?: string): boolean {
+    if (!description) return true; // no description → keep (fail-open)
+
+    // MinerU adds a boilerplate "(no visible text or symbols)" and often
+    // mentions incidental "logo" on jerseys — strip so they don't mislead.
+    const cleaned = description
+      .toLowerCase()
+      .replace(/\(no\s+(?:visible|readable)\s+text[^)]*\)/g, '');
+
+    // Positives take priority: if a person is clearly present, keep the image
+    // even if a logo/badge appears on their jersey in the background.
+    const positives = [
+      'man',
+      'woman',
+      'player',
+      'portrait',
+      'person',
+      'people',
+      'footballer',
+      'goalkeeper',
+      'coach',
+      'dribbl',
+      'competing for the ball',
+    ];
+    if (positives.some((p) => cleaned.includes(p))) return true;
+
+    // No person detected → drop only if it's clearly a non-person subject.
+    const negatives = [
+      'logo',
+      'badge',
+      'crest',
+      'emblem',
+      'trophy',
+      'medal',
+      'crowd',
+      'spectator',
+      'signage',
+      'banner',
+      'scoreboard',
+    ];
+    if (negatives.some((n) => cleaned.includes(n))) return false;
+
+    // Ambiguous, no clear person and no clear negative → keep (fail-open).
+    return true;
   }
 }

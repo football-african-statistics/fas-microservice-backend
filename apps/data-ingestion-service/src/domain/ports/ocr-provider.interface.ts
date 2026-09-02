@@ -13,6 +13,8 @@ export interface OcrImage {
   data: string;
   /** MIME type (e.g. "image/jpeg", "image/png") */
   contentType: string;
+  /** VLM description of the image content (used to filter people vs logos/trophies) */
+  description?: string;
 }
 
 export interface OcrProvider {
