@@ -5,5 +5,6 @@ export class ReviewDocumentCommand {
     public readonly reviewedBy: string,
     public readonly notes?: string,
     public readonly correctedData?: Record<string, any>,
+    public readonly resolvedReferences?: Record<string, string>,
   ) {}
 }

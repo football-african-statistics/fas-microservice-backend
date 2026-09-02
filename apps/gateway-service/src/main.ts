@@ -29,7 +29,11 @@ async function tryBootstrap(): Promise<void> {
   const host = process.env.GATEWAY_HOST ?? '0.0.0.0';
   const isProduction = process.env.NODE_ENV === 'production';
 
-  const adapter = new FastifyAdapter({ trustProxy: true, logger: false });
+  const adapter = new FastifyAdapter({
+    trustProxy: true,
+    logger: false,
+    bodyLimit: 50 * 1024 * 1024, //50MB
+  });
 
   const getAllowedOrigins = (): string[] | string => {
     const origins = process.env.ALLOWED_ORIGINS;

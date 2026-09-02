@@ -16,6 +16,7 @@ import { typeOrmAsyncConfig } from '@infrastructure/config/typeorm.config';
 import { CommandHandlers } from '@application/commands';
 import { QueryHandlers } from '@application/queries';
 import { StandingsService } from '@application/services/standings.service';
+import { IngestionEventListener } from '@application/listeners/ingestion-event.listener';
 
 @Module({
   imports: [
@@ -38,6 +39,7 @@ import { StandingsService } from '@application/services/standings.service';
     ...Resolvers,
     ...CommandHandlers,
     ...QueryHandlers,
+    IngestionEventListener,
   ],
 })
 export class AppModule {}

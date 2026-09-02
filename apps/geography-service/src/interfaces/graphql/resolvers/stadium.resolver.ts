@@ -1,7 +1,7 @@
 import { Resolver, Query, Args, Mutation, ID, ObjectType } from '@nestjs/graphql';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { UseGuards } from '@nestjs/common';
-import { JwtAuthGuard, RolesGuard, Roles, Paginated, PaginationArgs } from '@fas/shared';
+import { JwtAuthGuard, RolesGuard, Roles, Paginated, PaginatedSearchArgs } from '@fas/shared';
 
 import { GetStadiumsQuery } from '@application/queries/stadium/get-stadiums.query';
 import { GetStadiumByIdQuery } from '@application/queries/stadium/get-stadium-by-id.query';
@@ -13,21 +13,21 @@ import { UpdateStadiumInput } from '@interfaces/graphql/inputs/stadium/update-st
 import { StadiumType } from '@interfaces/graphql/types/stadium.type';
 
 @ObjectType()
-class StadiumsResponse extends Paginated(StadiumType) { }
+class StadiumsResponse extends Paginated(StadiumType) {}
 
 @Resolver(() => StadiumType)
 export class StadiumResolver {
   constructor(
     private readonly queryBus: QueryBus,
     private readonly commandBus: CommandBus,
-  ) { }
+  ) {}
 
   @Query(() => StadiumsResponse, {
     name: 'stadiums',
-    description: 'List all stadiums ',
+    description: 'List stadiums, optionally filtered by name',
   })
-  async getStadiums(@Args() { page, limit }: PaginationArgs) {
-    return this.queryBus.execute(new GetStadiumsQuery(page, limit));
+  async getStadiums(@Args() { page, limit, name }: PaginatedSearchArgs) {
+    return this.queryBus.execute(new GetStadiumsQuery(page, limit, name));
   }
 
   @Query(() => StadiumType, {
@@ -55,12 +55,8 @@ export class StadiumResolver {
     name: 'stadiumUpdate',
     description: 'Update a stadium. Requires SUPER_ADMIN.',
   })
-  async stadiumUpdate(
-    @Args('input') input: UpdateStadiumInput,
-  ) {
-    return this.commandBus.execute(
-      new UpdateStadiumCommand({ ...input }),
-    );
+  async stadiumUpdate(@Args('input') input: UpdateStadiumInput) {
+    return this.commandBus.execute(new UpdateStadiumCommand({ ...input }));
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)

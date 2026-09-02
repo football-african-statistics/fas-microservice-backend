@@ -3,12 +3,13 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { ConfigService } from '@nestjs/config';
 import { Worker, Job } from 'bullmq';
-import { OcrProvider, OCR_PROVIDER } from '@domain/ports/ocr-provider.interface';
+import { OcrProvider, OcrImage, OCR_PROVIDER } from '@domain/ports/ocr-provider.interface';
 import { LlmExtractor, LLM_EXTRACTOR } from '@domain/ports/llm-extractor.interface';
 import { DocumentNotifier, DOCUMENT_NOTIFIER } from '@domain/ports/document-notifier.interface';
 import { MediaService } from '@fas/shared';
 import { IngestionDocumentOrmEntity } from '@infrastructure/persistence/postgres/entities/ingestion-document.orm-entity';
 import { DocumentType, DocumentStatus, DocumentProgressStatus } from '@domain/enums';
+import { DocumentQualityService } from '@application/services/document-quality.service';
 
 export interface OcrJobData {
   documentId: string;
@@ -24,6 +25,7 @@ export class OcrExtractionWorker implements OnModuleInit {
     @Inject(LLM_EXTRACTOR) private readonly llmExtractor: LlmExtractor,
     @Inject(DOCUMENT_NOTIFIER) private readonly notifier: DocumentNotifier,
     private readonly mediaService: MediaService,
+    private readonly qualityService: DocumentQualityService,
     @InjectRepository(IngestionDocumentOrmEntity)
     private readonly docRepo: Repository<IngestionDocumentOrmEntity>,
     private readonly config: ConfigService,
@@ -54,6 +56,8 @@ export class OcrExtractionWorker implements OnModuleInit {
       // 1. Update status to PROCESSING, clear previous errors
       doc.status = DocumentStatus.PROCESSING;
       doc.errorMessage = undefined;
+      // Preserve additionalFiles metadata before clearing extractedData
+      const additionalFiles: string[] = doc.extractedData?.additionalFiles || [];
       doc.extractedData = undefined;
       await this.docRepo.save(doc);
 
@@ -64,49 +68,94 @@ export class OcrExtractionWorker implements OnModuleInit {
         message: 'Starting to process OCR',
       });
 
-      // 2. Download file from S3
+      // 2. Download file(s) from S3
       const fileUrl = await this.mediaService.getReadUrl(doc.s3Key);
       const response = await fetch(fileUrl);
       const fileBuffer = Buffer.from(await response.arrayBuffer());
 
-      // 3. Submit to MinerU
-      const taskId = await this.ocrProvider.submitTask(
-        fileBuffer,
-        doc.originalFilename,
-        doc.contentType,
-      );
-      doc.mineruTaskId = taskId;
-      await this.docRepo.save(doc);
-
-      await this.notifier.notifyProgress({
-        documentId,
-        documentType: doc.documentType,
-        status: DocumentProgressStatus.OCR_SUBMITTED,
-        message: `OCR in queue (task ${taskId})`,
-      });
-
-      // 4. Poll until complete
-      let result = await this.ocrProvider.getTaskStatus(taskId);
-      let attempts = 0;
-      while (result.status !== 'completed' && result.status !== 'failed' && attempts < 60) {
-        await this.delay(5000);
-        result = await this.ocrProvider.getTaskStatus(taskId);
-        attempts++;
+      // Check for additional files (multi-page uploads)
+      const allBuffers: { buffer: Buffer; filename: string; contentType: string }[] = [
+        { buffer: fileBuffer, filename: doc.originalFilename, contentType: doc.contentType },
+      ];
+      for (let i = 0; i < additionalFiles.length; i++) {
+        const url = await this.mediaService.getReadUrl(additionalFiles[i]);
+        const res = await fetch(url);
+        allBuffers.push({
+          buffer: Buffer.from(await res.arrayBuffer()),
+          filename: `${doc.originalFilename}_page${i + 2}`,
+          contentType: doc.contentType,
+        });
       }
 
-      if (result.status === 'failed') {
-        throw new Error(`MinerU failed: ${result.error}`);
+      // 3. Submit all files to MinerU and concatenate results
+      let combinedMarkdown = '';
+      let allImages: OcrImage[] = [];
+      let mainTaskId = '';
+
+      for (const file of allBuffers) {
+        const taskId = await this.ocrProvider.submitTask(
+          file.buffer,
+          file.filename,
+          file.contentType,
+        );
+        if (!mainTaskId) mainTaskId = taskId;
+
+        await this.notifier.notifyProgress({
+          documentId,
+          documentType: doc.documentType,
+          status: DocumentProgressStatus.OCR_SUBMITTED,
+          message: `OCR in queue (${allBuffers.indexOf(file) + 1}/${allBuffers.length})`,
+        });
+
+        // Poll until complete
+        let result = await this.ocrProvider.getTaskStatus(taskId);
+        let attempts = 0;
+        while (result.status !== 'completed' && result.status !== 'failed' && attempts < 60) {
+          await this.delay(5000);
+          result = await this.ocrProvider.getTaskStatus(taskId);
+          attempts++;
+        }
+
+        if (result.status === 'failed') {
+          throw new Error(`MinerU failed on file ${file.filename}: ${result.error}`);
+        }
+
+        const fileResult = await this.ocrProvider.getTaskResult(taskId);
+        combinedMarkdown += (fileResult.markdownContent || '') + '\n\n---\n\n';
+        if (fileResult.images) {
+          allImages = [...allImages, ...fileResult.images];
+        }
       }
 
-      // 5. Get OCR result
-      const ocrResult = await this.ocrProvider.getTaskResult(taskId);
-      doc.ocrRawText = ocrResult.markdownContent || '';
+      doc.mineruTaskId = mainTaskId;
+      doc.ocrRawText = combinedMarkdown.trim();
       await this.docRepo.save(doc);
 
-      // 5b. Upload extracted images to S3
+      // 5c. Save OCR markdown to local file for debugging/manual testing
+      const debugDir = this.config.get('OCR_DEBUG_DIR', '');
+      if (debugDir) {
+        try {
+          const fs = await import('fs/promises');
+          const path = await import('path');
+          await fs.mkdir(debugDir, { recursive: true });
+          const filename = `${documentId}_${doc.documentType}_${Date.now()}.md`;
+          await fs.writeFile(path.join(debugDir, filename), doc.ocrRawText, 'utf-8');
+          this.logger.log(`OCR markdown saved: ${path.join(debugDir, filename)}`);
+        } catch (err: any) {
+          this.logger.warn(`Failed to save OCR debug file: ${err.message}`);
+        }
+      }
+
+      // Use combined result for downstream processing
+      const ocrResult = { images: allImages };
+
+      // 5b. Upload extracted images to S3 (only for PLAYER_CV and COACH_PROFILE)
       const imageUrls: string[] = [];
+      const shouldExtractImages =
+        doc.documentType === DocumentType.PLAYER_CV ||
+        doc.documentType === DocumentType.COACH_PROFILE;
       const cdnUrl = this.config.get<string>('CDN_URL', '');
-      if (ocrResult.images && ocrResult.images.length > 0) {
+      if (shouldExtractImages && ocrResult.images && ocrResult.images.length > 0) {
         for (const image of ocrResult.images) {
           try {
             const imageBuffer = Buffer.from(image.data, 'base64');
@@ -133,6 +182,26 @@ export class OcrExtractionWorker implements OnModuleInit {
         message: 'OCR completed',
         ocrRawText: doc.ocrRawText,
       });
+
+      // 5c. Post-OCR quality check
+      const ocrQuality = this.qualityService.validatePostOcr(doc.ocrRawText);
+      if (!ocrQuality.valid) {
+        doc.status = DocumentStatus.POOR_QUALITY;
+        doc.errorMessage = ocrQuality.issues.join('; ');
+        await this.docRepo.save(doc);
+
+        await this.notifier.notifyProgress({
+          documentId,
+          documentType: doc.documentType,
+          status: DocumentProgressStatus.FAILED,
+          message: `Poor document quality (score: ${ocrQuality.score}/100)`,
+          error: ocrQuality.issues.join('; '),
+          ocrRawText: doc.ocrRawText,
+        });
+
+        this.logger.warn(`Document ${documentId} rejected: poor OCR quality (${ocrQuality.score})`);
+        return;
+      }
 
       this.logger.log(`OCR completed for document ${documentId}, extracting with LLM...`);
 

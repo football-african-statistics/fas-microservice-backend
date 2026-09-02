@@ -7,6 +7,7 @@ coverage/
 .kiro/
 docs/
 public/
+ocr-debug/
 
 tsconfig.build.tsbuildinfo
 *.tsbuildinfo

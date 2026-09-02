@@ -1,7 +1,7 @@
 import { Resolver, Query, Args, Mutation, ID, ObjectType } from '@nestjs/graphql';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { UseGuards } from '@nestjs/common';
-import { JwtAuthGuard, RolesGuard, Roles, Paginated, PaginationArgs } from '@fas/shared';
+import { JwtAuthGuard, RolesGuard, Roles, Paginated, PaginatedSearchArgs } from '@fas/shared';
 
 import { GetCompetitionsQuery } from '@application/queries/competition/get-competitions.query';
 import { GetCompetitionByIdQuery } from '@application/queries/competition/get-competition-by-id.query';
@@ -24,10 +24,10 @@ export class CompetitionResolver {
 
   @Query(() => CompetitionsResponse, {
     name: 'competitions',
-    description: 'List all competitions',
+    description: 'List competitions, optionally filtered by name',
   })
-  async getCompetitions(@Args() pagination: PaginationArgs) {
-    return this.queryBus.execute(Object.assign(new GetCompetitionsQuery(), pagination));
+  async getCompetitions(@Args() args: PaginatedSearchArgs) {
+    return this.queryBus.execute(Object.assign(new GetCompetitionsQuery(), args));
   }
 
   @Query(() => CompetitionType, {

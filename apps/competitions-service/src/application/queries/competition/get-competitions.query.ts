@@ -1,3 +1,3 @@
-import { PaginationArgs } from '@fas/shared';
+import { PaginatedSearchArgs } from '@fas/shared';
 
-export class GetCompetitionsQuery extends PaginationArgs {}
+export class GetCompetitionsQuery extends PaginatedSearchArgs {}

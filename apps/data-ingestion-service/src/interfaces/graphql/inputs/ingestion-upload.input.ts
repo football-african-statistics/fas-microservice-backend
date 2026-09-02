@@ -1,6 +1,6 @@
 import { InputType, Field } from '@nestjs/graphql';
 import { DocumentType } from '@domain/enums';
-import { IsDataURI, IsEnum, IsString } from 'class-validator';
+import { IsDataURI, IsEnum, IsString, IsArray, ArrayMinSize } from 'class-validator';
 
 @InputType()
 export class IngestionUploadInput {
@@ -12,7 +12,12 @@ export class IngestionUploadInput {
   @IsString()
   filename!: string;
 
-  @Field({ description: 'Data URI: data:<contentType>;base64,<content>' })
-  @IsDataURI()
-  file!: string;
+  @Field(() => [String], {
+    description:
+      'Array of Data URIs: data:<contentType>;base64,<content>. Multiple files for multi-page documents.',
+  })
+  @IsArray()
+  @ArrayMinSize(1)
+  @IsDataURI({ each: true })
+  files!: string[];
 }

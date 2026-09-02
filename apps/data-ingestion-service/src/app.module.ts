@@ -10,6 +10,7 @@ import { Entities } from '@infrastructure/persistence/postgres/entities';
 import { Resolvers } from '@interfaces/graphql/resolvers';
 import { CommandHandlers } from '@application/commands';
 import { OcrExtractionWorker } from '@application/workers';
+import { DocumentQualityService } from '@application/services/document-quality.service';
 import {
   MineruAdapter,
   DocumentNotifierGrpcAdapter,
@@ -38,6 +39,7 @@ import { typeOrmAsyncConfig } from '@infrastructure/config/typeorm.config';
     { provide: OCR_PROVIDER, useClass: MineruAdapter },
     LlmExtractorProvider,
     { provide: DOCUMENT_NOTIFIER, useClass: DocumentNotifierGrpcAdapter },
+    DocumentQualityService,
     OcrExtractionWorker,
     ...Resolvers,
     ...CommandHandlers,

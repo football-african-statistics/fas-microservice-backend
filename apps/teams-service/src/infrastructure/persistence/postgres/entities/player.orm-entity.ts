@@ -5,10 +5,13 @@ import {
   CreateDateColumn,
   UpdateDateColumn,
   ManyToOne,
+  OneToMany,
   JoinColumn,
 } from 'typeorm';
 import type { Relation } from 'typeorm';
 import type { TeamOrmEntity } from './team.orm-entity';
+import { PlayerInternationalCapOrmEntity } from './player-international-cap.orm-entity';
+import { PlayerAchievementOrmEntity } from './player-achievement.orm-entity';
 
 @Entity('player')
 export class PlayerOrmEntity {
@@ -64,6 +67,12 @@ export class PlayerOrmEntity {
     name: 'data_tier',
   })
   dataTier!: string;
+
+  @OneToMany(() => PlayerInternationalCapOrmEntity, (cap) => cap.player)
+  internationalCaps!: PlayerInternationalCapOrmEntity[];
+
+  @OneToMany(() => PlayerAchievementOrmEntity, (ach) => ach.player)
+  achievements!: PlayerAchievementOrmEntity[];
 
   @CreateDateColumn()
   createdAt!: Date;

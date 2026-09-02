@@ -8,6 +8,7 @@ export enum DocumentStatus {
   REVIEW = 'REVIEW',
   APPROVED = 'APPROVED',
   REJECTED = 'REJECTED',
+  POOR_QUALITY = 'POOR_QUALITY',
 }
 
 registerEnumType(DocumentStatus, {

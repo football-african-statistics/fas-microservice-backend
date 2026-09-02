@@ -1,4 +1,6 @@
 import { ObjectType, Field, ID, Int } from '@nestjs/graphql';
+import { PlayerInternationalCapType } from './player-international-cap.type';
+import { PlayerAchievementType } from './player-achievement.type';
 
 @ObjectType({ description: 'Football player entity' })
 export class PlayerType {
@@ -40,6 +42,18 @@ export class PlayerType {
 
   @Field({ nullable: true, description: 'Team ID' })
   teamId?: string;
+
+  @Field(() => [PlayerInternationalCapType], {
+    nullable: true,
+    description: 'International caps (from OCR CVs)',
+  })
+  internationalCaps?: PlayerInternationalCapType[];
+
+  @Field(() => [PlayerAchievementType], {
+    nullable: true,
+    description: 'Achievements (from OCR CVs)',
+  })
+  achievements?: PlayerAchievementType[];
 
   @Field({ description: 'Creation date' })
   createdAt!: Date;

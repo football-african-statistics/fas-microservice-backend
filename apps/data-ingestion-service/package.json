@@ -14,10 +14,10 @@
     "@apollo/server": "^5.5.1",
     "@apollo/subgraph": "^2.14.1",
     "@as-integrations/fastify": "^3.1.0",
+    "@aws-sdk/client-bedrock-runtime": "^3.712.0",
     "@fas/helpers": "workspace:*",
     "@fas/shared": "workspace:*",
     "@fastify/multipart": "^10.1.0",
-    "@aws-sdk/client-bedrock-runtime": "^3.712.0",
     "@grpc/grpc-js": "^1.12.6",
     "@grpc/proto-loader": "^0.7.13",
     "@nestjs/apollo": "^13.4.2",
@@ -46,6 +46,7 @@
     "pg": "^8.16.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.0",
+    "sharp": "^0.35.3",
     "typeorm": "^0.3.24"
   },
   "devDependencies": {

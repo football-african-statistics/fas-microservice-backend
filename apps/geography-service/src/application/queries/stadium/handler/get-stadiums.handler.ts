@@ -1,6 +1,6 @@
 import { IQueryHandler, QueryHandler } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Repository, ILike } from 'typeorm';
 import { buildPaginationMeta } from '@fas/shared';
 import { GetStadiumsQuery } from '../get-stadiums.query';
 import { StadiumOrmEntity } from '@infrastructure/persistence/postgres/entities/stadium.orm-entity';
@@ -13,8 +13,12 @@ export class GetStadiumsHandler implements IQueryHandler<GetStadiumsQuery> {
   ) {}
 
   async execute(query: GetStadiumsQuery) {
-    const { page, limit } = query;
+    const { page, limit, name } = query;
+
+    const where = name ? { name: ILike(`%${name}%`) } : undefined;
+
     const [items, total] = await this.repo.findAndCount({
+      where,
       skip: (page - 1) * limit,
       take: limit,
       order: { name: 'ASC' },

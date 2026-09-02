@@ -1,3 +1,3 @@
-import { PaginationArgs } from '@fas/shared';
+import { PaginatedSearchArgs } from '@fas/shared';
 
-export class GetPlayersQuery extends PaginationArgs {}
+export class GetPlayersQuery extends PaginatedSearchArgs {}

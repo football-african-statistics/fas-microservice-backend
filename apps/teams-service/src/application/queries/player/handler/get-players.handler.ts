@@ -1,6 +1,6 @@
 import { IQueryHandler, QueryHandler } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Repository, ILike } from 'typeorm';
 import { buildPaginationMeta } from '@fas/shared';
 import { GetPlayersQuery } from '../get-players.query';
 import { PlayerOrmEntity } from '@infrastructure/persistence/postgres/entities/player.orm-entity';
@@ -13,12 +13,18 @@ export class GetPlayersHandler implements IQueryHandler<GetPlayersQuery> {
   ) {}
 
   async execute(query: GetPlayersQuery) {
-    const { page, limit } = query;
+    const { page, limit, name } = query;
+
+    const where = name
+      ? [{ lastName: ILike(`%${name}%`) }, { firstName: ILike(`%${name}%`) }]
+      : undefined;
+
     const [items, total] = await this.repo.findAndCount({
+      where,
       skip: (page - 1) * limit,
       take: limit,
       order: { lastName: 'ASC' },
-      relations: ['team'],
+      relations: ['team', 'internationalCaps', 'achievements'],
     });
     return { items, meta: buildPaginationMeta(total, page, limit) };
   }

@@ -1,7 +1,7 @@
 import { Resolver, Query, Args, Mutation, ID, ObjectType } from '@nestjs/graphql';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { UseGuards } from '@nestjs/common';
-import { JwtAuthGuard, RolesGuard, Roles, Paginated, PaginationArgs } from '@fas/shared';
+import { JwtAuthGuard, RolesGuard, Roles, Paginated, PaginatedSearchArgs } from '@fas/shared';
 import { FederationType } from '@interfaces/graphql/types/federation.type';
 import { GetFederationsQuery } from '@application/queries/federation/get-federations.query';
 import { GetFederationByIdQuery } from '@application/queries/federation/get-federation-by-id.query';
@@ -12,21 +12,21 @@ import { UpdateFederationCommand } from '@application/commands/federation/update
 import { DeleteFederationCommand } from '@application/commands/federation/delete-federation.command';
 
 @ObjectType()
-class FederationsResponse extends Paginated(FederationType) { }
+class FederationsResponse extends Paginated(FederationType) {}
 
 @Resolver(() => FederationType)
 export class FederationResolver {
   constructor(
     private readonly queryBus: QueryBus,
     private readonly commandBus: CommandBus,
-  ) { }
+  ) {}
 
   @Query(() => FederationsResponse, {
     name: 'federations',
-    description: 'List all federations ',
+    description: 'List federations, optionally filtered by name',
   })
-  async getFederations(@Args() { page, limit }: PaginationArgs) {
-    return this.queryBus.execute(new GetFederationsQuery(page, limit));
+  async getFederations(@Args() { page, limit, name }: PaginatedSearchArgs) {
+    return this.queryBus.execute(new GetFederationsQuery(page, limit, name));
   }
 
   @Query(() => FederationType, {
@@ -54,12 +54,8 @@ export class FederationResolver {
     name: 'federationUpdate',
     description: 'Update a federation. Requires SUPER_ADMIN.',
   })
-  async federationUpdate(
-    @Args('input') input: UpdateFederationInput,
-  ) {
-    return this.commandBus.execute(
-      new UpdateFederationCommand({ ...input }),
-    );
+  async federationUpdate(@Args('input') input: UpdateFederationInput) {
+    return this.commandBus.execute(new UpdateFederationCommand({ ...input }));
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)

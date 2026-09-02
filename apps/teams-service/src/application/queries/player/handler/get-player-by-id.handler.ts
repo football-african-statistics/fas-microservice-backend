@@ -12,6 +12,9 @@ export class GetPlayerByIdHandler implements IQueryHandler<GetPlayerByIdQuery> {
   ) {}
 
   async execute(query: GetPlayerByIdQuery) {
-    return this.repo.findOne({ where: { id: query.id }, relations: ['team'] });
+    return this.repo.findOne({
+      where: { id: query.id },
+      relations: ['team', 'internationalCaps', 'achievements'],
+    });
   }
 }
