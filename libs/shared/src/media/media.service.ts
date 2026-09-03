@@ -6,6 +6,7 @@ import {
   DeleteObjectCommand,
   GetObjectCommand,
   ListObjectsV2Command,
+  CopyObjectCommand,
 } from '@aws-sdk/client-s3';
 import { CloudFrontClient, CreateInvalidationCommand } from '@aws-sdk/client-cloudfront';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
@@ -189,6 +190,38 @@ export class MediaService {
     const publicUrl = this.getPublicUrl(key);
     this.logger.debug(`Uploaded: ${key} (${body.length} bytes)`);
 
+    return { key, publicUrl };
+  }
+
+  /**
+   * Copy an object within the bucket to a new key (server-side copy, no download).
+   * Used to move an ingestion image to a permanent location (e.g. players/<id>/…)
+   * so the entity's image survives deletion of the source ingestion document.
+   * @param sourceKey - existing S3 key
+   * @param destFolder - destination folder, e.g. 'players/<playerId>'
+   * @param filename - destination filename (extension preserved from source if omitted)
+   * @returns the new key and its public URL
+   */
+  async copy(
+    sourceKey: string,
+    destFolder: string,
+    filename?: string,
+  ): Promise<{ key: string; publicUrl: string }> {
+    const ext = sourceKey.includes('.') ? sourceKey.slice(sourceKey.lastIndexOf('.')) : '';
+    const name = filename ?? `${Date.now()}${ext}`;
+    const sanitized = name.replace(/[^a-zA-Z0-9._-]/g, '_');
+    const key = `${destFolder}/${sanitized}`;
+
+    await this.s3.send(
+      new CopyObjectCommand({
+        Bucket: this.bucket,
+        CopySource: `${this.bucket}/${encodeURIComponent(sourceKey).replace(/%2F/g, '/')}`,
+        Key: key,
+      }),
+    );
+
+    const publicUrl = this.getPublicUrl(key);
+    this.logger.debug(`Copied ${sourceKey} → ${key}`);
     return { key, publicUrl };
   }
 

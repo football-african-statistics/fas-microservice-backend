@@ -2,7 +2,13 @@ import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { CommandBus } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { EventBusService, EVENTS, IngestionApprovedPayload, DomainEvent } from '@fas/shared';
+import {
+  EventBusService,
+  EVENTS,
+  IngestionApprovedPayload,
+  DomainEvent,
+  MediaService,
+} from '@fas/shared';
 import { CreatePlayerCommand } from '@application/commands/player/create-player.command';
 import { CreateCoachCommand } from '@application/commands/coach/create-coach.command';
 import { CreateRefereeCommand } from '@application/commands/referee/create-referee.command';
@@ -12,6 +18,8 @@ import { CreateRefereeInput } from '@interfaces/graphql/inputs/create-referee.in
 import { PlayerOrmEntity } from '@infrastructure/persistence/postgres/entities/player.orm-entity';
 import { PlayerInternationalCapOrmEntity } from '@infrastructure/persistence/postgres/entities/player-international-cap.orm-entity';
 import { PlayerAchievementOrmEntity } from '@infrastructure/persistence/postgres/entities/player-achievement.orm-entity';
+import { PlayerAttributeOrmEntity } from '@infrastructure/persistence/postgres/entities/player-attribute.orm-entity';
+import { PlayerAttributeScoreOrmEntity } from '@infrastructure/persistence/postgres/entities/player-attribute-score.orm-entity';
 import { CoachOrmEntity } from '@infrastructure/persistence/postgres/entities/coach.orm-entity';
 import { RefereeOrmEntity } from '@infrastructure/persistence/postgres/entities/referee.orm-entity';
 
@@ -24,12 +32,17 @@ export class IngestionEventListener implements OnModuleInit {
   constructor(
     private readonly eventBus: EventBusService,
     private readonly commandBus: CommandBus,
+    private readonly mediaService: MediaService,
     @InjectRepository(PlayerOrmEntity)
     private readonly playerRepo: Repository<PlayerOrmEntity>,
     @InjectRepository(PlayerInternationalCapOrmEntity)
     private readonly capRepo: Repository<PlayerInternationalCapOrmEntity>,
     @InjectRepository(PlayerAchievementOrmEntity)
     private readonly achievementRepo: Repository<PlayerAchievementOrmEntity>,
+    @InjectRepository(PlayerAttributeOrmEntity)
+    private readonly attributeRepo: Repository<PlayerAttributeOrmEntity>,
+    @InjectRepository(PlayerAttributeScoreOrmEntity)
+    private readonly attributeScoreRepo: Repository<PlayerAttributeScoreOrmEntity>,
     @InjectRepository(CoachOrmEntity)
     private readonly coachRepo: Repository<CoachOrmEntity>,
     @InjectRepository(RefereeOrmEntity)
@@ -76,8 +89,14 @@ export class IngestionEventListener implements OnModuleInit {
     const lastName = this.asString(data.lastName) ?? 'Unknown';
     const dob = this.toIsoDate(data.dateOfBirth);
 
+    // Resolved current-club UUID sent by the front (validated as a real UUID
+    // so a raw club name never leaks into team_id).
+    const teamId = this.resolveClubId(references);
+
     // 1. Admin chose to reuse an existing player.
     if (references.playerId) {
+      await this.applyCurrentClub(references.playerId, teamId);
+      await this.applyProfileImage(references.playerId, data);
       await this.persistPlayerCareer(references.playerId, data, references);
       this.logger.log(`Reusing existing PLAYER ${references.playerId} (PLAYER_CV)`);
       return references.playerId;
@@ -88,6 +107,8 @@ export class IngestionEventListener implements OnModuleInit {
       where: { firstName, lastName },
     });
     if (existing) {
+      await this.applyCurrentClub(existing.id, teamId);
+      await this.applyProfileImage(existing.id, data);
       await this.persistPlayerCareer(existing.id, data, references);
       this.logger.log(`Reusing existing PLAYER ${existing.id} found by name`);
       return existing.id;
@@ -99,16 +120,75 @@ export class IngestionEventListener implements OnModuleInit {
       dateOfBirth: dob,
       nationality: this.nationality(data.nationality),
       position: this.playerRole(data.position),
-      teamId: references.currentClubId || references.currentClub || undefined,
+      teamId,
       shirtNumber: this.asNumber(data.shirtNumber),
       heightCm: this.asNumber(data.heightCm),
       weightKg: this.asNumber(data.weightKg),
       preferredFoot: this.preferredFoot(data.preferredFoot),
     };
     const entity = await this.commandBus.execute(new CreatePlayerCommand(input));
+    await this.applyProfileImage(entity.id, data);
     await this.persistPlayerCareer(entity.id, data, references);
     this.logger.log(`Created PLAYER ${entity.id} from PLAYER_CV`);
     return entity.id;
+  }
+
+  /**
+   * Copies the admin-selected profile image to a permanent location
+   * (players/<playerId>/…) and stores its key on the player. The chosen key
+   * comes in `data.profileImageKey` and must be one of the extracted
+   * `imageKeys`. Copying decouples the player image from the ingestion document,
+   * so deleting the document later does not break the player's photo.
+   */
+  private async applyProfileImage(playerId: string, data: Record<string, any>): Promise<void> {
+    const chosen = this.asString(data.profileImageKey);
+    if (!chosen) return;
+
+    // Guard: only accept a key that was part of the extracted images.
+    const imageKeys = Array.isArray(data.imageKeys) ? data.imageKeys.map(String) : [];
+    if (imageKeys.length > 0 && !imageKeys.includes(chosen)) {
+      this.logger.warn(
+        `profileImageKey "${chosen}" is not among the document's imageKeys; skipping`,
+      );
+      return;
+    }
+
+    try {
+      const { key } = await this.mediaService.copy(chosen, `players/${playerId}`, 'avatar');
+      await this.playerRepo.update({ id: playerId }, { imageKey: key });
+      this.logger.log(`Set profile image ${key} on player ${playerId}`);
+    } catch (err: any) {
+      this.logger.error(`Failed to set profile image for player ${playerId}: ${err.message}`);
+    }
+  }
+
+  /**
+   * Resolves the current-club team UUID from the review references. Only accepts
+   * a valid UUID (currentClubId, or currentClub when it is itself a UUID) so a
+   * plain club name is never stored as team_id.
+   */
+  private resolveClubId(references: Record<string, string>): string | undefined {
+    if (this.isUuid(references.currentClubId)) return references.currentClubId;
+    if (this.isUuid(references.currentClub)) return references.currentClub;
+    return undefined;
+  }
+
+  /**
+   * Sets the player's current club when a resolved teamId is provided. Applies
+   * on every path (create AND reuse) so approving a CV keeps the club in sync.
+   * Never clears an existing team when no club was resolved.
+   */
+  private async applyCurrentClub(playerId: string, teamId?: string): Promise<void> {
+    if (!teamId) return;
+    await this.playerRepo.update({ id: playerId }, { teamId });
+    this.logger.log(`Set current club ${teamId} on player ${playerId}`);
+  }
+
+  private isUuid(value?: string): value is string {
+    return (
+      typeof value === 'string' &&
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)
+    );
   }
 
   /**
@@ -162,6 +242,73 @@ export class IngestionEventListener implements OnModuleInit {
       );
       this.logger.log(`Persisted ${achievements.length} achievements for player ${playerId}`);
     }
+
+    await this.persistPlayerAttributes(playerId, data);
+  }
+
+  /**
+   * Persists player attributes (opt-in). Each attribute is find-or-created in
+   * the `player_attribute` catalog by `code`, then a score row is linked to the
+   * player. TECHNICAL attributes carry a numeric scoreValue; FITNESS/PSYCHE/
+   * QUALITY attributes are flags (scoreValue null).
+   */
+  private async persistPlayerAttributes(playerId: string, data: Record<string, any>) {
+    const attributes = Array.isArray(data.attributes) ? data.attributes : [];
+    if (attributes.length === 0) return;
+
+    const scoreRows: Partial<PlayerAttributeScoreOrmEntity>[] = [];
+
+    for (const a of attributes) {
+      const code = this.attributeCode(a.code ?? a.displayName);
+      if (!code) continue;
+
+      const displayName = this.asString(a.displayName) ?? code;
+      const category = this.attributeCategory(a.category);
+
+      const attribute = await this.findOrCreateAttribute(code, displayName, category);
+      scoreRows.push({
+        playerId,
+        attributeId: attribute.id,
+        scoreValue: this.asNumber(a.scoreValue),
+      });
+    }
+
+    if (scoreRows.length > 0) {
+      await this.attributeScoreRepo.save(scoreRows);
+      this.logger.log(`Persisted ${scoreRows.length} attributes for player ${playerId}`);
+    }
+  }
+
+  /** Find-or-create a catalog attribute by its unique code. */
+  private async findOrCreateAttribute(
+    code: string,
+    displayName: string,
+    category: string,
+  ): Promise<PlayerAttributeOrmEntity> {
+    const existing = await this.attributeRepo.findOne({ where: { code } });
+    if (existing) return existing;
+    return this.attributeRepo.save(
+      this.attributeRepo.create({ code, displayName, category, isActive: true }),
+    );
+  }
+
+  /** Normalizes an attribute label into an UPPER_SNAKE_CASE code. */
+  private attributeCode(value: unknown): string | undefined {
+    const raw = this.asString(value);
+    if (!raw) return undefined;
+    const code = raw
+      .toUpperCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^A-Z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '');
+    return code || undefined;
+  }
+
+  private attributeCategory(value: unknown): string {
+    const c = (this.asString(value) || '').toUpperCase();
+    if (c === 'TECHNICAL' || c === 'FITNESS' || c === 'PSYCHE' || c === 'QUALITY') return c;
+    return 'QUALITY';
   }
 
   private parseTeamMap(raw?: string): Record<string, string> {

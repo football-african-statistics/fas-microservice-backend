@@ -4,6 +4,7 @@ import { Repository, ILike } from 'typeorm';
 import { buildPaginationMeta } from '@fas/shared';
 import { GetPlayersQuery } from '../get-players.query';
 import { PlayerOrmEntity } from '@infrastructure/persistence/postgres/entities/player.orm-entity';
+import { flattenAttributeScores } from './flatten-attribute-scores';
 
 @QueryHandler(GetPlayersQuery)
 export class GetPlayersHandler implements IQueryHandler<GetPlayersQuery> {
@@ -24,8 +25,15 @@ export class GetPlayersHandler implements IQueryHandler<GetPlayersQuery> {
       skip: (page - 1) * limit,
       take: limit,
       order: { lastName: 'ASC' },
-      relations: ['team', 'internationalCaps', 'achievements'],
+      relations: [
+        'team',
+        'internationalCaps',
+        'achievements',
+        'attributeScores',
+        'attributeScores.attribute',
+      ],
     });
+    items.forEach(flattenAttributeScores);
     return { items, meta: buildPaginationMeta(total, page, limit) };
   }
 }

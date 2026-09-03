@@ -8,7 +8,7 @@
  * context truncation on smaller models; the adapter runs them and merges results.
  */
 
-// ─── PLAYER_CV (4 focused calls) ────────────────────────────────────────────
+// ─── PLAYER_CV (5 focused calls) ────────────────────────────────────────────
 
 export function buildPlayerProfilePrompt(text: string): string {
   return `You are a football data extraction assistant specializing in African football. Extract ONLY the player's basic profile from this document. Return ONLY valid JSON.
@@ -19,7 +19,7 @@ Fields:
 - dateOfBirth (ISO date YYYY-MM-DD or null)
 - nationality (3-letter ISO code: TGO, SEN, CMR, NGA, GHA, CIV, MLI, GUI, BFA, COD, COG, BEN, etc.)
 - position (GOALKEEPER|DEFENDER|MIDFIELDER|FORWARD — map "Défenseur central/Latéral" to DEFENDER, "Milieu" to MIDFIELDER, "Attaquant/Striker" to FORWARD)
-- shirtNumber (number or null)
+- shirtNumber (number 1-99 or null — the jersey/squad number)
 - heightCm (number — convert from meters: 1.78m = 178)
 - weightKg (number or null)
 - preferredFoot (LEFT|RIGHT|AMBIDEXTROUS — "Pied droit" = RIGHT, "Pied gauche" = LEFT)
@@ -33,6 +33,8 @@ RULES:
 - The ALL-CAPS word in the name header is ALWAYS the surname/family name
 - "Nationalité : Togolaise" → "TGO", "Camerounaise" → "CMR", "Sénégalaise" → "SEN", "Nigériane" → "NGA"
 - If no explicit "current club" label, the last/most recent club in career history is the current one
+- shirtNumber: ONLY set it if a jersey/squad number is explicitly labelled, e.g. "Numéro : 10", "N° 9", "Dossard 7", "Maillot 11", "Shirt/Jersey number 4". It must be an integer 1-99.
+- Do NOT confuse shirtNumber with height (1.78), weight (70), age, or a year (2024). If no explicit jersey number label exists, set shirtNumber to null.
 
 Document:
 ${text}
@@ -110,6 +112,35 @@ RULES:
 - "Vainqueur de la Coupe du 27 Avril avec ASCK" → { title: "Vainqueur Coupe du 27 Avril", year: 2022, club: "ASCK" }
 - "2fois Vice Champion du Togo avec ASCK" → { title: "Vice Champion du Togo", year: 2020, club: "ASCK" }
 - Copy the year EXACTLY as written. Extract EVERY achievement listed in the PALMARÈS section.
+
+Document:
+${text}
+
+JSON:`;
+}
+
+export function buildPlayerAttributesPrompt(text: string): string {
+  return `Extract the player's ATTRIBUTES from this football CV. Return ONLY valid JSON.
+
+Field:
+- attributes: array of { code (string), displayName (string), category (TECHNICAL|FITNESS|PSYCHE|QUALITY), scoreValue (number or null) }
+
+CATEGORIES:
+- TECHNICAL → technical abilities that carry a NUMERIC rating/score (0-100), e.g. "Passing 87", "Shooting 90", "Vision 93", "Positioning 90", "Dribbling 80", "Work Rate 88", "Pace 90", "Finishing 92", "Ball Control 90", "Power 90", "Heading 91". scoreValue = the number.
+- FITNESS → physical condition traits WITHOUT a number, e.g. "Energetic", "Stamina", "Strength", "Agility". scoreValue = null.
+- PSYCHE → mental/psychological traits WITHOUT a number, e.g. "Determination", "Confidence", "Discipline", "Composure", "Leadership". scoreValue = null.
+- QUALITY → general qualities/soft skills WITHOUT a number, e.g. "Team Player", "Versatile", "Professional". scoreValue = null.
+
+CODE FORMAT:
+- code = UPPER_SNAKE_CASE of the attribute name in English: "Work Rate" → "WORK_RATE", "Ball Control" → "BALL_CONTROL", "Determination" → "DETERMINATION".
+- displayName = the human-readable name, e.g. "Work Rate", "Ball Control", "Determination".
+
+RULES:
+- If an attribute has a number next to it → TECHNICAL with scoreValue = that number.
+- If an attribute is listed as a trait/quality/flag WITHOUT a number → pick FITNESS, PSYCHE, or QUALITY and set scoreValue = null.
+- Translate French labels to English: "Vitesse" → Pace, "Puissance" → Power, "Détermination" → Determination, "Discipline" → Discipline, "Confiance" → Confidence, "Énergique" → Energetic, "Vision du jeu" → Vision, "Jeu de tête" → Heading, "Finition" → Finishing, "Contrôle de balle" → Ball Control.
+- If the CV lists NO attributes at all, return { "attributes": [] }.
+- Do NOT invent attributes that are not in the document.
 
 Document:
 ${text}

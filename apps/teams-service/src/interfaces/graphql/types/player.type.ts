@@ -1,6 +1,7 @@
 import { ObjectType, Field, ID, Int } from '@nestjs/graphql';
 import { PlayerInternationalCapType } from './player-international-cap.type';
 import { PlayerAchievementType } from './player-achievement.type';
+import { PlayerAttributeScoreType } from './player-attribute-score.type';
 
 @ObjectType({ description: 'Football player entity' })
 export class PlayerType {
@@ -34,6 +35,15 @@ export class PlayerType {
   @Field({ description: 'Preferred foot' })
   preferredFoot!: string;
 
+  @Field({ nullable: true, description: 'S3 key of the profile image (permanent location)' })
+  imageKey?: string;
+
+  @Field({
+    nullable: true,
+    description: 'Short-lived presigned URL for the profile image (generated per query)',
+  })
+  imageUrl?: string;
+
   @Field({ description: 'Whether player is active' })
   isActive!: boolean;
 
@@ -54,6 +64,12 @@ export class PlayerType {
     description: 'Achievements (from OCR CVs)',
   })
   achievements?: PlayerAchievementType[];
+
+  @Field(() => [PlayerAttributeScoreType], {
+    nullable: true,
+    description: 'Attributes: technical scores + fitness/psyche/quality flags (from OCR CVs)',
+  })
+  attributeScores?: PlayerAttributeScoreType[];
 
   @Field({ description: 'Creation date' })
   createdAt!: Date;

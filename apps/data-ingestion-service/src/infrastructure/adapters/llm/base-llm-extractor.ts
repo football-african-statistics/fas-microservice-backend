@@ -5,6 +5,7 @@ import {
   buildPlayerHistoryPrompt,
   buildPlayerCapsPrompt,
   buildPlayerAchievementsPrompt,
+  buildPlayerAttributesPrompt,
   buildSquadListPrompt,
   buildMatchMetadataPrompt,
   buildMatchLineupsPrompt,
@@ -28,13 +29,14 @@ export abstract class BaseLlmExtractor implements LlmExtractor {
   /** Raw model call. Receives an already-cleaned prompt, returns raw text. */
   protected abstract invokeModel(prompt: string): Promise<string>;
 
-  // ── PLAYER_CV: profile + history + caps + achievements (parallel) ──
+  // ── PLAYER_CV: profile + history + caps + achievements + attributes (parallel) ──
   async extractPlayerData(markdownText: string): Promise<ExtractionResult> {
-    const [profile, history, caps, achievements] = await Promise.allSettled([
+    const [profile, history, caps, achievements, attributes] = await Promise.allSettled([
       this.run(buildPlayerProfilePrompt(markdownText)),
       this.run(buildPlayerHistoryPrompt(markdownText)),
       this.run(buildPlayerCapsPrompt(markdownText)),
       this.run(buildPlayerAchievementsPrompt(markdownText)),
+      this.run(buildPlayerAttributesPrompt(markdownText)),
     ]);
 
     const data = {
@@ -42,6 +44,7 @@ export abstract class BaseLlmExtractor implements LlmExtractor {
       ...(history.status === 'fulfilled' ? history.value : {}),
       ...(caps.status === 'fulfilled' ? caps.value : {}),
       ...(achievements.status === 'fulfilled' ? achievements.value : {}),
+      ...(attributes.status === 'fulfilled' ? attributes.value : {}),
     };
     return { data };
   }

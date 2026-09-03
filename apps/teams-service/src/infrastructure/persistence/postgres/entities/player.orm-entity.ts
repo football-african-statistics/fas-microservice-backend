@@ -12,6 +12,7 @@ import type { Relation } from 'typeorm';
 import type { TeamOrmEntity } from './team.orm-entity';
 import { PlayerInternationalCapOrmEntity } from './player-international-cap.orm-entity';
 import { PlayerAchievementOrmEntity } from './player-achievement.orm-entity';
+import { PlayerAttributeScoreOrmEntity } from './player-attribute-score.orm-entity';
 
 @Entity('player')
 export class PlayerOrmEntity {
@@ -57,6 +58,9 @@ export class PlayerOrmEntity {
   })
   preferredFoot!: string;
 
+  @Column({ length: 512, nullable: true, name: 'image_key' })
+  imageKey?: string;
+
   @Column({ default: true, name: 'is_active' })
   isActive!: boolean;
 
@@ -73,6 +77,9 @@ export class PlayerOrmEntity {
 
   @OneToMany(() => PlayerAchievementOrmEntity, (ach) => ach.player)
   achievements!: PlayerAchievementOrmEntity[];
+
+  @OneToMany(() => PlayerAttributeScoreOrmEntity, (attr) => attr.player)
+  attributeScores!: PlayerAttributeScoreOrmEntity[];
 
   @CreateDateColumn()
   createdAt!: Date;

@@ -1,13 +1,18 @@
 import { InputType, Field, ID } from '@nestjs/graphql';
 import GraphQLJSON from 'graphql-type-json';
 import { ReviewDecision } from '@domain/enums';
+import { IsEnum, IsNotEmpty, IsUUID } from 'class-validator';
 
 @InputType()
 export class ReviewDocumentInput {
   @Field(() => ID)
+  @IsUUID()
+  @IsNotEmpty()
   documentId!: string;
 
   @Field(() => ReviewDecision)
+  @IsEnum(ReviewDecision)
+  @IsNotEmpty()
   decision!: ReviewDecision;
 
   @Field({ nullable: true, description: 'Optional review notes' })

@@ -64,16 +64,7 @@ export class IngestionResolver {
     @Args('input') input: ReviewDocumentInput,
     @CurrentUser() user: { email: string },
   ): Promise<boolean> {
-    await this.commandBus.execute(
-      new ReviewDocumentCommand(
-        input.documentId,
-        input.decision,
-        user.email,
-        input.notes,
-        input.correctedData,
-        input.resolvedReferences,
-      ),
-    );
+    await this.commandBus.execute(new ReviewDocumentCommand(input, user.email));
     return true;
   }
 

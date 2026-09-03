@@ -18,7 +18,9 @@ export class ReviewDocumentHandler implements ICommandHandler<ReviewDocumentComm
   ) {}
 
   async execute(command: ReviewDocumentCommand) {
-    const { documentId, decision, reviewedBy, notes, correctedData, resolvedReferences } = command;
+    const { input, reviewedBy } = command;
+
+    const { documentId, decision, notes, correctedData, resolvedReferences } = input;
 
     const doc = await this.repo.findOne({ where: { id: documentId } });
     if (!doc) throw new NotFoundException('Document not found');

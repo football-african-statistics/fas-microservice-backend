@@ -1,7 +1,23 @@
-import { Resolver, Query, Args, Mutation, ID, ObjectType } from '@nestjs/graphql';
+import {
+  Resolver,
+  Query,
+  Args,
+  Mutation,
+  ID,
+  ObjectType,
+  ResolveField,
+  Parent,
+} from '@nestjs/graphql';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { UseGuards } from '@nestjs/common';
-import { JwtAuthGuard, RolesGuard, Roles, Paginated, PaginatedSearchArgs } from '@fas/shared';
+import {
+  JwtAuthGuard,
+  RolesGuard,
+  Roles,
+  Paginated,
+  PaginatedSearchArgs,
+  MediaService,
+} from '@fas/shared';
 
 import { GetPlayersQuery } from '@application/queries/player/get-players.query';
 import { GetPlayerByIdQuery } from '@application/queries/player/get-player-by-id.query';
@@ -20,7 +36,18 @@ export class PlayerResolver {
   constructor(
     private readonly queryBus: QueryBus,
     private readonly commandBus: CommandBus,
+    private readonly mediaService: MediaService,
   ) {}
+
+  /**
+   * Signs the stored imageKey into a short-lived URL per query. The bucket is
+   * private, so a persisted URL would 403 — signed URLs are generated on the fly.
+   */
+  @ResolveField(() => String, { nullable: true })
+  async imageUrl(@Parent() player: PlayerType): Promise<string | null> {
+    if (!player.imageKey) return null;
+    return this.mediaService.getReadUrl(player.imageKey, 3600).catch(() => null);
+  }
 
   @Query(() => PlayersResponse, {
     name: 'players',

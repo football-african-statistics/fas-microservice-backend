@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { GetPlayerByIdQuery } from '../get-player-by-id.query';
 import { PlayerOrmEntity } from '@infrastructure/persistence/postgres/entities/player.orm-entity';
+import { flattenAttributeScores } from './flatten-attribute-scores';
 
 @QueryHandler(GetPlayerByIdQuery)
 export class GetPlayerByIdHandler implements IQueryHandler<GetPlayerByIdQuery> {
@@ -12,9 +13,19 @@ export class GetPlayerByIdHandler implements IQueryHandler<GetPlayerByIdQuery> {
   ) {}
 
   async execute(query: GetPlayerByIdQuery) {
-    return this.repo.findOne({
+    const player = await this.repo.findOne({
       where: { id: query.id },
-      relations: ['team', 'internationalCaps', 'achievements'],
+      relations: [
+        'team',
+        'internationalCaps',
+        'achievements',
+        'attributeScores',
+        'attributeScores.attribute',
+      ],
     });
+    if (player) {
+      flattenAttributeScores(player);
+    }
+    return player;
   }
 }
