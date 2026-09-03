@@ -1,3 +1,5 @@
 import { PaginatedSearchArgs } from '@fas/shared';
 
-export class GetPlayersQuery extends PaginatedSearchArgs {}
+export class GetPlayersQuery extends PaginatedSearchArgs {
+  teamId?: string;
+}

@@ -10,15 +10,9 @@ import {
 } from '@nestjs/graphql';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { UseGuards } from '@nestjs/common';
-import {
-  JwtAuthGuard,
-  RolesGuard,
-  Roles,
-  Paginated,
-  PaginatedSearchArgs,
-  MediaService,
-} from '@fas/shared';
+import { JwtAuthGuard, RolesGuard, Roles, Paginated, MediaService } from '@fas/shared';
 
+import { PlayersArgs } from '@interfaces/graphql/args/players.args';
 import { GetPlayersQuery } from '@application/queries/player/get-players.query';
 import { GetPlayerByIdQuery } from '@application/queries/player/get-player-by-id.query';
 import { CreatePlayerCommand } from '@application/commands/player/create-player.command';
@@ -53,7 +47,7 @@ export class PlayerResolver {
     name: 'players',
     description: 'List all players ',
   })
-  async getPlayers(@Args() args: PaginatedSearchArgs) {
+  async getPlayers(@Args() args: PlayersArgs) {
     return this.queryBus.execute(Object.assign(new GetPlayersQuery(), args));
   }
 

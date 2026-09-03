@@ -329,53 +329,105 @@ export class IngestionEventListener implements OnModuleInit {
   }
 
   private async createSquadPlayers(data: Record<string, any>, references: Record<string, string>) {
-    // A squad list can be a single team (data.players) or a two-team media list
-    // (data.homeTeam / data.awayTeam). Handle both.
-    const groups: { players: any[]; teamId?: string }[] = [];
-
-    if (Array.isArray(data.players)) {
-      groups.push({
-        players: data.players,
-        teamId: references.teamId || references.currentClubId || undefined,
-      });
-    }
-    if (data.homeTeam?.players) {
-      groups.push({ players: data.homeTeam.players, teamId: references.homeTeamId });
-    }
-    if (data.awayTeam?.players) {
-      groups.push({ players: data.awayTeam.players, teamId: references.awayTeamId });
-    }
+    // A SQUAD_LIST is a single team's roster: { teamName, coach, players[] }.
+    // The team is resolved by the front into references.teamId.
+    const teamId = this.isUuid(references.teamId)
+      ? references.teamId
+      : this.resolveClubId(references);
+    const players = Array.isArray(data.players) ? data.players : [];
 
     let created = 0;
     let reused = 0;
 
-    for (const group of groups) {
-      const players = Array.isArray(group.players) ? group.players : [];
-      for (const p of players) {
-        const { firstName, lastName } = this.splitName(this.asString(p.name));
-        if (!lastName && !firstName) continue;
+    for (const p of players) {
+      const { firstName, lastName } = this.splitName(this.asString(p.name));
+      if (!lastName && !firstName) continue;
 
-        const existing = await this.playerRepo.findOne({ where: { firstName, lastName } });
-        if (existing) {
-          reused++;
-          continue;
+      const position = this.squadPosition(p);
+      const shirtNumber = this.asNumber(p.shirtNumber);
+
+      const existing = await this.playerRepo.findOne({ where: { firstName, lastName } });
+      if (existing) {
+        // Update instead of skipping: keep club/number/position in sync with
+        // the latest team sheet. Only overwrite with values we actually have.
+        const patch: Partial<PlayerOrmEntity> = {};
+        if (teamId) patch.teamId = teamId;
+        if (shirtNumber !== undefined) patch.shirtNumber = shirtNumber;
+        if (position) patch.position = position;
+        if (Object.keys(patch).length > 0) {
+          await this.playerRepo.update({ id: existing.id }, patch);
         }
-
-        const input: CreatePlayerInput = {
-          firstName,
-          lastName: lastName || 'Unknown',
-          dateOfBirth: this.toIsoDate(p.dateOfBirth),
-          nationality: this.nationality(p.nationality),
-          position: this.playerRole(p.role ?? p.position),
-          teamId: group.teamId,
-          shirtNumber: this.asNumber(p.shirtNumber),
-        };
-        await this.commandBus.execute(new CreatePlayerCommand(input));
-        created++;
+        reused++;
+        continue;
       }
+
+      const input: CreatePlayerInput = {
+        firstName,
+        lastName: lastName || 'Unknown',
+        dateOfBirth: this.toIsoDate(p.dateOfBirth),
+        nationality: this.nationality(p.nationality),
+        position: position ?? 'DEFENDER',
+        teamId,
+        shirtNumber,
+      };
+      await this.commandBus.execute(new CreatePlayerCommand(input));
+      created++;
     }
 
+    // Persist the team's head coach (existing coach entity, find-or-create).
+    await this.persistSquadCoach(this.asString(data.coach), teamId);
+
     this.logger.log(`SQUAD_LIST: created ${created} PLAYER(s), reused ${reused} existing`);
+  }
+
+  /**
+   * Resolves a squad player's position. Prefers the explicit POS/goalkeeper
+   * info from the sheet; returns undefined when the sheet only has T/R roles
+   * (so the caller keeps the existing value on reuse, or defaults on create).
+   */
+  private squadPosition(p: Record<string, any>): PlayerRole | undefined {
+    if (p.isGoalkeeper === true) return 'GOALKEEPER';
+    const pos = this.asString(p.position);
+    if (pos) {
+      const r = pos.toUpperCase();
+      if (r === 'GOALKEEPER' || r === 'GK') return 'GOALKEEPER';
+      if (r === 'DEFENDER' || r === 'DF') return 'DEFENDER';
+      if (r === 'MIDFIELDER' || r === 'MF') return 'MIDFIELDER';
+      if (r === 'FORWARD' || r === 'FW') return 'FORWARD';
+      return this.playerRole(pos);
+    }
+    return undefined;
+  }
+
+  /**
+   * Persists the team's head coach from a squad sheet via the existing coach
+   * entity. Find-or-create by name; obligatory coach fields not present on a
+   * squad sheet are filled with sane defaults (same approach as upsertCoach).
+   */
+  private async persistSquadCoach(coachName?: string, teamId?: string): Promise<void> {
+    const { firstName, lastName } = this.splitName(coachName);
+    if (!lastName && !firstName) return;
+
+    const existing = await this.coachRepo.findOne({ where: { firstName, lastName } });
+    if (existing) {
+      if (teamId && existing.currentTeamId !== teamId) {
+        await this.coachRepo.update({ id: existing.id }, { currentTeamId: teamId });
+      }
+      this.logger.log(`SQUAD_LIST: reused coach ${existing.id} (${firstName} ${lastName})`);
+      return;
+    }
+
+    const input: CreateCoachInput = {
+      firstName: firstName || 'Unknown',
+      lastName: lastName || 'Unknown',
+      dateOfBirth: this.toIsoDate(undefined),
+      nationality: this.nationality(undefined),
+      languages: [],
+      licenseType: 'UNKNOWN',
+      currentTeamId: teamId,
+    };
+    const entity = await this.commandBus.execute(new CreateCoachCommand(input));
+    this.logger.log(`SQUAD_LIST: created coach ${entity.id} (${firstName} ${lastName})`);
   }
 
   private async upsertCoach(data: Record<string, any>, references: Record<string, string>) {

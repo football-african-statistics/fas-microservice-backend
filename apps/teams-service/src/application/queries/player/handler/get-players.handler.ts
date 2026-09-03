@@ -14,11 +14,23 @@ export class GetPlayersHandler implements IQueryHandler<GetPlayersQuery> {
   ) {}
 
   async execute(query: GetPlayersQuery) {
-    const { page, limit, name } = query;
+    const { page, limit, name, teamId } = query;
 
-    const where = name
-      ? [{ lastName: ILike(`%${name}%`) }, { firstName: ILike(`%${name}%`) }]
-      : undefined;
+    // teamId filters the squad of a team; name matches first OR last name.
+    // When both are present, teamId must apply to each name branch (AND).
+    let where: Record<string, unknown> | Record<string, unknown>[] | undefined;
+    if (name && teamId) {
+      where = [
+        { teamId, lastName: ILike(`%${name}%`) },
+        { teamId, firstName: ILike(`%${name}%`) },
+      ];
+    } else if (name) {
+      where = [{ lastName: ILike(`%${name}%`) }, { firstName: ILike(`%${name}%`) }];
+    } else if (teamId) {
+      where = { teamId };
+    } else {
+      where = undefined;
+    }
 
     const [items, total] = await this.repo.findAndCount({
       where,

@@ -151,18 +151,33 @@ JSON:`;
 // ─── SQUAD_LIST (1 call) ─────────────────────────────────────────────────────
 
 export function buildSquadListPrompt(text: string): string {
-  return `Extract squad/lineup information from this document. Return ONLY valid JSON (no explanation).
+  return `Extract the squad (roster) of ONE team from this document. Return ONLY valid JSON (no explanation).
 
-Fields:
-- teamName (string or "Unknown")
-- coach (string or null)
-- players: array of { shirtNumber (int), name (string), role (T|R — T=starter, R=substitute) }
+Shape:
+{
+  teamName (string or "Unknown"),
+  coach (string or null),
+  players: array of {
+    shirtNumber (int),
+    name (string),
+    role (T|R — T=starter/titulaire, R=substitute/remplaçant),
+    position (GOALKEEPER|DEFENDER|MIDFIELDER|FORWARD or null),
+    isGoalkeeper (boolean),
+    dateOfBirth (ISO date YYYY-MM-DD or null)
+  }
+}
 
-Rules:
-- Include ALL players (starters and substitutes)
-- Keep names exactly as written in the document
-- shirtNumber must be integer
-- If document has two teams, return an object with homeTeam and awayTeam each having their own players array
+RULES:
+- This is a SINGLE team's squad. Extract only the players of that ONE team.
+- If an opponent name appears (e.g. "DUC vs ESSAMAYE FC"), that is just the upcoming rival — do NOT invent players for it. teamName is the team whose players are actually listed.
+- Include ALL players: starters (role T) and substitutes (role R). shirtNumber must be an integer.
+- Keep names exactly as written. Strip trailing role markers like "(C)", "«G»", "(GK)" from the name.
+- Starters listed as "shirtNumber name" lines (e.g. "16 SEYNI sambou") are role T.
+- Substitutes may be inline text (e.g. "Remplaçants : 1 BOURAMA, 4 BASSI MBALO, 5 EMIL SADIO"). Parse each "shirtNumber name" pair and add them as role R.
+- position: map from an explicit POS column when present — "GK"→GOALKEEPER, "DF"/"Défenseur"→DEFENDER, "MF"/"Milieu"→MIDFIELDER, "FW"/"Attaquant"→FORWARD. If there is no position info, set null.
+- isGoalkeeper: true if the player is marked goalkeeper ("GK", "«G»", "(G)", "Gardien") OR position is GOALKEEPER; otherwise false.
+- dateOfBirth: only if an explicit birth-date column exists; otherwise null.
+- coach: the head coach / entraîneur named for the team ("Coach: X", "ENTRAÎNEUR: X"), or null.
 
 Document:
 ${text}
