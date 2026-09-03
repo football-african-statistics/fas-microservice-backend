@@ -182,34 +182,50 @@ export class IngestionEventListener implements OnModuleInit {
   }
 
   private async createSquadPlayers(data: Record<string, any>, references: Record<string, string>) {
-    const players = Array.isArray(data.players) ? data.players : [];
-    const teamId = references.teamId || references.currentClubId || undefined;
+    // A squad list can be a single team (data.players) or a two-team media list
+    // (data.homeTeam / data.awayTeam). Handle both.
+    const groups: { players: any[]; teamId?: string }[] = [];
+
+    if (Array.isArray(data.players)) {
+      groups.push({
+        players: data.players,
+        teamId: references.teamId || references.currentClubId || undefined,
+      });
+    }
+    if (data.homeTeam?.players) {
+      groups.push({ players: data.homeTeam.players, teamId: references.homeTeamId });
+    }
+    if (data.awayTeam?.players) {
+      groups.push({ players: data.awayTeam.players, teamId: references.awayTeamId });
+    }
+
     let created = 0;
     let reused = 0;
 
-    for (const p of players) {
-      const { firstName, lastName } = this.splitName(this.asString(p.name));
-      const dob = this.toIsoDate(p.dateOfBirth);
+    for (const group of groups) {
+      const players = Array.isArray(group.players) ? group.players : [];
+      for (const p of players) {
+        const { firstName, lastName } = this.splitName(this.asString(p.name));
+        if (!lastName && !firstName) continue;
 
-      const existing = await this.playerRepo.findOne({
-        where: { firstName, lastName },
-      });
-      if (existing) {
-        reused++;
-        continue;
+        const existing = await this.playerRepo.findOne({ where: { firstName, lastName } });
+        if (existing) {
+          reused++;
+          continue;
+        }
+
+        const input: CreatePlayerInput = {
+          firstName,
+          lastName: lastName || 'Unknown',
+          dateOfBirth: this.toIsoDate(p.dateOfBirth),
+          nationality: this.nationality(p.nationality),
+          position: this.playerRole(p.role ?? p.position),
+          teamId: group.teamId,
+          shirtNumber: this.asNumber(p.shirtNumber),
+        };
+        await this.commandBus.execute(new CreatePlayerCommand(input));
+        created++;
       }
-
-      const input: CreatePlayerInput = {
-        firstName,
-        lastName: lastName || 'Unknown',
-        dateOfBirth: dob,
-        nationality: this.nationality(p.nationality),
-        position: this.playerRole(p.role ?? p.position),
-        teamId,
-        shirtNumber: this.asNumber(p.shirtNumber),
-      };
-      await this.commandBus.execute(new CreatePlayerCommand(input));
-      created++;
     }
 
     this.logger.log(`SQUAD_LIST: created ${created} PLAYER(s), reused ${reused} existing`);
@@ -292,7 +308,9 @@ export class IngestionEventListener implements OnModuleInit {
   /** Splits an African `APELLIDO FirstName...` name into lastName / firstName. */
   private splitName(full?: string | null): { firstName: string; lastName: string } {
     if (!full) return { firstName: '', lastName: '' };
-    const parts = full.trim().split(/\s+/);
+    // Strip trailing role markers like "(C)", "(GK)", "(G)".
+    const clean = full.replace(/\s*\((?:C|GK|G|VC)\)\s*$/i, '').trim();
+    const parts = clean.split(/\s+/);
     if (parts.length === 1) return { firstName: '', lastName: parts[0] };
     return { firstName: parts.slice(1).join(' '), lastName: parts[0] };
   }
