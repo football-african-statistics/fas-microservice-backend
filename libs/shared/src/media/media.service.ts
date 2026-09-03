@@ -41,6 +41,10 @@ export class MediaService {
           this.config.get('AWS_S3_SECRET_ACCESS_KEY') ||
           this.config.get('AWS_SECRET_ACCESS_KEY', ''),
       },
+      // Avoid the default checksum params (x-amz-checksum-mode) leaking into
+      // presigned GET URLs — browsers cannot satisfy them and the image fails.
+      responseChecksumValidation: 'WHEN_REQUIRED',
+      requestChecksumCalculation: 'WHEN_REQUIRED',
     });
 
     this.cloudfront = new CloudFrontClient({

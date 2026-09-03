@@ -171,7 +171,7 @@ export class OcrExtractionWorker implements OnModuleInit {
 
         for (const image of personImages) {
           try {
-            const imageBuffer = Buffer.from(image.data, 'base64');
+            const imageBuffer = this.decodeImage(image.data);
             const folder = `ingestion/${documentId}/images`;
             const { key } = await this.mediaService.upload(
               folder,
@@ -180,7 +180,7 @@ export class OcrExtractionWorker implements OnModuleInit {
               image.contentType,
             );
             imageKeys.push(key);
-            this.logger.log(`Uploaded image: ${key}`);
+            this.logger.log(`Uploaded image: ${key} (${imageBuffer.length} bytes)`);
           } catch (err: any) {
             this.logger.warn(`Failed to upload image ${image.name}: ${err.message}`);
           }
@@ -313,6 +313,34 @@ export class OcrExtractionWorker implements OnModuleInit {
    * the VLM description. Keeps photos of people, drops logos, trophies, crowds,
    * empty fields, badges. If there is no description, keep it (fail-open).
    */
+  /**
+   * Decode a MinerU image payload into valid image bytes.
+   * MinerU returns base64, but sometimes prefixed with a data URI header and/or
+   * padded with whitespace/newlines that corrupt a naive Buffer.from(...,'base64').
+   * We strip the data-URI prefix and all non-base64 chars before decoding, then
+   * trim any leading garbage before the JPEG/PNG magic bytes as a safety net.
+   */
+  private decodeImage(raw: string): Buffer {
+    // Remove a possible "data:image/...;base64," prefix.
+    let b64 = raw.replace(/^data:[^;]+;base64,/, '');
+    // Keep only valid base64 characters (drops newlines/spaces/garbage).
+    b64 = b64.replace(/[^A-Za-z0-9+/=]/g, '');
+
+    let buf = Buffer.from(b64, 'base64');
+
+    // Safety net: if there is leading garbage before the JPEG (FFD8FF) or
+    // PNG (89504E47) signature, cut to the real start of the image.
+    const jpegStart = buf.indexOf(Buffer.from([0xff, 0xd8, 0xff]));
+    const pngStart = buf.indexOf(Buffer.from([0x89, 0x50, 0x4e, 0x47]));
+    const start = [jpegStart, pngStart].filter((i) => i > 0).sort((a, b) => a - b)[0];
+    if (start !== undefined && start > 0) {
+      this.logger.warn(`Trimmed ${start} leading bytes of garbage before image data`);
+      buf = buf.subarray(start);
+    }
+
+    return buf;
+  }
+
   private isPersonImage(description?: string): boolean {
     if (!description) return true; // no description → keep (fail-open)
 
