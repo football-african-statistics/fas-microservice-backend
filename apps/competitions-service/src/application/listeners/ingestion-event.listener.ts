@@ -7,20 +7,24 @@ import { CreateMatchCommand } from '@application/commands/match/create-match.com
 import { CreateMatchEventCommand } from '@application/commands/match-event/create-match-event.command';
 import { MatchOrmEntity } from '@infrastructure/persistence/postgres/entities/match.orm-entity';
 import { MatchLineupOrmEntity } from '@infrastructure/persistence/postgres/entities/match-lineup.orm-entity';
+import { SeasonOrmEntity } from '@infrastructure/persistence/postgres/entities/season.orm-entity';
+import { CompetitionOrmEntity } from '@infrastructure/persistence/postgres/entities/competition.orm-entity';
+import { StageOrmEntity } from '@infrastructure/persistence/postgres/entities/stage.orm-entity';
+import { FixtureOrmEntity } from '@infrastructure/persistence/postgres/entities/fixture.orm-entity';
 
 /**
  * Listens for approved MATCH_SHEET documents and creates the real Match
- * (+ MatchEvents) in competitions-service.
+ * (+ MatchEvents + MatchLineups) in competitions-service.
  *
- * All entity references (teams, referee, fixture, stadium, players) must be
- * resolved by the frontend during review and passed in `resolvedReferences`,
- * because a Match requires a fixtureId (NOT NULL) tied to the
- * competition → stage → fixture hierarchy, which cannot be safely invented here.
+ * fixtureId is resolved in one of two ways:
+ *   1. The frontend passes a resolved `fixtureId` in resolvedReferences, OR
+ *   2. The backend find-or-creates the Season → Competition → Stage → Fixture
+ *      chain from the match-sheet data (competition name, date, matchNumber).
  *
  * Expected resolvedReferences for MATCH_SHEET:
  *   - homeTeamId  (required)
  *   - awayTeamId  (required)
- *   - fixtureId   (required — Match FK is NOT NULL)
+ *   - fixtureId   (optional — derived from the hierarchy when absent)
  *   - refereeId   (optional)
  *   - stadiumId   (optional)
  *   - playerMap   (optional JSON string: { "PLAYER NAME": "player-uuid", ... }) to link events
@@ -36,6 +40,14 @@ export class IngestionEventListener implements OnModuleInit {
     private readonly matchRepo: Repository<MatchOrmEntity>,
     @InjectRepository(MatchLineupOrmEntity)
     private readonly lineupRepo: Repository<MatchLineupOrmEntity>,
+    @InjectRepository(SeasonOrmEntity)
+    private readonly seasonRepo: Repository<SeasonOrmEntity>,
+    @InjectRepository(CompetitionOrmEntity)
+    private readonly competitionRepo: Repository<CompetitionOrmEntity>,
+    @InjectRepository(StageOrmEntity)
+    private readonly stageRepo: Repository<StageOrmEntity>,
+    @InjectRepository(FixtureOrmEntity)
+    private readonly fixtureRepo: Repository<FixtureOrmEntity>,
   ) {}
 
   onModuleInit() {
@@ -62,18 +74,11 @@ export class IngestionEventListener implements OnModuleInit {
   private async createMatch(data: Record<string, any>, references: Record<string, string>) {
     const homeTeamId = references.homeTeamId;
     const awayTeamId = references.awayTeamId;
-    const fixtureId = references.fixtureId;
 
-    // A match cannot exist without both teams and a fixture.
+    // A match cannot exist without both teams.
     if (!homeTeamId || !awayTeamId) {
       this.logger.warn(
         'MATCH_SHEET approved without resolved homeTeamId/awayTeamId; skipping match creation',
-      );
-      return;
-    }
-    if (!fixtureId) {
-      this.logger.warn(
-        'MATCH_SHEET approved without a resolved fixtureId (required); skipping match creation',
       );
       return;
     }
@@ -84,6 +89,16 @@ export class IngestionEventListener implements OnModuleInit {
       await this.createLineups(references.matchId, data, references);
       this.logger.log(`Reusing existing match ${references.matchId} (MATCH_SHEET)`);
       return references.matchId;
+    }
+
+    // fixtureId is either supplied by the front, or find-or-created from the
+    // Season → Competition → Stage → Fixture chain using the match-sheet data.
+    const fixtureId = references.fixtureId || (await this.resolveFixture(data));
+    if (!fixtureId) {
+      this.logger.warn(
+        'MATCH_SHEET approved without a resolvable fixture (no fixtureId and no competition data); skipping match creation',
+      );
+      return;
     }
 
     const match = await this.commandBus.execute(
@@ -104,6 +119,122 @@ export class IngestionEventListener implements OnModuleInit {
     await this.createLineups(match.id, data, references);
     this.logger.log(`Created match ${match.id} from MATCH_SHEET`);
     return match.id;
+  }
+
+  /**
+   * Find-or-creates the Season → Competition → Stage → Fixture chain from the
+   * match-sheet data, so the frontend does not have to manage that hierarchy.
+   * Returns the fixtureId, or undefined if there isn't enough data (no
+   * competition name) to build it.
+   *
+   * Derivation:
+   *   - Season: from the year of matchDate (e.g. 2024 → code "2024", Jan–Dec).
+   *   - Competition: by name from data.competition (find-or-create under season).
+   *   - Stage: a single default "Regular Season" ROUND_ROBIN stage per competition.
+   *   - Fixture: by matchdayNumber (data.matchNumber, defaulting to 1) under stage.
+   */
+  private async resolveFixture(data: Record<string, any>): Promise<string | undefined> {
+    const competitionName = this.asString(data.competition);
+    if (!competitionName) return undefined;
+
+    const kickOff = this.toDate(data.matchDate);
+    const year = (kickOff ?? new Date()).getUTCFullYear();
+
+    const season = await this.findOrCreateSeason(year);
+    const competition = await this.findOrCreateCompetition(competitionName, season.id);
+    const stage = await this.findOrCreateStage(competition.id);
+    const fixture = await this.findOrCreateFixture(
+      stage.id,
+      this.asNumber(data.matchNumber) ?? 1,
+      kickOff,
+    );
+
+    this.logger.log(
+      `Resolved fixture ${fixture.id} (season ${season.code} / competition "${competitionName}" / matchday ${fixture.matchdayNumber})`,
+    );
+    return fixture.id;
+  }
+
+  private async findOrCreateSeason(year: number): Promise<SeasonOrmEntity> {
+    const code = String(year);
+    const existing = await this.seasonRepo.findOne({ where: { code } });
+    if (existing) return existing;
+    return this.seasonRepo.save(
+      this.seasonRepo.create({
+        code,
+        name: `Season ${year}`,
+        startDate: new Date(Date.UTC(year, 0, 1)),
+        endDate: new Date(Date.UTC(year, 11, 31)),
+        isActive: true,
+      }),
+    );
+  }
+
+  private async findOrCreateCompetition(
+    name: string,
+    seasonId: string,
+  ): Promise<CompetitionOrmEntity> {
+    const existing = await this.competitionRepo
+      .createQueryBuilder('c')
+      .where('c.seasonId = :seasonId', { seasonId })
+      .andWhere('LOWER(c.name) = LOWER(:name)', { name })
+      .getOne();
+    if (existing) return existing;
+
+    // code must be unique across competitions; scope it with the season.
+    const code = `${this.slugCode(name)}-${(await this.seasonRepo.findOne({ where: { id: seasonId } }))?.code ?? 'NA'}`;
+    return this.competitionRepo.save(
+      this.competitionRepo.create({
+        seasonId,
+        name,
+        code: code.slice(0, 30),
+        competitionType: 'LEAGUE',
+        gender: 'MASCULINE',
+        isActive: true,
+      }),
+    );
+  }
+
+  private async findOrCreateStage(competitionId: string): Promise<StageOrmEntity> {
+    const existing = await this.stageRepo.findOne({ where: { competitionId } });
+    if (existing) return existing;
+    return this.stageRepo.save(
+      this.stageRepo.create({
+        competitionId,
+        name: 'Regular Season',
+        stageType: 'ROUND_ROBIN',
+        sortOrder: 1,
+        isActive: true,
+      }),
+    );
+  }
+
+  private async findOrCreateFixture(
+    stageId: string,
+    matchdayNumber: number,
+    scheduledDate?: Date,
+  ): Promise<FixtureOrmEntity> {
+    const existing = await this.fixtureRepo.findOne({ where: { stageId, matchdayNumber } });
+    if (existing) return existing;
+    return this.fixtureRepo.save(
+      this.fixtureRepo.create({
+        stageId,
+        matchdayNumber,
+        label: `Matchday ${matchdayNumber}`,
+        scheduledDate,
+      }),
+    );
+  }
+
+  /** UPPER-SNAKE short code from a competition name (for the unique code column). */
+  private slugCode(name: string): string {
+    return name
+      .toUpperCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^A-Z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '')
+      .slice(0, 24);
   }
 
   /**
