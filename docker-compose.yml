@@ -6,11 +6,22 @@ services:
     ports:
       - "3010:3010"
     env_file: apps/gateway-service/.env
+    environment:
+      - AUTH_SERVICE_URL=http://auth-service:3001/graphql
+      - GEOGRAPHY_SERVICE_URL=http://geography-service:3000/graphql
+      - TEAMS_SERVICE_URL=http://teams-service:3002/graphql
+      - MEMBERSHIP_SERVICE_URL=http://membership-service:3003/graphql
+      - COMPETITIONS_SERVICE_URL=http://competitions-service:3004/graphql
+      - DATA_INGESTION_SERVICE_URL=http://data-ingestion-service:3005/graphql
     volumes:
       - ./apps/gateway-service/src:/app/apps/gateway-service/src
     depends_on:
       - auth-service
       - geography-service
+      - teams-service
+      - membership-service
+      - competitions-service
+      - data-ingestion-service
 
   auth-service:
     build:
@@ -70,6 +81,39 @@ services:
       - ./libs:/app/libs
     depends_on:
       postgres:
+        condition: service_healthy
+
+  competitions-service:
+    build:
+      context: .
+      dockerfile: apps/competitions-service/Dockerfile.dev
+    ports:
+      - "3004:3004"
+    env_file: apps/competitions-service/.env
+    volumes:
+      - ./apps/competitions-service/src:/app/apps/competitions-service/src
+      - ./libs:/app/libs
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  data-ingestion-service:
+    build:
+      context: .
+      dockerfile: apps/data-ingestion-service/Dockerfile.dev
+    ports:
+      - "3005:3005"
+    env_file: apps/data-ingestion-service/.env
+    volumes:
+      - ./apps/data-ingestion-service/src:/app/apps/data-ingestion-service/src
+      - ./apps/proto:/app/apps/proto
+      - ./libs:/app/libs
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
         condition: service_healthy
 
   websocket-service:
