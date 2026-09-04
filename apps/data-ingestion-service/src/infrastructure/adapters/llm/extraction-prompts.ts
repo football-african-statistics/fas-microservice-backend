@@ -169,7 +169,9 @@ Shape:
 
 RULES:
 - This is a SINGLE team's squad. Extract only the players of that ONE team.
-- If an opponent name appears (e.g. "DUC vs ESSAMAYE FC"), that is just the upcoming rival — do NOT invent players for it. teamName is the team whose players are actually listed.
+- teamName: identify the club/team that owns this lineup. It is NOT the document title ("XI DE DÉPART", "COMPO", "STARTING XI" are titles, not team names). Look for the team name near the club crest/logo, a header, or in an "X vs Y" line.
+- If a matchup "A vs B" (or "A - B") appears (e.g. "DUC vs ESSAMAYE FC"), the team that OWNS this lineup is the FIRST/left side (A = "DUC"). B is only the upcoming rival — set teamName to A and do NOT invent players for B.
+- Never return "Unknown" if any club name is visible in the document; only use "Unknown" when truly no team name appears.
 - Include ALL players: starters (role T) and substitutes (role R). shirtNumber must be an integer.
 - Keep names exactly as written. Strip trailing role markers like "(C)", "«G»", "(GK)" from the name.
 - Starters listed as "shirtNumber name" lines (e.g. "16 SEYNI sambou") are role T.
