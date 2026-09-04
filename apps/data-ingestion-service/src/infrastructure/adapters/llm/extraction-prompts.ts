@@ -209,6 +209,14 @@ Fields:
 - homeCoach (string or null)
 - awayCoach (string or null)
 
+RULES:
+- "EQUIPE À DOMICILE" is the homeTeam; "EQUIPE À L'EXTÉRIEUR" is the awayTeam.
+- Score: the home column is on the LEFT, the away column on the RIGHT. If only per-period lines are shown (e.g. "1  1ère période  0" and "1  2e période  0"), the final score is the SUM per side (here homeScore = 1+1 = 2, awayScore = 0+0 = 0). Prolongation counts too if present.
+- matchNumber: from "Match No: 67" → 67.
+- competition: the championship name (e.g. "Championnat MTN Elite One").
+- venue: the stadium name (e.g. "Stade Omnisports Ahmadou Ahidjo").
+- homeCoach/awayCoach: the "Entraîneur principal" of each team.
+
 Document:
 ${text}
 
@@ -242,12 +250,22 @@ Fields:
 - redCards: array of { minute (int), playerName (string), team (HOME|AWAY) }
 - substitutions: array of { minute (int), playerIn (string), playerOut (string), team (HOME|AWAY) }
 
+HOME vs AWAY:
+- The document names the two teams (e.g. "EQUIPE À DOMICILE" = HOME team, "EQUIPE À L'EXTÉRIEUR" = AWAY team). Event tables are grouped under a team name/header.
+- Determine team by which team's section/table the player is listed under: the HOME team's section → "HOME", the AWAY team's section → "AWAY".
+
+SECTIONS (French referee report):
+- "BUTS" = goals. A goal row with no explicit type icon → type "GOAL". "But contre son camp" → OWN_GOAL. "Penalty marqué" → PENALTY.
+- "REMPLACEMENTS" = substitutions. Rows use arrows: "↑" or "entrant" = player coming IN (playerIn), "↓" or "sortant" = player going OUT (playerOut). The IN and OUT players that share the same minute are one substitution. If arrows are missing, pair consecutive rows sharing the same minute (first = out, second = in).
+- "MISES EN GARDE" = cautions/bookings. Map by the Type code: "C" (comportement antisportif) or "N" (infractions persistantes) = a single YELLOW card → yellowCards. "D" (deuxième jaune / second yellow) = a SECOND yellow resulting in a red → put it in redCards.
+- "EXPULSIONS" = sending-off / straight red → redCards.
+
 CRITICAL RULES:
-- ONLY extract events that have an explicit minute number listed in the document
-- If a section shows "—" or is empty, return an EMPTY array []
-- Do NOT invent or guess events — if no goals/cards/substitutions are explicitly listed with minutes, return empty arrays
-- A pre-match report (no score, no events listed) should return ALL empty arrays
-- Substitutes listed in the lineup are NOT substitution events — only extract actual substitutions with a minute
+- ONLY extract events that have an explicit minute number listed in the document.
+- If a section shows "—" or is empty, return an EMPTY array [].
+- Do NOT invent or guess events.
+- A pre-match report (no score, no events listed) should return ALL empty arrays.
+- Substitutes merely listed in the lineup are NOT substitution events — only extract rows in the REMPLACEMENTS section with a minute.
 
 Document:
 ${text}
