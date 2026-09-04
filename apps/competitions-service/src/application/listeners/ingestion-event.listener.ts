@@ -6,6 +6,7 @@ import { EventBusService, EVENTS, IngestionApprovedPayload, DomainEvent } from '
 import { CreateMatchCommand } from '@application/commands/match/create-match.command';
 import { CreateMatchEventCommand } from '@application/commands/match-event/create-match-event.command';
 import { MatchOrmEntity } from '@infrastructure/persistence/postgres/entities/match.orm-entity';
+import { MatchLineupOrmEntity } from '@infrastructure/persistence/postgres/entities/match-lineup.orm-entity';
 
 /**
  * Listens for approved MATCH_SHEET documents and creates the real Match
@@ -33,6 +34,8 @@ export class IngestionEventListener implements OnModuleInit {
     private readonly commandBus: CommandBus,
     @InjectRepository(MatchOrmEntity)
     private readonly matchRepo: Repository<MatchOrmEntity>,
+    @InjectRepository(MatchLineupOrmEntity)
+    private readonly lineupRepo: Repository<MatchLineupOrmEntity>,
   ) {}
 
   onModuleInit() {
@@ -78,6 +81,7 @@ export class IngestionEventListener implements OnModuleInit {
     // Reuse an existing match if the admin already linked one.
     if (references.matchId) {
       await this.createEvents(references.matchId, data, references);
+      await this.createLineups(references.matchId, data, references);
       this.logger.log(`Reusing existing match ${references.matchId} (MATCH_SHEET)`);
       return references.matchId;
     }
@@ -97,8 +101,58 @@ export class IngestionEventListener implements OnModuleInit {
     );
 
     await this.createEvents(match.id, data, references);
+    await this.createLineups(match.id, data, references);
     this.logger.log(`Created match ${match.id} from MATCH_SHEET`);
     return match.id;
+  }
+
+  /**
+   * Persists both teams' lineups (starters + substitutes) from the match sheet.
+   * homeLineup/awayLineup come from extraction; players are linked by the
+   * frontend-supplied playerMap when possible, otherwise the raw name is kept.
+   * Idempotent: existing lineup rows for the match are cleared first, so
+   * re-approving a corrected sheet replaces rather than duplicates.
+   */
+  private async createLineups(
+    matchId: string,
+    data: Record<string, any>,
+    references: Record<string, string>,
+  ) {
+    const home = Array.isArray(data.homeLineup) ? data.homeLineup : [];
+    const away = Array.isArray(data.awayLineup) ? data.awayLineup : [];
+    if (home.length === 0 && away.length === 0) return;
+
+    const playerMap = this.parsePlayerMap(references.playerMap);
+    const rows: Partial<MatchLineupOrmEntity>[] = [];
+
+    const build = (list: any[], teamId?: string) => {
+      if (!teamId) return;
+      for (const p of list) {
+        const name = this.asString(p.name);
+        if (!name) continue;
+        const role = this.asString(p.role)?.toUpperCase();
+        rows.push({
+          matchId,
+          teamId,
+          playerId: this.resolvePlayer(playerMap, name),
+          playerName: name,
+          role: role === 'R' ? 'SUBSTITUTE' : 'STARTER',
+          shirtNumber: this.asNumber(p.shirtNumber),
+          isCaptain: role === 'C',
+          isGoalkeeper: role === 'GK' || p.isGoalkeeper === true,
+        });
+      }
+    };
+
+    build(home, references.homeTeamId);
+    build(away, references.awayTeamId);
+
+    if (rows.length === 0) return;
+
+    // Replace any prior lineup rows for this match (idempotent re-approval).
+    await this.lineupRepo.delete({ matchId });
+    await this.lineupRepo.save(rows);
+    this.logger.log(`Match ${matchId}: persisted ${rows.length} lineup row(s)`);
   }
 
   /**

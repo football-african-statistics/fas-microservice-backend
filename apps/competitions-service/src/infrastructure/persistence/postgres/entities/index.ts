@@ -4,6 +4,7 @@ import { StageOrmEntity } from './stage.orm-entity';
 import { FixtureOrmEntity } from './fixture.orm-entity';
 import { MatchOrmEntity } from './match.orm-entity';
 import { MatchEventOrmEntity } from './match-event.orm-entity';
+import { MatchLineupOrmEntity } from './match-lineup.orm-entity';
 import { StandingOrmEntity } from './standing.orm-entity';
 
 export const Entities = [
@@ -13,6 +14,7 @@ export const Entities = [
   FixtureOrmEntity,
   MatchOrmEntity,
   MatchEventOrmEntity,
+  MatchLineupOrmEntity,
   StandingOrmEntity,
 ];
 
@@ -23,5 +25,6 @@ export {
   FixtureOrmEntity,
   MatchOrmEntity,
   MatchEventOrmEntity,
+  MatchLineupOrmEntity,
   StandingOrmEntity,
 };

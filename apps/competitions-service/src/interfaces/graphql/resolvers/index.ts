@@ -4,6 +4,7 @@ import { StageResolver } from './stage.resolver';
 import { FixtureResolver } from './fixture.resolver';
 import { MatchResolver } from './match.resolver';
 import { MatchEventResolver } from './match-event.resolver';
+import { MatchLineupResolver } from './match-lineup.resolver';
 import { StandingResolver } from './standing.resolver';
 
 export const Resolvers = [
@@ -13,5 +14,6 @@ export const Resolvers = [
   FixtureResolver,
   MatchResolver,
   MatchEventResolver,
+  MatchLineupResolver,
   StandingResolver,
 ];
