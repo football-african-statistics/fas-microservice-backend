@@ -17,6 +17,8 @@ import { CreateMatchEventHandler } from '@application/commands/match-event/handl
 import { UpsertTeamMatchStatisticHandler } from '@application/commands/team-match-statistic/handler/upsert-team-match-statistic.handler';
 import { GenerateLeagueScheduleHandler } from '@application/commands/league-schedule/handler/generate-league-schedule.handler';
 import { GenerateCupBracketHandler } from '@application/commands/cup-bracket/handler/generate-cup-bracket.handler';
+import { GenerateHybridGroupsHandler } from '@application/commands/hybrid/handler/generate-hybrid-groups.handler';
+import { GenerateHybridKnockoutHandler } from '@application/commands/hybrid/handler/generate-hybrid-knockout.handler';
 
 export const CommandHandlers = [
   CreateSeasonHandler,
@@ -38,4 +40,6 @@ export const CommandHandlers = [
   UpsertTeamMatchStatisticHandler,
   GenerateLeagueScheduleHandler,
   GenerateCupBracketHandler,
+  GenerateHybridGroupsHandler,
+  GenerateHybridKnockoutHandler,
 ];

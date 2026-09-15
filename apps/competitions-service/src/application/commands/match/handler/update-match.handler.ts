@@ -4,9 +4,11 @@ import { Repository } from 'typeorm';
 import { NotFoundException } from '@nestjs/common';
 import { MatchOrmEntity } from '@infrastructure/persistence/postgres/entities/match.orm-entity';
 import { FixtureOrmEntity } from '@infrastructure/persistence/postgres/entities/fixture.orm-entity';
+import { StageOrmEntity } from '@infrastructure/persistence/postgres/entities/stage.orm-entity';
 import { UpdateMatchCommand } from '../update-match.command';
 import { StandingsService } from '@application/services/standings.service';
 import { BracketAdvancementService } from '@application/services/bracket-advancement.service';
+import { HybridService } from '@application/services/hybrid.service';
 
 @CommandHandler(UpdateMatchCommand)
 export class UpdateMatchHandler implements ICommandHandler<UpdateMatchCommand> {
@@ -15,8 +17,11 @@ export class UpdateMatchHandler implements ICommandHandler<UpdateMatchCommand> {
     private readonly repo: Repository<MatchOrmEntity>,
     @InjectRepository(FixtureOrmEntity)
     private readonly fixtureRepo: Repository<FixtureOrmEntity>,
+    @InjectRepository(StageOrmEntity)
+    private readonly stageRepo: Repository<StageOrmEntity>,
     private readonly standingsService: StandingsService,
     private readonly bracketAdvancement: BracketAdvancementService,
+    private readonly hybrid: HybridService,
   ) {}
 
   async execute(command: UpdateMatchCommand) {
@@ -35,6 +40,17 @@ export class UpdateMatchHandler implements ICommandHandler<UpdateMatchCommand> {
       const fixture = await this.fixtureRepo.findOne({ where: { id: saved.fixtureId } });
       if (fixture) {
         await this.standingsService.recalculate(fixture.stageId);
+
+        // Hybrid auto-transition: if this was a GROUP-stage match and the whole
+        // group stage is now complete, generate the knockout bracket from the
+        // qualifiers. generateKnockout is idempotent, so a late/duplicate
+        // FINISHED update won't regenerate an existing bracket.
+        const stage = await this.stageRepo.findOne({ where: { id: fixture.stageId } });
+        if (stage?.stageType === 'GROUP') {
+          if (await this.hybrid.isGroupStageComplete(stage.competitionId)) {
+            await this.hybrid.generateKnockout(stage.competitionId);
+          }
+        }
       }
       await this.bracketAdvancement.onMatchFinished(saved);
     }
