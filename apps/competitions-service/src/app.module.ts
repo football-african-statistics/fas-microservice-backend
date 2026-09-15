@@ -16,6 +16,7 @@ import { typeOrmAsyncConfig } from '@infrastructure/config/typeorm.config';
 import { CommandHandlers } from '@application/commands';
 import { QueryHandlers } from '@application/queries';
 import { StandingsService } from '@application/services/standings.service';
+import { LeagueScheduleService } from '@application/services/league-schedule.service';
 import { IngestionEventListener } from '@application/listeners/ingestion-event.listener';
 import { STANDINGS_NOTIFIER } from '@domain/ports/standings-notifier.interface';
 import { StandingsNotifierGrpcAdapter } from '@infrastructure/adapters/standings-notifier.grpc.adapter';
@@ -38,6 +39,7 @@ import { StandingsNotifierGrpcAdapter } from '@infrastructure/adapters/standings
   ],
   providers: [
     StandingsService,
+    LeagueScheduleService,
     { provide: STANDINGS_NOTIFIER, useClass: StandingsNotifierGrpcAdapter },
     ...Resolvers,
     ...CommandHandlers,

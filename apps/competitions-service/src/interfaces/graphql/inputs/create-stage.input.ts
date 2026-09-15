@@ -1,5 +1,5 @@
 import { InputType, Field, Int } from '@nestjs/graphql';
-import { IsString, IsUUID, IsOptional, IsBoolean, IsInt, Length } from 'class-validator';
+import { IsString, IsUUID, IsOptional, IsBoolean, IsInt, Length, Min } from 'class-validator';
 
 @InputType()
 export class CreateStageInput {
@@ -21,6 +21,22 @@ export class CreateStageInput {
   @IsOptional()
   @IsInt()
   sortOrder?: number;
+
+  @Field(() => Int, { nullable: true, defaultValue: 0, description: 'Top N positions promoted' })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  promotionSpots?: number;
+
+  @Field(() => Int, {
+    nullable: true,
+    defaultValue: 0,
+    description: 'Bottom N positions relegated',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  relegationSpots?: number;
 
   @Field({ nullable: true, defaultValue: true })
   @IsOptional()

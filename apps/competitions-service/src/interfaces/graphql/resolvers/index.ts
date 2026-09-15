@@ -8,6 +8,7 @@ import { MatchLineupResolver } from './match-lineup.resolver';
 import { StandingResolver } from './standing.resolver';
 import { TopScorerResolver } from './top-scorer.resolver';
 import { TeamMatchStatisticResolver } from './team-match-statistic.resolver';
+import { LeagueScheduleResolver } from './league-schedule.resolver';
 
 export const Resolvers = [
   SeasonResolver,
@@ -20,4 +21,5 @@ export const Resolvers = [
   StandingResolver,
   TopScorerResolver,
   TeamMatchStatisticResolver,
+  LeagueScheduleResolver,
 ];

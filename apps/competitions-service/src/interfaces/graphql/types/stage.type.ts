@@ -18,6 +18,12 @@ export class StageType {
   @Field(() => Int, { description: 'Sort order for display' })
   sortOrder!: number;
 
+  @Field(() => Int, { description: 'Top N positions promoted' })
+  promotionSpots!: number;
+
+  @Field(() => Int, { description: 'Bottom N positions relegated' })
+  relegationSpots!: number;
+
   @Field({ description: 'Whether the stage is active' })
   isActive!: boolean;
 
