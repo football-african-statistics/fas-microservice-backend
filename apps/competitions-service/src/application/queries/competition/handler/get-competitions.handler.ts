@@ -13,15 +13,17 @@ export class GetCompetitionsHandler implements IQueryHandler<GetCompetitionsQuer
   ) {}
 
   async execute(query: GetCompetitionsQuery) {
-    const { page, limit, name } = query;
+    const { page, limit, name, divisionLevel } = query;
 
-    const where = name ? { name: ILike(`%${name}%`) } : undefined;
+    const where: Record<string, unknown> = {};
+    if (name) where.name = ILike(`%${name}%`);
+    if (divisionLevel != null) where.divisionLevel = divisionLevel;
 
     const [items, total] = await this.repo.findAndCount({
-      where,
+      where: Object.keys(where).length ? where : undefined,
       skip: (page - 1) * limit,
       take: limit,
-      order: { name: 'ASC' },
+      order: { divisionLevel: 'ASC', name: 'ASC' },
     });
     return { items, meta: buildPaginationMeta(total, page, limit) };
   }

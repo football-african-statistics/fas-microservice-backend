@@ -1,4 +1,4 @@
-import { ObjectType, Field, ID, Directive } from '@nestjs/graphql';
+import { ObjectType, Field, ID, Int, Directive } from '@nestjs/graphql';
 
 @ObjectType({ description: 'Football competition entity' })
 @Directive('@key(fields: "id")')
@@ -17,6 +17,9 @@ export class CompetitionType {
 
   @Field({ description: 'Type: LEAGUE | CUP | HYBRID' })
   competitionType!: string;
+
+  @Field(() => Int, { description: 'Division tier: 1 = top division, 2 = second, ...' })
+  divisionLevel!: number;
 
   @Field({ nullable: true, description: 'ISO country code or null for international' })
   countryCode?: string;

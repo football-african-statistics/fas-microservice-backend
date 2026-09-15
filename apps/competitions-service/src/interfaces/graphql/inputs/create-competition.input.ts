@@ -1,5 +1,5 @@
-import { InputType, Field } from '@nestjs/graphql';
-import { IsString, IsUUID, IsOptional, IsBoolean, Length } from 'class-validator';
+import { InputType, Field, Int } from '@nestjs/graphql';
+import { IsString, IsUUID, IsOptional, IsBoolean, IsInt, Length, Min } from 'class-validator';
 
 @InputType()
 export class CreateCompetitionInput {
@@ -21,6 +21,16 @@ export class CreateCompetitionInput {
   @IsString()
   @Length(1, 20)
   competitionType!: string;
+
+  @Field(() => Int, {
+    nullable: true,
+    defaultValue: 1,
+    description: 'Division tier: 1 = top, 2 = second, ...',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  divisionLevel?: number;
 
   @Field({ nullable: true })
   @IsOptional()

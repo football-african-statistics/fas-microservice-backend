@@ -1,4 +1,11 @@
-import { Entity, Column, PrimaryGeneratedColumn, CreateDateColumn, ManyToOne, JoinColumn } from 'typeorm';
+import {
+  Entity,
+  Column,
+  PrimaryGeneratedColumn,
+  CreateDateColumn,
+  ManyToOne,
+  JoinColumn,
+} from 'typeorm';
 import { SeasonOrmEntity } from './season.orm-entity';
 
 @Entity('competitions')
@@ -22,7 +29,20 @@ export class CompetitionOrmEntity {
   @Column({ length: 20, name: 'competition_type', comment: 'LEAGUE | CUP | HYBRID' })
   competitionType!: string;
 
-  @Column({ length: 2, name: 'country_code', nullable: true, comment: 'ISO country or null for international' })
+  @Column({
+    type: 'int',
+    name: 'division_level',
+    default: 1,
+    comment: 'Tier: 1 = top division, 2 = second, ...',
+  })
+  divisionLevel!: number;
+
+  @Column({
+    length: 2,
+    name: 'country_code',
+    nullable: true,
+    comment: 'ISO country or null for international',
+  })
   countryCode?: string;
 
   @Column({ name: 'federation_id', nullable: true })
