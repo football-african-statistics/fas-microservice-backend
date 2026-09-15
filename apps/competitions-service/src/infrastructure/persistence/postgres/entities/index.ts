@@ -6,6 +6,7 @@ import { MatchOrmEntity } from './match.orm-entity';
 import { MatchEventOrmEntity } from './match-event.orm-entity';
 import { MatchLineupOrmEntity } from './match-lineup.orm-entity';
 import { StandingOrmEntity } from './standing.orm-entity';
+import { TeamMatchStatisticOrmEntity } from './team-match-statistic.orm-entity';
 
 export const Entities = [
   SeasonOrmEntity,
@@ -16,6 +17,7 @@ export const Entities = [
   MatchEventOrmEntity,
   MatchLineupOrmEntity,
   StandingOrmEntity,
+  TeamMatchStatisticOrmEntity,
 ];
 
 export {
@@ -27,4 +29,5 @@ export {
   MatchEventOrmEntity,
   MatchLineupOrmEntity,
   StandingOrmEntity,
+  TeamMatchStatisticOrmEntity,
 };

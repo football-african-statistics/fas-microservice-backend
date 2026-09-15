@@ -12,6 +12,8 @@ import { GetMatchEventsHandler } from '@application/queries/match-event/handler/
 import { GetMatchEventByIdHandler } from '@application/queries/match-event/handler/get-match-event-by-id.handler';
 import { GetStandingsHandler } from '@application/queries/standing/handler/get-standings.handler';
 import { GetTopScorersHandler } from '@application/queries/top-scorer/handler/get-top-scorers.handler';
+import { GetTeamMatchStatisticsHandler } from '@application/queries/team-match-statistic/handler/get-team-match-statistics.handler';
+import { GetTeamSeasonAveragesHandler } from '@application/queries/team-match-statistic/handler/get-team-season-averages.handler';
 
 export const QueryHandlers = [
   GetSeasonsHandler,
@@ -28,4 +30,6 @@ export const QueryHandlers = [
   GetMatchEventByIdHandler,
   GetStandingsHandler,
   GetTopScorersHandler,
+  GetTeamMatchStatisticsHandler,
+  GetTeamSeasonAveragesHandler,
 ];

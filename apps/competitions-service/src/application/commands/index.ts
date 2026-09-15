@@ -14,6 +14,7 @@ import { CreateMatchHandler } from '@application/commands/match/handler/create-m
 import { UpdateMatchHandler } from '@application/commands/match/handler/update-match.handler';
 import { DeleteMatchHandler } from '@application/commands/match/handler/delete-match.handler';
 import { CreateMatchEventHandler } from '@application/commands/match-event/handler/create-match-event.handler';
+import { UpsertTeamMatchStatisticHandler } from '@application/commands/team-match-statistic/handler/upsert-team-match-statistic.handler';
 
 export const CommandHandlers = [
   CreateSeasonHandler,
@@ -32,4 +33,5 @@ export const CommandHandlers = [
   UpdateMatchHandler,
   DeleteMatchHandler,
   CreateMatchEventHandler,
+  UpsertTeamMatchStatisticHandler,
 ];
