@@ -6,5 +6,6 @@ COPY apps/competitions-service/package.json ./apps/competitions-service/
 COPY libs/ ./libs/
 RUN pnpm install --filter @fas/competitions-service...
 COPY apps/competitions-service ./apps/competitions-service
+COPY apps/proto ./apps/proto
 EXPOSE 3004
 CMD ["pnpm", "--filter", "@fas/competitions-service", "start:dev"]

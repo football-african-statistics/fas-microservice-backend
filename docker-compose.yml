@@ -90,8 +90,11 @@ services:
     ports:
       - "3004:3004"
     env_file: apps/competitions-service/.env
+    environment:
+      - WEBSOCKET_GRPC_URL=websocket-service:50051
     volumes:
       - ./apps/competitions-service/src:/app/apps/competitions-service/src
+      - ./apps/proto:/app/apps/proto
       - ./libs:/app/libs
     depends_on:
       postgres:

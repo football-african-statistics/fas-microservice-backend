@@ -17,6 +17,8 @@ import { CommandHandlers } from '@application/commands';
 import { QueryHandlers } from '@application/queries';
 import { StandingsService } from '@application/services/standings.service';
 import { IngestionEventListener } from '@application/listeners/ingestion-event.listener';
+import { STANDINGS_NOTIFIER } from '@domain/ports/standings-notifier.interface';
+import { StandingsNotifierGrpcAdapter } from '@infrastructure/adapters/standings-notifier.grpc.adapter';
 
 @Module({
   imports: [
@@ -36,6 +38,7 @@ import { IngestionEventListener } from '@application/listeners/ingestion-event.l
   ],
   providers: [
     StandingsService,
+    { provide: STANDINGS_NOTIFIER, useClass: StandingsNotifierGrpcAdapter },
     ...Resolvers,
     ...CommandHandlers,
     ...QueryHandlers,

@@ -161,6 +161,7 @@ COPY --from=deps /app/libs/shared/node_modules ./libs/shared/node_modules
 COPY --from=deps /app/libs/helpers/node_modules ./libs/helpers/node_modules
 COPY --from=build /app/apps/competitions-service/dist ./apps/competitions-service/dist
 COPY --from=build /app/apps/competitions-service/package.json ./apps/competitions-service/
+COPY --from=build /app/apps/proto ./apps/proto
 COPY --from=build /app/libs/shared/dist ./libs/shared/dist
 COPY --from=build /app/libs/shared/package.json ./libs/shared/
 COPY --from=build /app/libs/helpers/dist ./libs/helpers/dist

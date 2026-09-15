@@ -6,6 +6,20 @@ service DocumentNotification {
   rpc NotifyDocumentProgress (DocumentProgressRequest) returns (DocumentProgressResponse);
 }
 
+service StandingsNotification {
+  rpc NotifyStandingsUpdated (StandingsUpdatedRequest) returns (StandingsUpdatedResponse);
+}
+
+message StandingsUpdatedRequest {
+  string stageId = 1;
+  string competitionId = 2;
+  string seasonId = 3;
+}
+
+message StandingsUpdatedResponse {
+  bool success = 1;
+}
+
 message DocumentProgressRequest {
   string documentId = 1;
   string documentType = 2;

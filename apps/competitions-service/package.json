@@ -16,6 +16,8 @@
     "@as-integrations/fastify": "^3.1.0",
     "@fas/helpers": "workspace:*",
     "@fas/shared": "workspace:*",
+    "@grpc/grpc-js": "^1.12.6",
+    "@grpc/proto-loader": "^0.7.13",
     "@nestjs/apollo": "^13.4.2",
     "@nestjs/common": "^11.1.0",
     "@nestjs/config": "^4.0.0",

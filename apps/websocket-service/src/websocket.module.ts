@@ -5,6 +5,7 @@ import { ApolloServerPluginLandingPageLocalDefault } from '@apollo/server/plugin
 import { ConfigModule } from '@nestjs/config';
 import { PubsubModule } from './pubsub/pubsub.module';
 import { IngestionModule } from './ingestion/ingestion.module';
+import { StandingsModule } from './standings/standings.module';
 
 @Module({
   imports: [
@@ -20,6 +21,7 @@ import { IngestionModule } from './ingestion/ingestion.module';
     }),
     PubsubModule,
     IngestionModule,
+    StandingsModule,
   ],
 })
 export class WebsocketModule {}

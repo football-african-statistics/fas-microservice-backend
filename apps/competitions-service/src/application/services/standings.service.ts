@@ -1,9 +1,12 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
+import { Inject, Optional } from '@nestjs/common';
 import { Repository } from 'typeorm';
 import { MatchOrmEntity } from '@infrastructure/persistence/postgres/entities/match.orm-entity';
 import { StandingOrmEntity } from '@infrastructure/persistence/postgres/entities/standing.orm-entity';
 import { FixtureOrmEntity } from '@infrastructure/persistence/postgres/entities/fixture.orm-entity';
+import { StageOrmEntity } from '@infrastructure/persistence/postgres/entities/stage.orm-entity';
+import { StandingsNotifier, STANDINGS_NOTIFIER } from '@domain/ports/standings-notifier.interface';
 
 @Injectable()
 export class StandingsService {
@@ -16,6 +19,11 @@ export class StandingsService {
     private readonly standingRepo: Repository<StandingOrmEntity>,
     @InjectRepository(FixtureOrmEntity)
     private readonly fixtureRepo: Repository<FixtureOrmEntity>,
+    @InjectRepository(StageOrmEntity)
+    private readonly stageRepo: Repository<StageOrmEntity>,
+    @Optional()
+    @Inject(STANDINGS_NOTIFIER)
+    private readonly standingsNotifier?: StandingsNotifier,
   ) {}
 
   /**
@@ -33,10 +41,17 @@ export class StandingsService {
     });
 
     // Build standings map: teamId → stats
-    const stats = new Map<string, {
-      played: number; won: number; drawn: number; lost: number;
-      goalsFor: number; goalsAgainst: number;
-    }>();
+    const stats = new Map<
+      string,
+      {
+        played: number;
+        won: number;
+        drawn: number;
+        lost: number;
+        goalsFor: number;
+        goalsAgainst: number;
+      }
+    >();
 
     const ensureTeam = (teamId: string) => {
       if (!stats.has(teamId)) {
@@ -106,5 +121,14 @@ export class StandingsService {
     }
 
     this.logger.log(`Standings recalculated for stage ${stageId}: ${allStandings.length} teams`);
+
+    // Notify clients in real time that this stage's standings changed.
+    if (this.standingsNotifier) {
+      const stage = await this.stageRepo.findOne({ where: { id: stageId } });
+      await this.standingsNotifier.notifyStandingsUpdated({
+        stageId,
+        competitionId: stage?.competitionId,
+      });
+    }
   }
 }
