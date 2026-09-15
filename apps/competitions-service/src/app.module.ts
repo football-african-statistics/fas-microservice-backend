@@ -17,6 +17,8 @@ import { CommandHandlers } from '@application/commands';
 import { QueryHandlers } from '@application/queries';
 import { StandingsService } from '@application/services/standings.service';
 import { LeagueScheduleService } from '@application/services/league-schedule.service';
+import { CupBracketService } from '@application/services/cup-bracket.service';
+import { BracketAdvancementService } from '@application/services/bracket-advancement.service';
 import { IngestionEventListener } from '@application/listeners/ingestion-event.listener';
 import { STANDINGS_NOTIFIER } from '@domain/ports/standings-notifier.interface';
 import { StandingsNotifierGrpcAdapter } from '@infrastructure/adapters/standings-notifier.grpc.adapter';
@@ -40,6 +42,8 @@ import { StandingsNotifierGrpcAdapter } from '@infrastructure/adapters/standings
   providers: [
     StandingsService,
     LeagueScheduleService,
+    CupBracketService,
+    BracketAdvancementService,
     { provide: STANDINGS_NOTIFIER, useClass: StandingsNotifierGrpcAdapter },
     ...Resolvers,
     ...CommandHandlers,

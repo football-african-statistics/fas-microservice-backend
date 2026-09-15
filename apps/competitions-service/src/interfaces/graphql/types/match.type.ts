@@ -30,6 +30,18 @@ export class MatchType {
   @Field(() => Int, { nullable: true, description: 'Away team score' })
   awayScore?: number;
 
+  @Field(() => Int, { nullable: true, description: 'Home goals in extra time' })
+  homeScoreEt?: number;
+
+  @Field(() => Int, { nullable: true, description: 'Away goals in extra time' })
+  awayScoreEt?: number;
+
+  @Field(() => Int, { nullable: true, description: 'Home penalty shootout goals' })
+  homePenalties?: number;
+
+  @Field(() => Int, { nullable: true, description: 'Away penalty shootout goals' })
+  awayPenalties?: number;
+
   @Field({ description: 'Match status: SCHEDULED | LIVE | FINISHED | POSTPONED | CANCELLED' })
   status!: string;
 

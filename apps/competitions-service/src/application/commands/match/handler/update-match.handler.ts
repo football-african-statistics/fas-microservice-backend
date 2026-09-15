@@ -6,6 +6,7 @@ import { MatchOrmEntity } from '@infrastructure/persistence/postgres/entities/ma
 import { FixtureOrmEntity } from '@infrastructure/persistence/postgres/entities/fixture.orm-entity';
 import { UpdateMatchCommand } from '../update-match.command';
 import { StandingsService } from '@application/services/standings.service';
+import { BracketAdvancementService } from '@application/services/bracket-advancement.service';
 
 @CommandHandler(UpdateMatchCommand)
 export class UpdateMatchHandler implements ICommandHandler<UpdateMatchCommand> {
@@ -15,6 +16,7 @@ export class UpdateMatchHandler implements ICommandHandler<UpdateMatchCommand> {
     @InjectRepository(FixtureOrmEntity)
     private readonly fixtureRepo: Repository<FixtureOrmEntity>,
     private readonly standingsService: StandingsService,
+    private readonly bracketAdvancement: BracketAdvancementService,
   ) {}
 
   async execute(command: UpdateMatchCommand) {
@@ -27,12 +29,14 @@ export class UpdateMatchHandler implements ICommandHandler<UpdateMatchCommand> {
     const preload = await this.repo.preload({ ...input });
     const saved = await this.repo.save(preload!);
 
-    // Recalculate standings when match is finished
+    // On finish: recalc league standings AND advance the cup bracket if this
+    // match belongs to a knockout tie. Each is a no-op for the other format.
     if (input.status === 'FINISHED' && previous.status !== 'FINISHED') {
       const fixture = await this.fixtureRepo.findOne({ where: { id: saved.fixtureId } });
       if (fixture) {
         await this.standingsService.recalculate(fixture.stageId);
       }
+      await this.bracketAdvancement.onMatchFinished(saved);
     }
 
     return saved;

@@ -40,6 +40,26 @@ export class CreateMatchInput {
   @IsInt()
   awayScore?: number;
 
+  @Field(() => Int, { nullable: true, description: 'Home goals in extra time' })
+  @IsOptional()
+  @IsInt()
+  homeScoreEt?: number;
+
+  @Field(() => Int, { nullable: true, description: 'Away goals in extra time' })
+  @IsOptional()
+  @IsInt()
+  awayScoreEt?: number;
+
+  @Field(() => Int, { nullable: true, description: 'Home penalty shootout goals' })
+  @IsOptional()
+  @IsInt()
+  homePenalties?: number;
+
+  @Field(() => Int, { nullable: true, description: 'Away penalty shootout goals' })
+  @IsOptional()
+  @IsInt()
+  awayPenalties?: number;
+
   @Field({ nullable: true, defaultValue: 'SCHEDULED' })
   @IsOptional()
   @IsString()

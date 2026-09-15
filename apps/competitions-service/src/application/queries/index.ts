@@ -14,6 +14,7 @@ import { GetStandingsHandler } from '@application/queries/standing/handler/get-s
 import { GetTopScorersHandler } from '@application/queries/top-scorer/handler/get-top-scorers.handler';
 import { GetTeamMatchStatisticsHandler } from '@application/queries/team-match-statistic/handler/get-team-match-statistics.handler';
 import { GetTeamSeasonAveragesHandler } from '@application/queries/team-match-statistic/handler/get-team-season-averages.handler';
+import { GetCupBracketHandler } from '@application/queries/cup-bracket/handler/get-cup-bracket.handler';
 
 export const QueryHandlers = [
   GetSeasonsHandler,
@@ -32,4 +33,5 @@ export const QueryHandlers = [
   GetTopScorersHandler,
   GetTeamMatchStatisticsHandler,
   GetTeamSeasonAveragesHandler,
+  GetCupBracketHandler,
 ];
