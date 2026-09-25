@@ -1,6 +1,6 @@
 import { IQueryHandler, QueryHandler } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, ILike } from 'typeorm';
+import { Repository, ILike, IsNull, Not } from 'typeorm';
 import { buildPaginationMeta } from '@fas/shared';
 import { GetCompetitionsQuery } from '../get-competitions.query';
 import { CompetitionOrmEntity } from '@infrastructure/persistence/postgres/entities/competition.orm-entity';
@@ -13,11 +13,20 @@ export class GetCompetitionsHandler implements IQueryHandler<GetCompetitionsQuer
   ) {}
 
   async execute(query: GetCompetitionsQuery) {
-    const { page, limit, name, divisionLevel } = query;
+    const { page, limit, name, divisionLevel, international, countryCode } = query;
 
     const where: Record<string, unknown> = {};
     if (name) where.name = ILike(`%${name}%`);
     if (divisionLevel != null) where.divisionLevel = divisionLevel;
+
+    // Scope filters. A competition is "international" when it has no country
+    // (e.g. CAF Champions League); "national" when it belongs to a country.
+    // An explicit countryCode filter wins over the international flag.
+    if (countryCode) {
+      where.countryCode = countryCode;
+    } else if (international != null) {
+      where.countryCode = international ? IsNull() : Not(IsNull());
+    }
 
     const [items, total] = await this.repo.findAndCount({
       where: Object.keys(where).length ? where : undefined,
