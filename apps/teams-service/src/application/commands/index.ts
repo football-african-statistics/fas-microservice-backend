@@ -19,6 +19,7 @@ import { UpdatePlayerHandler } from '@application/commands/player/handler/update
 import { CreateRefereeHandler } from '@application/commands/referee/handler/create-referee.handler';
 import { DeleteRefereeHandler } from '@application/commands/referee/handler/delete-referee.handler';
 import { UpdateRefereeHandler } from '@application/commands/referee/handler/update-referee.handler';
+import { CreateRefereeEvaluationHandler } from '@application/commands/referee-evaluation/handler/create-referee-evaluation.handler';
 import { CreateTeamHandler } from '@application/commands/team/handler/create-team.handler';
 import { DeleteTeamHandler } from '@application/commands/team/handler/delete-team.handler';
 import { UpdateTeamHandler } from '@application/commands/team/handler/update-team.handler';
@@ -48,4 +49,5 @@ export const CommandHandlers = [
   CreateRefereeHandler,
   UpdateRefereeHandler,
   DeleteRefereeHandler,
+  CreateRefereeEvaluationHandler,
 ];
