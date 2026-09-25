@@ -12,6 +12,7 @@ import { LeagueScheduleResolver } from './league-schedule.resolver';
 import { CupBracketResolver } from './cup-bracket.resolver';
 import { HybridResolver } from './hybrid.resolver';
 import { RefereeAssignmentResolver } from './referee-assignment.resolver';
+import { TopMinutesResolver } from './top-minutes.resolver';
 
 export const Resolvers = [
   SeasonResolver,
@@ -28,4 +29,5 @@ export const Resolvers = [
   CupBracketResolver,
   HybridResolver,
   RefereeAssignmentResolver,
+  TopMinutesResolver,
 ];

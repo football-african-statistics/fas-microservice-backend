@@ -58,6 +58,30 @@ export class MatchLineupOrmEntity {
   @Column({ name: 'is_goalkeeper', default: false })
   isGoalkeeper!: boolean;
 
+  @Column({
+    type: 'int',
+    name: 'minute_on',
+    nullable: true,
+    comment: 'Minute the player entered the pitch (starter = 0)',
+  })
+  minuteOn?: number;
+
+  @Column({
+    type: 'int',
+    name: 'minute_off',
+    nullable: true,
+    comment: 'Minute the player left the pitch (null = played to the final whistle)',
+  })
+  minuteOff?: number;
+
+  @Column({
+    type: 'int',
+    name: 'minutes_played',
+    nullable: true,
+    comment: 'Total minutes played, computed from minute_on/minute_off and match duration',
+  })
+  minutesPlayed?: number;
+
   @CreateDateColumn()
   createdAt!: Date;
 }
