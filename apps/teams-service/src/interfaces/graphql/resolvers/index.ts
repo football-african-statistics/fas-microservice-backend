@@ -6,6 +6,7 @@ import { CoachTacticalAttributeResolver } from './coach-tactical-attribute.resol
 import { CoachAttributeScoreResolver } from './coach-attribute-score.resolver';
 import { FeaturedTeamResolver } from './featured-team.resolver';
 import { RefereeResolver } from './referee.resolver';
+import { SquadResolver } from './squad.resolver';
 
 export const Resolvers = [
   TeamResolver,
@@ -16,4 +17,5 @@ export const Resolvers = [
   CoachAttributeScoreResolver,
   FeaturedTeamResolver,
   RefereeResolver,
+  SquadResolver,
 ];

@@ -28,6 +28,14 @@ export class TeamOrmEntity {
   isNationalTeam!: boolean;
 
   @Column({
+    type: 'int',
+    nullable: true,
+    name: 'fifa_ranking',
+    comment: "National team's FIFA ranking position",
+  })
+  fifaRanking?: number;
+
+  @Column({
     type: 'enum',
     enum: ['MASCULINE', 'FEMININE', 'MIXED'],
     default: 'MASCULINE',

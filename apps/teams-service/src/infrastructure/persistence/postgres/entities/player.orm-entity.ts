@@ -61,6 +61,21 @@ export class PlayerOrmEntity {
   @Column({ length: 512, nullable: true, name: 'image_key' })
   imageKey?: string;
 
+  @Column({
+    type: 'int',
+    nullable: true,
+    name: 'market_value',
+    comment: 'Estimated market value in EUR (up to ~2.1B)',
+  })
+  marketValue?: number;
+
+  @Column({
+    default: false,
+    name: 'is_captain',
+    comment: 'Whether the player is the national-team captain',
+  })
+  isCaptain!: boolean;
+
   @Column({ default: true, name: 'is_active' })
   isActive!: boolean;
 

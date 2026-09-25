@@ -1,4 +1,4 @@
-import { ObjectType, Field, ID } from '@nestjs/graphql';
+import { ObjectType, Field, ID, Int } from '@nestjs/graphql';
 
 @ObjectType({ description: 'Football team entity' })
 export class TeamType {
@@ -16,6 +16,9 @@ export class TeamType {
 
   @Field({ description: 'Whether this is a national team' })
   isNationalTeam!: boolean;
+
+  @Field(() => Int, { nullable: true, description: "National team's FIFA ranking position" })
+  fifaRanking?: number;
 
   @Field({ description: 'Team gender category' })
   teamGender!: string;

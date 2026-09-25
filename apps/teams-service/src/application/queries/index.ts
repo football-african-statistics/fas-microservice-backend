@@ -14,6 +14,7 @@ import { GetRefereeByIdHandler } from '@application/queries/referee/handler/get-
 import { GetRefereesHandler } from '@application/queries/referee/handler/get-referees.handler';
 import { GetTeamByIdHandler } from '@application/queries/team/handler/get-team-by-id.handler';
 import { GetTeamsHandler } from '@application/queries/team/handler/get-teams.handler';
+import { GetNationalTeamSquadHandler } from '@application/queries/squad/handler/get-national-team-squad.handler';
 
 export const QueryHandlers = [
   GetTeamsHandler,
@@ -32,4 +33,5 @@ export const QueryHandlers = [
   GetFeaturedTeamByIdHandler,
   GetRefereesHandler,
   GetRefereeByIdHandler,
+  GetNationalTeamSquadHandler,
 ];

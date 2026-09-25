@@ -44,6 +44,12 @@ export class PlayerType {
   })
   imageUrl?: string;
 
+  @Field(() => Int, { nullable: true, description: 'Estimated market value in EUR' })
+  marketValue?: number;
+
+  @Field({ description: 'Whether the player is the national-team captain' })
+  isCaptain!: boolean;
+
   @Field({ description: 'Whether player is active' })
   isActive!: boolean;
 

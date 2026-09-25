@@ -1,5 +1,5 @@
 import { InputType, Field, Int } from '@nestjs/graphql';
-import { IsString, IsUUID, IsOptional, IsInt, Length, Min, Max } from 'class-validator';
+import { IsString, IsUUID, IsOptional, IsInt, IsBoolean, Length, Min, Max } from 'class-validator';
 
 @InputType()
 export class CreatePlayerInput {
@@ -57,4 +57,15 @@ export class CreatePlayerInput {
   @IsOptional()
   @IsString()
   dataTier?: string;
+
+  @Field(() => Int, { nullable: true, description: 'Estimated market value in EUR' })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  marketValue?: number;
+
+  @Field({ nullable: true, description: 'Whether the player is the national-team captain' })
+  @IsOptional()
+  @IsBoolean()
+  isCaptain?: boolean;
 }
