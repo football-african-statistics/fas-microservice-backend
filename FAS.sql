@@ -784,3 +784,221 @@ CREATE TABLE user_roles (
 -- Optimiza la consulta masiva de validación de permisos durante el handshake del JWT
 CREATE INDEX idx_role_permissions_lookup ON role_permissions(role_id);
 CREATE INDEX idx_user_roles_lookup ON user_roles(user_id);
+
+
+-- ===========================================================================
+-- MÓDULO DE SINCRONIZACIÓN CON ENTIDADES (FAS PLATFORM v2.7 — Sprint 5)
+-- MOTOR: PostgreSQL v13+
+-- PROPÓSITO: alinear este esquema de referencia con las entidades TypeORM
+--            implementadas en los microservicios durante el Sprint 5.
+--            Todo es idempotente (IF NOT EXISTS) para poder re-ejecutarse.
+-- NOTA: en cada microservicio las tablas viven en su propia base de datos
+--       (fas_competitions, fas_teams, ...). Este archivo es el diseño canónico
+--       consolidado de referencia, no un script por-servicio.
+-- ===========================================================================
+
+-- ---------------------------------------------------------------------------
+-- 0. Extensión de tipos enumerados
+-- ---------------------------------------------------------------------------
+-- MATCH_EVENTS ahora registra penaltis y autogoles (goleadores cuentan PENALTY).
+ALTER TYPE event_type ADD VALUE IF NOT EXISTS 'PENALTY';
+ALTER TYPE event_type ADD VALUE IF NOT EXISTS 'OWN_GOAL';
+-- Los partidos pueden cancelarse.
+ALTER TYPE match_status ADD VALUE IF NOT EXISTS 'CANCELLED';
+
+-- ---------------------------------------------------------------------------
+-- 1. COMPETITIONS — país (internacional = NULL) y logo  [FP-50 / FP-72]
+-- ---------------------------------------------------------------------------
+ALTER TABLE COMPETITIONS ADD COLUMN IF NOT EXISTS country_code VARCHAR(2);
+ALTER TABLE COMPETITIONS ADD COLUMN IF NOT EXISTS logo_url VARCHAR(255);
+COMMENT ON COLUMN COMPETITIONS.country_code IS 'ISO país; NULL = competición internacional (ej. CAF Champions League)';
+
+-- ---------------------------------------------------------------------------
+-- 2. STAGES — tipo de etapa, orden y plazas de ascenso/descenso  [FP-95 / FP-97]
+--    La entidad usa sort_order / stage_type / promotion_spots / relegation_spots.
+-- ---------------------------------------------------------------------------
+ALTER TABLE STAGES ADD COLUMN IF NOT EXISTS stage_type VARCHAR(20) NOT NULL DEFAULT 'ROUND_ROBIN';
+ALTER TABLE STAGES ADD COLUMN IF NOT EXISTS sort_order INT NOT NULL DEFAULT 1;
+ALTER TABLE STAGES ADD COLUMN IF NOT EXISTS promotion_spots INT NOT NULL DEFAULT 0;
+ALTER TABLE STAGES ADD COLUMN IF NOT EXISTS relegation_spots INT NOT NULL DEFAULT 0;
+COMMENT ON COLUMN STAGES.stage_type IS 'ROUND_ROBIN | KNOCKOUT | GROUP';
+COMMENT ON COLUMN STAGES.promotion_spots IS 'Plazas que ascienden / clasifican por grupo (usado por el formato híbrido)';
+
+-- ---------------------------------------------------------------------------
+-- 3. MATCHES — desempates de copa y asistencia  [FP-96]
+--    La entidad usa kick_off / home_score / away_score / referee_id.
+-- ---------------------------------------------------------------------------
+ALTER TABLE MATCHES ADD COLUMN IF NOT EXISTS referee_id UUID;
+ALTER TABLE MATCHES ADD COLUMN IF NOT EXISTS home_score_et INT;
+ALTER TABLE MATCHES ADD COLUMN IF NOT EXISTS away_score_et INT;
+ALTER TABLE MATCHES ADD COLUMN IF NOT EXISTS home_penalties INT;
+ALTER TABLE MATCHES ADD COLUMN IF NOT EXISTS away_penalties INT;
+ALTER TABLE MATCHES ADD COLUMN IF NOT EXISTS attendance INT;
+COMMENT ON COLUMN MATCHES.home_score_et IS 'Goles local en tiempo extra';
+COMMENT ON COLUMN MATCHES.home_penalties IS 'Goles local en tanda de penaltis';
+
+-- ---------------------------------------------------------------------------
+-- 4. bracket_ties — árbol de llaves de eliminatoria  [FP-96]
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS bracket_ties (
+    tie_id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    stage_id UUID NOT NULL,
+    round INT NOT NULL,
+    round_name VARCHAR(50),
+    order_in_round INT NOT NULL,
+    home_team_id UUID,
+    away_team_id UUID,
+    home_match_id UUID,
+    legs INT NOT NULL DEFAULT 1,
+    winner_team_id UUID,
+    next_tie_id UUID,
+    next_slot VARCHAR(10),
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_tie_stage FOREIGN KEY (stage_id) REFERENCES STAGES (stage_id) ON DELETE CASCADE,
+    CONSTRAINT fk_tie_next FOREIGN KEY (next_tie_id) REFERENCES bracket_ties (tie_id) ON DELETE SET NULL,
+    CONSTRAINT chk_tie_next_slot CHECK (next_slot IN ('HOME', 'AWAY'))
+);
+CREATE INDEX IF NOT EXISTS idx_bracket_ties_stage ON bracket_ties(stage_id, round, order_in_round);
+
+-- ---------------------------------------------------------------------------
+-- 5. standings — tabla de posiciones precalculada por etapa  [FP-52]
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS standings (
+    standing_id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    stage_id UUID NOT NULL,
+    team_id UUID NOT NULL,
+    played INT NOT NULL DEFAULT 0,
+    won INT NOT NULL DEFAULT 0,
+    drawn INT NOT NULL DEFAULT 0,
+    lost INT NOT NULL DEFAULT 0,
+    goals_for INT NOT NULL DEFAULT 0,
+    goals_against INT NOT NULL DEFAULT 0,
+    goal_difference INT NOT NULL DEFAULT 0,
+    points INT NOT NULL DEFAULT 0,
+    position INT,
+    "group" VARCHAR(50),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_standing_stage FOREIGN KEY (stage_id) REFERENCES STAGES (stage_id) ON DELETE CASCADE,
+    CONSTRAINT uq_standing_team_stage UNIQUE (stage_id, team_id)
+);
+
+-- ---------------------------------------------------------------------------
+-- 6. match_lineups — participación por partido + minutos jugados  [FP-54]
+--    Nota de diseño: los minutos por jugador se registran aquí (minute_on/off
+--    y minutes_played), no en player_match_statistic, para el flujo actual de
+--    acta de partido (MATCH_SHEET vía OCR).
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS match_lineups (
+    lineup_id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    match_id UUID NOT NULL,
+    team_id UUID NOT NULL,
+    player_id UUID,
+    player_name VARCHAR(150),
+    role VARCHAR(20) NOT NULL DEFAULT 'STARTER',
+    shirt_number INT,
+    is_captain BOOLEAN NOT NULL DEFAULT FALSE,
+    is_goalkeeper BOOLEAN NOT NULL DEFAULT FALSE,
+    minute_on INT,
+    minute_off INT,
+    minutes_played INT,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_lineup_match FOREIGN KEY (match_id) REFERENCES MATCHES (match_id) ON DELETE CASCADE
+);
+COMMENT ON COLUMN match_lineups.minute_on IS 'Minuto de entrada (titular = 0)';
+COMMENT ON COLUMN match_lineups.minute_off IS 'Minuto de salida (NULL = jugó hasta el final)';
+CREATE INDEX IF NOT EXISTS idx_match_lineups_match ON match_lineups(match_id);
+
+-- ---------------------------------------------------------------------------
+-- 7. team_match_statistic — alinear a la entidad implementada  [FP-117]
+--    La entidad usa possession / shots_on_target / fouls y permite NULL.
+-- ---------------------------------------------------------------------------
+ALTER TABLE team_match_statistic ADD COLUMN IF NOT EXISTS possession INT;
+ALTER TABLE team_match_statistic ADD COLUMN IF NOT EXISTS shots_on_target INT;
+ALTER TABLE team_match_statistic ADD COLUMN IF NOT EXISTS fouls INT;
+COMMENT ON COLUMN team_match_statistic.possession IS 'Posesión 0-100 (equivalente a possession_percentage del diseño v2.0)';
+
+-- ---------------------------------------------------------------------------
+-- 8. PLAYER / TEAMS — perfil ampliado  [FP-57 / FP-90]
+-- ---------------------------------------------------------------------------
+ALTER TABLE PLAYER ADD COLUMN IF NOT EXISTS image_key VARCHAR(512);
+ALTER TABLE PLAYER ADD COLUMN IF NOT EXISTS market_value INT;
+ALTER TABLE PLAYER ADD COLUMN IF NOT EXISTS is_captain BOOLEAN NOT NULL DEFAULT FALSE;
+COMMENT ON COLUMN PLAYER.market_value IS 'Valor de mercado estimado en EUR';
+COMMENT ON COLUMN PLAYER.is_captain IS 'Capitán de la selección nacional';
+
+ALTER TABLE TEAMS ADD COLUMN IF NOT EXISTS fifa_ranking INT;
+COMMENT ON COLUMN TEAMS.fifa_ranking IS 'Posición en el ranking FIFA de la selección';
+
+-- ---------------------------------------------------------------------------
+-- 9. player_international_caps / player_achievements — perfil y squad  [FP-57 / FP-90]
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS player_international_caps (
+    cap_id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    player_id UUID NOT NULL,
+    team_id UUID NOT NULL,
+    opponent_team_id UUID,
+    date DATE,
+    competition VARCHAR(150),
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_cap_player FOREIGN KEY (player_id) REFERENCES PLAYER (player_id) ON DELETE CASCADE,
+    CONSTRAINT fk_cap_team FOREIGN KEY (team_id) REFERENCES TEAMS (team_id) ON DELETE RESTRICT,
+    CONSTRAINT fk_cap_opponent FOREIGN KEY (opponent_team_id) REFERENCES TEAMS (team_id) ON DELETE SET NULL
+);
+CREATE INDEX IF NOT EXISTS idx_caps_player ON player_international_caps(player_id);
+
+CREATE TABLE IF NOT EXISTS player_achievements (
+    achievement_id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    player_id UUID NOT NULL,
+    title VARCHAR(200) NOT NULL,
+    achievement_year INT,
+    team_id UUID,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_ach_player FOREIGN KEY (player_id) REFERENCES PLAYER (player_id) ON DELETE CASCADE,
+    CONSTRAINT fk_ach_team FOREIGN KEY (team_id) REFERENCES TEAMS (team_id) ON DELETE SET NULL
+);
+
+-- ---------------------------------------------------------------------------
+-- 10. match_referee_assignments — reserva/publicación del cuerpo arbitral  [FP-102]
+--     La entidad añade un estado RESTRICTED -> PUBLISHED y usa el rol MAIN.
+-- ---------------------------------------------------------------------------
+ALTER TABLE match_referee_assignments ADD COLUMN IF NOT EXISTS status VARCHAR(20) NOT NULL DEFAULT 'RESTRICTED';
+ALTER TABLE match_referee_assignments ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP;
+COMMENT ON COLUMN match_referee_assignments.status IS 'RESTRICTED (bajo reserva) | PUBLISHED (revelado horas antes del juego)';
+-- La entidad admite el rol MAIN además de los del diseño v2.2.
+
+-- ---------------------------------------------------------------------------
+-- 11. referee_evaluations — evaluación de desempeño arbitral (implementada)  [FP-103]
+--     Diverge de referee_performance_ratings (v2.2): la implementación usa
+--     cuatro métricas cualitativas 0-10 en lugar de technical/physical.
+--     Ambas conviven; la aplicación usa referee_evaluations.
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS referee_evaluations (
+    evaluation_id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    referee_id UUID NOT NULL,
+    match_id UUID,
+    evaluator_id UUID,
+    game_control INT NOT NULL,
+    rule_application INT NOT NULL,
+    positioning INT NOT NULL,
+    communication INT NOT NULL,
+    overall_score NUMERIC(4,2) NOT NULL,
+    comments TEXT,
+    data_tier VARCHAR(20) NOT NULL DEFAULT 'CONFIDENTIAL',
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_eval_referee FOREIGN KEY (referee_id) REFERENCES referees (referee_id) ON DELETE CASCADE,
+    CONSTRAINT chk_eval_game_control CHECK (game_control BETWEEN 0 AND 10),
+    CONSTRAINT chk_eval_rule_application CHECK (rule_application BETWEEN 0 AND 10),
+    CONSTRAINT chk_eval_positioning CHECK (positioning BETWEEN 0 AND 10),
+    CONSTRAINT chk_eval_communication CHECK (communication BETWEEN 0 AND 10)
+);
+CREATE INDEX IF NOT EXISTS idx_referee_evaluations_history ON referee_evaluations(referee_id);
+-- Evaluaciones confidenciales: solo comité técnico (se refuerza además en el resolver).
+ALTER TABLE referee_evaluations ENABLE ROW LEVEL SECURITY;
