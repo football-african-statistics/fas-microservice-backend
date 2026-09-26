@@ -863,7 +863,9 @@ CREATE TABLE IF NOT EXISTS bracket_ties (
 CREATE INDEX IF NOT EXISTS idx_bracket_ties_stage ON bracket_ties(stage_id, round, order_in_round);
 
 -- ---------------------------------------------------------------------------
--- 5. standings — tabla de posiciones precalculada por etapa  [FP-52]
+-- 5. standings — tabla de posiciones precalculada por etapa
+--    (entidad preexistente; faltaba en este esquema de referencia. FP-52 sólo
+--     añadió la notificación en tiempo real, no la tabla.)
 -- ---------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS standings (
     standing_id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
@@ -886,10 +888,10 @@ CREATE TABLE IF NOT EXISTS standings (
 );
 
 -- ---------------------------------------------------------------------------
--- 6. match_lineups — participación por partido + minutos jugados  [FP-54]
---    Nota de diseño: los minutos por jugador se registran aquí (minute_on/off
---    y minutes_played), no en player_match_statistic, para el flujo actual de
---    acta de partido (MATCH_SHEET vía OCR).
+-- 6. match_lineups — participación por partido + minutos jugados
+--    (entidad preexistente; FP-54 le AÑADIÓ minute_on/off y minutes_played.)
+--    Nota de diseño: los minutos por jugador se registran aquí, no en
+--    player_match_statistic, para el flujo actual de acta de partido (OCR).
 -- ---------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS match_lineups (
     lineup_id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
@@ -934,7 +936,9 @@ ALTER TABLE TEAMS ADD COLUMN IF NOT EXISTS fifa_ranking INT;
 COMMENT ON COLUMN TEAMS.fifa_ranking IS 'Posición en el ranking FIFA de la selección';
 
 -- ---------------------------------------------------------------------------
--- 9. player_international_caps / player_achievements — perfil y squad  [FP-57 / FP-90]
+-- 9. player_international_caps / player_achievements — perfil y squad
+--    (entidades preexistentes; faltaban en este esquema de referencia. Las
+--     consume el squad de selección de FP-90 y el perfil de jugador FP-57.)
 -- ---------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS player_international_caps (
     cap_id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
