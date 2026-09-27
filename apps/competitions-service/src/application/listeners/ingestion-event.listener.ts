@@ -271,9 +271,6 @@ export class IngestionEventListener implements OnModuleInit {
           shirtNumber: this.asNumber(p.shirtNumber),
           isCaptain: role === 'C',
           isGoalkeeper: role === 'GK' || p.isGoalkeeper === true,
-          // Starters have a baseline entry minute of 0; substitutes stay null
-          // until their minutes are registered (avoids over-counting).
-          minuteOn: role === 'R' ? undefined : 0,
         });
       }
     };

@@ -888,10 +888,12 @@ CREATE TABLE IF NOT EXISTS standings (
 );
 
 -- ---------------------------------------------------------------------------
--- 6. match_lineups — participación por partido + minutos jugados
---    (entidad preexistente; FP-54 le AÑADIÓ minute_on/off y minutes_played.)
---    Nota de diseño: los minutos por jugador se registran aquí, no en
---    player_match_statistic, para el flujo actual de acta de partido (OCR).
+-- 6. match_lineups — participación por partido (alineación)
+--    (entidad preexistente.) Solo modela quién jugó y en qué rol.
+--    Nota de diseño: los minutos jugados NO viven aquí. Se registran una sola
+--    vez por partido en player_match_statistic.minutes_played (Tabla 10). El
+--    minuto de entrada/salida de una sustitución se deriva de match_events
+--    (eventos SUBSTITUTION con su minute).
 -- ---------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS match_lineups (
     lineup_id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
@@ -903,15 +905,10 @@ CREATE TABLE IF NOT EXISTS match_lineups (
     shirt_number INT,
     is_captain BOOLEAN NOT NULL DEFAULT FALSE,
     is_goalkeeper BOOLEAN NOT NULL DEFAULT FALSE,
-    minute_on INT,
-    minute_off INT,
-    minutes_played INT,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT fk_lineup_match FOREIGN KEY (match_id) REFERENCES MATCHES (match_id) ON DELETE CASCADE
 );
-COMMENT ON COLUMN match_lineups.minute_on IS 'Minuto de entrada (titular = 0)';
-COMMENT ON COLUMN match_lineups.minute_off IS 'Minuto de salida (NULL = jugó hasta el final)';
 CREATE INDEX IF NOT EXISTS idx_match_lineups_match ON match_lineups(match_id);
 
 -- ---------------------------------------------------------------------------

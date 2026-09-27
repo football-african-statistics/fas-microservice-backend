@@ -20,7 +20,6 @@ import { GenerateLeagueScheduleHandler } from '@application/commands/league-sche
 import { GenerateCupBracketHandler } from '@application/commands/cup-bracket/handler/generate-cup-bracket.handler';
 import { GenerateHybridGroupsHandler } from '@application/commands/hybrid/handler/generate-hybrid-groups.handler';
 import { GenerateHybridKnockoutHandler } from '@application/commands/hybrid/handler/generate-hybrid-knockout.handler';
-import { SetLineupMinutesHandler } from '@application/commands/match-lineup/handler/set-lineup-minutes.handler';
 import { AssignRefereeHandler } from '@application/commands/referee-assignment/handler/assign-referee.handler';
 import { PublishRefereeCrewHandler } from '@application/commands/referee-assignment/handler/publish-referee-crew.handler';
 import { RemoveRefereeAssignmentHandler } from '@application/commands/referee-assignment/handler/remove-referee-assignment.handler';
@@ -48,7 +47,6 @@ export const CommandHandlers = [
   GenerateCupBracketHandler,
   GenerateHybridGroupsHandler,
   GenerateHybridKnockoutHandler,
-  SetLineupMinutesHandler,
   AssignRefereeHandler,
   PublishRefereeCrewHandler,
   RemoveRefereeAssignmentHandler,

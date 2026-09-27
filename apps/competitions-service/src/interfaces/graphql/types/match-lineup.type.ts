@@ -30,18 +30,6 @@ export class MatchLineupType {
   @Field({ description: 'Whether the player is the goalkeeper' })
   isGoalkeeper!: boolean;
 
-  @Field(() => Int, { nullable: true, description: 'Minute the player entered (starter = 0)' })
-  minuteOn?: number;
-
-  @Field(() => Int, {
-    nullable: true,
-    description: 'Minute the player left (null = played to the final whistle)',
-  })
-  minuteOff?: number;
-
-  @Field(() => Int, { nullable: true, description: 'Total minutes played in the match' })
-  minutesPlayed?: number;
-
   @Field({ description: 'Creation date' })
   createdAt!: Date;
 }
