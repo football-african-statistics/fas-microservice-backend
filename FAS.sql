@@ -486,21 +486,36 @@ CREATE TABLE match_referee_assignments (
 );
 
 -- 3. Crear Tabla de Evaluaciones de Rendimiento Arbitral (Uso Confidencial)
+-- Reutilizada y enriquecida en el Sprint 5 (FP-103): a las columnas del diseño
+-- base se le sumaron las cuatro competencias cualitativas (0-10) y su promedio.
+-- Es la única tabla de evaluación arbitral (la app la mapea con la entidad
+-- RefereeEvaluation). match_id y evaluator_id son UUID cross-service.
 CREATE TABLE referee_performance_ratings (
     rating_id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    match_id UUID NOT NULL,
     referee_id UUID NOT NULL,
-    technical_score NUMERIC(3,1) NOT NULL,
-    physical_condition INT NOT NULL,
+    match_id UUID,
+    evaluator_id UUID, -- Comisario que emite el reporte (UUID cross-service)
+    -- Cuatro competencias cualitativas (FP-103)
+    game_control INT NOT NULL,
+    rule_application INT NOT NULL,
+    positioning INT NOT NULL,
+    communication INT NOT NULL,
+    overall_score NUMERIC(4,2) NOT NULL, -- Promedio de las cuatro competencias
+    -- Métricas del diseño base
+    physical_condition INT,
     conflicted_decisions INT NOT NULL DEFAULT 0,
     report_notes TEXT,
+    data_tier data_classification NOT NULL DEFAULT 'CONFIDENTIAL',
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT fk_rating_match FOREIGN KEY (match_id) REFERENCES MATCHES (match_id) ON DELETE CASCADE,
-    CONSTRAINT fk_rating_referee FOREIGN KEY (referee_id) REFERENCES referees (referee_id) ON DELETE RESTRICT,
-    CONSTRAINT uq_referee_match_rating UNIQUE (match_id, referee_id), -- Una evaluación por árbitro por partido
-    CONSTRAINT chk_tech_score CHECK (technical_score BETWEEN 1.0 AND 10.0),
-    CONSTRAINT chk_phys_score CHECK (physical_condition BETWEEN 1 AND 100)
+    CONSTRAINT fk_rating_referee FOREIGN KEY (referee_id) REFERENCES referees (referee_id) ON DELETE CASCADE,
+    CONSTRAINT chk_game_control CHECK (game_control BETWEEN 0 AND 10),
+    CONSTRAINT chk_rule_application CHECK (rule_application BETWEEN 0 AND 10),
+    CONSTRAINT chk_positioning CHECK (positioning BETWEEN 0 AND 10),
+    CONSTRAINT chk_communication CHECK (communication BETWEEN 0 AND 10),
+    CONSTRAINT chk_phys_condition CHECK (physical_condition BETWEEN 0 AND 100)
 );
 
 
@@ -974,32 +989,21 @@ COMMENT ON COLUMN match_referee_assignments.status IS 'RESTRICTED (bajo reserva)
 -- La entidad admite el rol MAIN además de los del diseño v2.2.
 
 -- ---------------------------------------------------------------------------
--- 11. referee_evaluations — evaluación de desempeño arbitral (implementada)  [FP-103]
---     Diverge de referee_performance_ratings (v2.2): la implementación usa
---     cuatro métricas cualitativas 0-10 en lugar de technical/physical.
---     Ambas conviven; la aplicación usa referee_evaluations.
+-- 11. Evaluación de desempeño arbitral  [FP-103]
+--     Se REUTILIZA la tabla base referee_performance_ratings (Tabla 21), que fue
+--     enriquecida arriba con las cuatro competencias cualitativas (0-10) y su
+--     promedio, además de las columnas del diseño base (physical_condition,
+--     conflicted_decisions, report_notes). No se crea una tabla nueva.
+--     La aplicación mapea esta tabla con la entidad RefereeEvaluation.
 -- ---------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS referee_evaluations (
-    evaluation_id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    referee_id UUID NOT NULL,
-    match_id UUID,
-    evaluator_id UUID,
-    game_control INT NOT NULL,
-    rule_application INT NOT NULL,
-    positioning INT NOT NULL,
-    communication INT NOT NULL,
-    overall_score NUMERIC(4,2) NOT NULL,
-    comments TEXT,
-    data_tier VARCHAR(20) NOT NULL DEFAULT 'CONFIDENTIAL',
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-
-    CONSTRAINT fk_eval_referee FOREIGN KEY (referee_id) REFERENCES referees (referee_id) ON DELETE CASCADE,
-    CONSTRAINT chk_eval_game_control CHECK (game_control BETWEEN 0 AND 10),
-    CONSTRAINT chk_eval_rule_application CHECK (rule_application BETWEEN 0 AND 10),
-    CONSTRAINT chk_eval_positioning CHECK (positioning BETWEEN 0 AND 10),
-    CONSTRAINT chk_eval_communication CHECK (communication BETWEEN 0 AND 10)
-);
-CREATE INDEX IF NOT EXISTS idx_referee_evaluations_history ON referee_evaluations(referee_id);
+ALTER TABLE referee_performance_ratings ADD COLUMN IF NOT EXISTS evaluator_id UUID;
+ALTER TABLE referee_performance_ratings ADD COLUMN IF NOT EXISTS game_control INT;
+ALTER TABLE referee_performance_ratings ADD COLUMN IF NOT EXISTS rule_application INT;
+ALTER TABLE referee_performance_ratings ADD COLUMN IF NOT EXISTS positioning INT;
+ALTER TABLE referee_performance_ratings ADD COLUMN IF NOT EXISTS communication INT;
+ALTER TABLE referee_performance_ratings ADD COLUMN IF NOT EXISTS overall_score NUMERIC(4,2);
+ALTER TABLE referee_performance_ratings ADD COLUMN IF NOT EXISTS data_tier VARCHAR(20) NOT NULL DEFAULT 'CONFIDENTIAL';
+ALTER TABLE referee_performance_ratings ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP;
+CREATE INDEX IF NOT EXISTS idx_referee_ratings_history ON referee_performance_ratings(referee_id);
 -- Evaluaciones confidenciales: solo comité técnico (se refuerza además en el resolver).
-ALTER TABLE referee_evaluations ENABLE ROW LEVEL SECURITY;
+ALTER TABLE referee_performance_ratings ENABLE ROW LEVEL SECURITY;

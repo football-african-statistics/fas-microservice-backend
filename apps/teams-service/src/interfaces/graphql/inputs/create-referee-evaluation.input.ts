@@ -41,9 +41,22 @@ export class CreateRefereeEvaluationInput {
   @Max(10)
   communication!: number;
 
-  @Field({ nullable: true, description: 'Free-text comments' })
+  @Field(() => Int, { nullable: true, description: 'Physical condition score (0-100)' })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(100)
+  physicalCondition?: number;
+
+  @Field(() => Int, { nullable: true, description: 'Count of controversial/overturned decisions' })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  conflictedDecisions?: number;
+
+  @Field({ nullable: true, description: 'Report notes (free text)' })
   @IsOptional()
   @IsString()
   @MaxLength(2000)
-  comments?: string;
+  reportNotes?: string;
 }

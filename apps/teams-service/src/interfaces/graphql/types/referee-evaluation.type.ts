@@ -26,11 +26,17 @@ export class RefereeEvaluationType {
   @Field(() => Int, { description: 'Communication score (0-10)' })
   communication!: number;
 
-  @Field(() => Float, { description: 'Average of the four category scores' })
+  @Field(() => Float, { description: 'Average of the four qualitative competency scores' })
   overallScore!: number;
 
-  @Field({ nullable: true, description: 'Free-text comments' })
-  comments?: string;
+  @Field(() => Int, { nullable: true, description: 'Physical condition score (0-100)' })
+  physicalCondition?: number;
+
+  @Field(() => Int, { description: 'Count of controversial/overturned decisions' })
+  conflictedDecisions!: number;
+
+  @Field({ nullable: true, description: 'Report notes (free text)' })
+  reportNotes?: string;
 
   @Field({ description: 'Security classification (always CONFIDENTIAL)' })
   dataTier!: string;

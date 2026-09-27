@@ -12,19 +12,22 @@ import type { RefereeOrmEntity } from './referee.orm-entity';
 
 /**
  * A post-match performance evaluation of a referee, issued by a match
- * commissioner to feed the internal rating system.
+ * commissioner to feed the internal rating system. Reuses the canonical design
+ * table `referee_performance_ratings` (Tabla 21), enriched with the four
+ * qualitative competencies of FP-103.
  *
- * Scores are 0-10 per category; overallScore is their average. matchId and
- * evaluatorId are cross-service UUIDs (a match in competitions-service, the
- * commissioner user in auth-service), stored as plain UUIDs — the same
- * cross-service pattern used elsewhere in teams-service.
+ * Qualitative competencies are scored 0-10; overallScore is their average.
+ * physicalCondition (0-100) and conflictedDecisions come from the base design.
+ * matchId and evaluatorId are cross-service UUIDs (a match in
+ * competitions-service, the commissioner user in auth-service), stored as plain
+ * UUIDs — the same cross-service pattern used elsewhere in teams-service.
  *
  * Evaluations are CONFIDENTIAL: only the technical committee may read them,
  * enforced at the resolver with role guards.
  */
-@Entity('referee_evaluations')
+@Entity('referee_performance_ratings')
 export class RefereeEvaluationOrmEntity {
-  @PrimaryGeneratedColumn('uuid', { name: 'evaluation_id' })
+  @PrimaryGeneratedColumn('uuid', { name: 'rating_id' })
   id!: string;
 
   @ManyToOne('RefereeOrmEntity', { onDelete: 'CASCADE' })
@@ -61,12 +64,28 @@ export class RefereeEvaluationOrmEntity {
     precision: 4,
     scale: 2,
     name: 'overall_score',
-    comment: 'Average of the four category scores',
+    comment: 'Average of the four qualitative competency scores',
   })
   overallScore!: number;
 
-  @Column({ type: 'text', nullable: true })
-  comments?: string;
+  @Column({
+    type: 'int',
+    name: 'physical_condition',
+    nullable: true,
+    comment: 'Physical condition score (0-100), from the base design',
+  })
+  physicalCondition?: number;
+
+  @Column({
+    type: 'int',
+    name: 'conflicted_decisions',
+    default: 0,
+    comment: 'Count of controversial/overturned decisions reviewed post-video',
+  })
+  conflictedDecisions!: number;
+
+  @Column({ type: 'text', nullable: true, name: 'report_notes' })
+  reportNotes?: string;
 
   @Column({
     length: 20,
