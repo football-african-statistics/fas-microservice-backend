@@ -1,4 +1,5 @@
 import { ObjectType, Field, ID, Int, Directive } from '@nestjs/graphql';
+import { EventType } from '@fas/shared';
 
 @ObjectType({ description: 'Match event entity (goals, cards, substitutions)' })
 @Directive('@key(fields: "id")')
@@ -9,8 +10,8 @@ export class MatchEventType {
   @Field({ description: 'Match ID' })
   matchId!: string;
 
-  @Field({ description: 'Event type: GOAL | YELLOW_CARD | RED_CARD | SUBSTITUTION | PENALTY | OWN_GOAL' })
-  eventType!: string;
+  @Field(() => EventType, { description: 'Event type' })
+  eventType!: EventType;
 
   @Field(() => Int, { description: 'Minute of the event' })
   minute!: number;

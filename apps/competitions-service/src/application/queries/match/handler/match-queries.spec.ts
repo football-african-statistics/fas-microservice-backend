@@ -82,7 +82,7 @@ describe('Fixture / Match / MatchEvent query handlers', () => {
   it('lists matches ordered by createdAt desc', async () => {
     await matches.execute(Object.assign(new GetMatchesQuery(), { page: 1, limit: 10 }));
     expect(matchRepo.createQueryBuilder).toHaveBeenCalledWith('m');
-    expect(matchQb.orderBy).toHaveBeenCalledWith('m.created_at', 'DESC');
+    expect(matchQb.orderBy).toHaveBeenCalledWith('m.createdAt', 'DESC');
     expect(matchQb.getManyAndCount).toHaveBeenCalled();
     // No filters supplied → no joins or where clauses added.
     expect(matchQb.innerJoin).not.toHaveBeenCalled();

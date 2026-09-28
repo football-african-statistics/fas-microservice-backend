@@ -7,3 +7,6 @@ export * from './player-position.enum';
 export * from './preferred-foot.enum';
 export * from './data-classification.enum';
 export * from './team-gender.enum';
+export * from './stage-type.enum';
+export * from './competition-type.enum';
+export * from './match-lineup-role.enum';

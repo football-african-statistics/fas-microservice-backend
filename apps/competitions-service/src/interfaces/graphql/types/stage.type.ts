@@ -1,4 +1,5 @@
 import { ObjectType, Field, ID, Int, Directive } from '@nestjs/graphql';
+import { StageType as StageTypeEnum } from '@fas/shared';
 
 @ObjectType({ description: 'Competition stage entity' })
 @Directive('@key(fields: "id")')
@@ -12,8 +13,8 @@ export class StageType {
   @Field({ description: 'Stage name' })
   name!: string;
 
-  @Field({ description: 'Type: ROUND_ROBIN | KNOCKOUT | GROUP' })
-  stageType!: string;
+  @Field(() => StageTypeEnum, { description: 'Stage format' })
+  stageType!: StageTypeEnum;
 
   @Field(() => Int, { description: 'Sort order for display' })
   sortOrder!: number;

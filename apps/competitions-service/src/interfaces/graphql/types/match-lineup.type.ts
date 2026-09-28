@@ -1,4 +1,5 @@
 import { ObjectType, Field, ID, Int, Directive } from '@nestjs/graphql';
+import { MatchLineupRole } from '@fas/shared';
 
 @ObjectType({ description: "A player's participation in a match (from the match sheet)" })
 @Directive('@key(fields: "id")')
@@ -18,8 +19,8 @@ export class MatchLineupType {
   @Field({ nullable: true, description: 'Raw player name from the sheet' })
   playerName?: string;
 
-  @Field({ description: 'Role: STARTER | SUBSTITUTE' })
-  role!: string;
+  @Field(() => MatchLineupRole, { description: 'Role in the lineup' })
+  role!: MatchLineupRole;
 
   @Field(() => Int, { nullable: true, description: 'Shirt number' })
   shirtNumber?: number;

@@ -5,6 +5,7 @@ export enum MatchStatus {
   LIVE = 'LIVE',
   FINISHED = 'FINISHED',
   POSTPONED = 'POSTPONED',
+  CANCELLED = 'CANCELLED',
 }
 
 registerEnumType(MatchStatus, {

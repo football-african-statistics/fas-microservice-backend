@@ -5,6 +5,9 @@ export enum EventType {
   YELLOW_CARD = 'YELLOW_CARD',
   RED_CARD = 'RED_CARD',
   SUBSTITUTION = 'SUBSTITUTION',
+  PENALTY = 'PENALTY',
+  OWN_GOAL = 'OWN_GOAL',
+  ASSIST = 'ASSIST',
 }
 
 registerEnumType(EventType, {

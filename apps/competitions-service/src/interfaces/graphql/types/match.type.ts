@@ -1,4 +1,5 @@
 import { ObjectType, Field, ID, Int, Directive } from '@nestjs/graphql';
+import { MatchStatus } from '@fas/shared';
 
 @ObjectType({ description: 'Match entity' })
 @Directive('@key(fields: "id")')
@@ -42,8 +43,8 @@ export class MatchType {
   @Field(() => Int, { nullable: true, description: 'Away penalty shootout goals' })
   awayPenalties?: number;
 
-  @Field({ description: 'Match status: SCHEDULED | LIVE | FINISHED | POSTPONED | CANCELLED' })
-  status!: string;
+  @Field(() => MatchStatus, { description: 'Match status' })
+  status!: MatchStatus;
 
   @Field(() => Int, { nullable: true, description: 'Match attendance' })
   attendance?: number;

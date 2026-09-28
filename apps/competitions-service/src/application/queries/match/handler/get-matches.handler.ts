@@ -39,7 +39,7 @@ export class GetMatchesHandler implements IQueryHandler<GetMatchesQuery> {
     if (dateTo) qb.andWhere('m.kick_off <= :dateTo', { dateTo });
 
     const [items, total] = await qb
-      .orderBy('m.created_at', 'DESC')
+      .orderBy('m.createdAt', 'DESC')
       .skip((page - 1) * limit)
       .take(limit)
       .getManyAndCount();
