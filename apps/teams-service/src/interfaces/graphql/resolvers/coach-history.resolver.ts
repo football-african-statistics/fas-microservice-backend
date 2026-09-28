@@ -26,8 +26,13 @@ export class CoachHistoryResolver {
     name: 'coachHistories',
     description: 'List all coach history entries ',
   })
-  async getCoachHistories(@Args() pagination: PaginationArgs) {
-    return this.queryBus.execute(Object.assign(new GetCoachHistoriesQuery(), pagination));
+  async getCoachHistories(
+    @Args() pagination: PaginationArgs,
+    @Args('coachId', { type: () => ID, nullable: true }) coachId?: string,
+  ) {
+    return this.queryBus.execute(
+      Object.assign(new GetCoachHistoriesQuery(), pagination, { coachId }),
+    );
   }
 
   @Query(() => CoachHistoryType, {

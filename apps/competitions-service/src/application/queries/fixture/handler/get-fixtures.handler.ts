@@ -13,8 +13,9 @@ export class GetFixturesHandler implements IQueryHandler<GetFixturesQuery> {
   ) {}
 
   async execute(query: GetFixturesQuery) {
-    const { page, limit } = query;
+    const { page, limit, stageId } = query;
     const [items, total] = await this.repo.findAndCount({
+      where: stageId ? { stageId } : undefined,
       skip: (page - 1) * limit,
       take: limit,
       order: { matchdayNumber: 'ASC' },

@@ -13,8 +13,9 @@ export class GetMatchEventsHandler implements IQueryHandler<GetMatchEventsQuery>
   ) {}
 
   async execute(query: GetMatchEventsQuery) {
-    const { page, limit } = query;
+    const { page, limit, matchId } = query;
     const [items, total] = await this.repo.findAndCount({
+      where: matchId ? { matchId } : undefined,
       skip: (page - 1) * limit,
       take: limit,
       order: { minute: 'ASC' },

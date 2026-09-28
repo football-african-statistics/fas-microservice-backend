@@ -13,8 +13,9 @@ export class GetStagesHandler implements IQueryHandler<GetStagesQuery> {
   ) {}
 
   async execute(query: GetStagesQuery) {
-    const { page, limit } = query;
+    const { page, limit, competitionId } = query;
     const [items, total] = await this.repo.findAndCount({
+      where: competitionId ? { competitionId } : undefined,
       skip: (page - 1) * limit,
       take: limit,
       order: { sortOrder: 'ASC' },

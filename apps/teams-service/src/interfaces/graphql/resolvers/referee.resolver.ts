@@ -1,8 +1,9 @@
 import { Resolver, Query, Args, Mutation, ID, ObjectType } from '@nestjs/graphql';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { UseGuards } from '@nestjs/common';
-import { JwtAuthGuard, RolesGuard, Roles, Paginated, PaginatedSearchArgs } from '@fas/shared';
+import { JwtAuthGuard, RolesGuard, Roles, Paginated } from '@fas/shared';
 
+import { RefereesArgs } from '@interfaces/graphql/args/referees.args';
 import { GetRefereesQuery } from '@application/queries/referee/get-referees.query';
 import { GetRefereeByIdQuery } from '@application/queries/referee/get-referee-by-id.query';
 import { CreateRefereeCommand } from '@application/commands/referee/create-referee.command';
@@ -26,7 +27,7 @@ export class RefereeResolver {
     name: 'referees',
     description: 'List all referees ',
   })
-  async getReferees(@Args() args: PaginatedSearchArgs) {
+  async getReferees(@Args() args: RefereesArgs) {
     return this.queryBus.execute(Object.assign(new GetRefereesQuery(), args));
   }
 

@@ -26,8 +26,13 @@ export class StageResolver {
     name: 'stages',
     description: 'List all stages',
   })
-  async getStages(@Args() pagination: PaginationArgs) {
-    return this.queryBus.execute(Object.assign(new GetStagesQuery(), pagination));
+  async getStages(
+    @Args() pagination: PaginationArgs,
+    @Args('competitionId', { type: () => ID, nullable: true }) competitionId?: string,
+  ) {
+    return this.queryBus.execute(
+      Object.assign(new GetStagesQuery(), pagination, { competitionId }),
+    );
   }
 
   @Query(() => StageType, {

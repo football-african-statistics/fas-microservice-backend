@@ -1,8 +1,9 @@
 import { Resolver, Query, Args, Mutation, ID, ObjectType } from '@nestjs/graphql';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { UseGuards } from '@nestjs/common';
-import { JwtAuthGuard, RolesGuard, Roles, Paginated, PaginatedSearchArgs } from '@fas/shared';
+import { JwtAuthGuard, RolesGuard, Roles, Paginated } from '@fas/shared';
 
+import { CoachesArgs } from '@interfaces/graphql/args/coaches.args';
 import { GetCoachesQuery } from '@application/queries/coach/get-coaches.query';
 import { GetCoachByIdQuery } from '@application/queries/coach/get-coach-by-id.query';
 import { CreateCoachCommand } from '@application/commands/coach/create-coach.command';
@@ -26,7 +27,7 @@ export class CoachResolver {
     name: 'coaches',
     description: 'List all coaches ',
   })
-  async getCoaches(@Args() args: PaginatedSearchArgs) {
+  async getCoaches(@Args() args: CoachesArgs) {
     return this.queryBus.execute(Object.assign(new GetCoachesQuery(), args));
   }
 

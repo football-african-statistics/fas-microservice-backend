@@ -1,8 +1,9 @@
 import { Resolver, Query, Args, Mutation, ID, ObjectType } from '@nestjs/graphql';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { UseGuards } from '@nestjs/common';
-import { JwtAuthGuard, RolesGuard, Roles, Paginated, PaginationArgs } from '@fas/shared';
+import { JwtAuthGuard, RolesGuard, Roles, Paginated } from '@fas/shared';
 
+import { MatchesArgs } from '@interfaces/graphql/args/matches.args';
 import { GetMatchesQuery } from '@application/queries/match/get-matches.query';
 import { GetMatchByIdQuery } from '@application/queries/match/get-match-by-id.query';
 import { CreateMatchCommand } from '@application/commands/match/create-match.command';
@@ -26,8 +27,8 @@ export class MatchResolver {
     name: 'matches',
     description: 'List all matches',
   })
-  async getMatches(@Args() pagination: PaginationArgs) {
-    return this.queryBus.execute(Object.assign(new GetMatchesQuery(), pagination));
+  async getMatches(@Args() args: MatchesArgs) {
+    return this.queryBus.execute(Object.assign(new GetMatchesQuery(), args));
   }
 
   @Query(() => MatchType, {

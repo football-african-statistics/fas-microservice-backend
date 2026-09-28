@@ -13,9 +13,14 @@ export class GetTeamsHandler implements IQueryHandler<GetTeamsQuery> {
   ) {}
 
   async execute(query: GetTeamsQuery) {
-    const { page, limit, name } = query;
+    const { page, limit, name, federationId, isNationalTeam } = query;
 
-    const where = name ? { name: ILike(`%${name}%`) } : undefined;
+    const base: Record<string, unknown> = {};
+    if (federationId) base.federationId = federationId;
+    if (isNationalTeam !== undefined) base.isNationalTeam = isNationalTeam;
+    if (name) base.name = ILike(`%${name}%`);
+
+    const where = Object.keys(base).length ? base : undefined;
 
     const [items, total] = await this.repo.findAndCount({
       where,

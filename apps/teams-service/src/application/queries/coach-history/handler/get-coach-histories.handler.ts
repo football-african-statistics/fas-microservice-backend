@@ -13,8 +13,9 @@ export class GetCoachHistoriesHandler implements IQueryHandler<GetCoachHistories
   ) {}
 
   async execute(query: GetCoachHistoriesQuery) {
-    const { page, limit } = query;
+    const { page, limit, coachId } = query;
     const [items, total] = await this.repo.findAndCount({
+      where: coachId ? { coachId } : undefined,
       skip: (page - 1) * limit,
       take: limit,
       order: { startYear: 'DESC' },

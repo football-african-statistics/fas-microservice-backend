@@ -13,21 +13,27 @@ import { UpdateCoachAttributeScoreInput } from '@interfaces/graphql/inputs/updat
 import { CoachAttributeScoreType } from '@interfaces/graphql/types/coach-attribute-score.type';
 
 @ObjectType()
-class CoachAttributeScoresResponse extends Paginated(CoachAttributeScoreType) { }
+class CoachAttributeScoresResponse extends Paginated(CoachAttributeScoreType) {}
 
 @Resolver(() => CoachAttributeScoreType)
 export class CoachAttributeScoreResolver {
   constructor(
     private readonly queryBus: QueryBus,
     private readonly commandBus: CommandBus,
-  ) { }
+  ) {}
 
   @Query(() => CoachAttributeScoresResponse, {
     name: 'coachAttributeScores',
     description: 'List all coach attribute scores',
   })
-  async getCoachAttributeScores(@Args() pagination: PaginationArgs) {
-    return this.queryBus.execute(Object.assign(new GetCoachAttributeScoresQuery(), pagination));
+  async getCoachAttributeScores(
+    @Args() pagination: PaginationArgs,
+    @Args('coachId', { type: () => ID, nullable: true }) coachId?: string,
+    @Args('attributeId', { type: () => ID, nullable: true }) attributeId?: string,
+  ) {
+    return this.queryBus.execute(
+      Object.assign(new GetCoachAttributeScoresQuery(), pagination, { coachId, attributeId }),
+    );
   }
 
   @Query(() => CoachAttributeScoreType, {
@@ -55,12 +61,8 @@ export class CoachAttributeScoreResolver {
     name: 'coachAttributeScoreUpdate',
     description: 'Update a coach attribute score. Requires SUPER_ADMIN.',
   })
-  async coachAttributeScoreUpdate(
-    @Args('input') input: UpdateCoachAttributeScoreInput,
-  ) {
-    return this.commandBus.execute(
-      new UpdateCoachAttributeScoreCommand(input),
-    );
+  async coachAttributeScoreUpdate(@Args('input') input: UpdateCoachAttributeScoreInput) {
+    return this.commandBus.execute(new UpdateCoachAttributeScoreCommand(input));
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)

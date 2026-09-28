@@ -23,8 +23,11 @@ export class MatchEventResolver {
     name: 'matchEvents',
     description: 'List all match events',
   })
-  async getMatchEvents(@Args() pagination: PaginationArgs) {
-    return this.queryBus.execute(Object.assign(new GetMatchEventsQuery(), pagination));
+  async getMatchEvents(
+    @Args() pagination: PaginationArgs,
+    @Args('matchId', { type: () => ID, nullable: true }) matchId?: string,
+  ) {
+    return this.queryBus.execute(Object.assign(new GetMatchEventsQuery(), pagination, { matchId }));
   }
 
   @Query(() => MatchEventType, {

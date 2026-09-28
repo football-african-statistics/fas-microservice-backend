@@ -13,10 +13,11 @@ export class GetCompetitionsHandler implements IQueryHandler<GetCompetitionsQuer
   ) {}
 
   async execute(query: GetCompetitionsQuery) {
-    const { page, limit, name, divisionLevel, international, countryCode } = query;
+    const { page, limit, name, seasonId, divisionLevel, international, countryCode } = query;
 
     const where: Record<string, unknown> = {};
     if (name) where.name = ILike(`%${name}%`);
+    if (seasonId) where.seasonId = seasonId;
     if (divisionLevel != null) where.divisionLevel = divisionLevel;
 
     // Scope filters. A competition is "international" when it has no country

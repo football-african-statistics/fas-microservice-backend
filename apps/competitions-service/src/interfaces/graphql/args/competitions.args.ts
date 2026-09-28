@@ -1,9 +1,14 @@
-import { ArgsType, Field, Int } from '@nestjs/graphql';
-import { IsOptional, IsInt, Min, IsBoolean, IsString } from 'class-validator';
+import { ArgsType, Field, Int, ID } from '@nestjs/graphql';
+import { IsOptional, IsInt, Min, IsBoolean, IsString, IsUUID } from 'class-validator';
 import { PaginatedSearchArgs } from '@fas/shared';
 
 @ArgsType()
 export class CompetitionsArgs extends PaginatedSearchArgs {
+  @Field(() => ID, { nullable: true, description: 'Filter competitions by season' })
+  @IsOptional()
+  @IsUUID()
+  seasonId?: string;
+
   @Field(() => Int, { nullable: true, description: 'Filter by division tier (1 = top division)' })
   @IsOptional()
   @IsInt()

@@ -22,11 +22,25 @@ describe('Fixture / Match / MatchEvent query handlers', () => {
   let events: GetMatchEventsHandler;
   let fixtureRepo: any;
   let matchRepo: any;
+  let matchQb: any;
   let eventRepo: any;
 
   beforeEach(async () => {
     fixtureRepo = { findAndCount: jest.fn().mockResolvedValue([[], 0]), findOne: jest.fn() };
-    matchRepo = { findAndCount: jest.fn().mockResolvedValue([[], 0]), findOne: jest.fn() };
+    // GetMatchesHandler builds its query via QueryBuilder; provide a chainable
+    // mock whose terminal getManyAndCount resolves the rows + count.
+    matchQb = {
+      innerJoin: jest.fn().mockReturnThis(),
+      andWhere: jest.fn().mockReturnThis(),
+      orderBy: jest.fn().mockReturnThis(),
+      skip: jest.fn().mockReturnThis(),
+      take: jest.fn().mockReturnThis(),
+      getManyAndCount: jest.fn().mockResolvedValue([[], 0]),
+    };
+    matchRepo = {
+      createQueryBuilder: jest.fn().mockReturnValue(matchQb),
+      findOne: jest.fn(),
+    };
     eventRepo = { findAndCount: jest.fn().mockResolvedValue([[], 0]), findOne: jest.fn() };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -67,9 +81,32 @@ describe('Fixture / Match / MatchEvent query handlers', () => {
 
   it('lists matches ordered by createdAt desc', async () => {
     await matches.execute(Object.assign(new GetMatchesQuery(), { page: 1, limit: 10 }));
-    expect(matchRepo.findAndCount).toHaveBeenCalledWith(
-      expect.objectContaining({ order: { createdAt: 'DESC' } }),
+    expect(matchRepo.createQueryBuilder).toHaveBeenCalledWith('m');
+    expect(matchQb.orderBy).toHaveBeenCalledWith('m.created_at', 'DESC');
+    expect(matchQb.getManyAndCount).toHaveBeenCalled();
+    // No filters supplied → no joins or where clauses added.
+    expect(matchQb.innerJoin).not.toHaveBeenCalled();
+    expect(matchQb.andWhere).not.toHaveBeenCalled();
+  });
+
+  it('applies match filters (stage join + team OR + status)', async () => {
+    await matches.execute(
+      Object.assign(new GetMatchesQuery(), {
+        page: 1,
+        limit: 10,
+        stageId: 's-1',
+        teamId: 't-1',
+        status: 'FINISHED',
+      }),
     );
+    // stageId triggers the fixtures join.
+    expect(matchQb.innerJoin).toHaveBeenCalledWith('fixtures', 'f', 'f.fixture_id = m.fixture_id');
+    expect(matchQb.andWhere).toHaveBeenCalledWith('f.stage_id = :stageId', { stageId: 's-1' });
+    expect(matchQb.andWhere).toHaveBeenCalledWith(
+      '(m.home_team_id = :teamId OR m.away_team_id = :teamId)',
+      { teamId: 't-1' },
+    );
+    expect(matchQb.andWhere).toHaveBeenCalledWith('m.status = :status', { status: 'FINISHED' });
   });
 
   it('gets a match by id', async () => {

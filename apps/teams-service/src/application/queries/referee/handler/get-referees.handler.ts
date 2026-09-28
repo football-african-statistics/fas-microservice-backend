@@ -13,11 +13,20 @@ export class GetRefereesHandler implements IQueryHandler<GetRefereesQuery> {
   ) {}
 
   async execute(query: GetRefereesQuery) {
-    const { page, limit, name } = query;
+    const { page, limit, name, federationId, nationality } = query;
+
+    const base: Record<string, unknown> = {};
+    if (federationId) base.federationId = federationId;
+    if (nationality) base.nationality = nationality;
 
     const where = name
-      ? [{ lastName: ILike(`%${name}%`) }, { firstName: ILike(`%${name}%`) }]
-      : undefined;
+      ? [
+          { ...base, lastName: ILike(`%${name}%`) },
+          { ...base, firstName: ILike(`%${name}%`) },
+        ]
+      : Object.keys(base).length
+        ? base
+        : undefined;
 
     const [items, total] = await this.repo.findAndCount({
       where,

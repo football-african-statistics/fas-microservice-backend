@@ -13,8 +13,12 @@ export class GetCoachAttributeScoresHandler implements IQueryHandler<GetCoachAtt
   ) {}
 
   async execute(query: GetCoachAttributeScoresQuery) {
-    const { page, limit } = query;
+    const { page, limit, coachId, attributeId } = query;
+    const base: Record<string, unknown> = {};
+    if (coachId) base.coachId = coachId;
+    if (attributeId) base.attributeId = attributeId;
     const [items, total] = await this.repo.findAndCount({
+      where: Object.keys(base).length ? base : undefined,
       skip: (page - 1) * limit,
       take: limit,
       order: { createdAt: 'DESC' },

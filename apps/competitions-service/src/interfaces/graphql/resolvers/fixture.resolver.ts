@@ -26,8 +26,11 @@ export class FixtureResolver {
     name: 'fixtures',
     description: 'List all fixtures',
   })
-  async getFixtures(@Args() pagination: PaginationArgs) {
-    return this.queryBus.execute(Object.assign(new GetFixturesQuery(), pagination));
+  async getFixtures(
+    @Args() pagination: PaginationArgs,
+    @Args('stageId', { type: () => ID, nullable: true }) stageId?: string,
+  ) {
+    return this.queryBus.execute(Object.assign(new GetFixturesQuery(), pagination, { stageId }));
   }
 
   @Query(() => FixtureType, {
