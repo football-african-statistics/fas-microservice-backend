@@ -75,10 +75,10 @@ export class AuthResolver {
   }
 
   @Mutation(() => Boolean, {
-    name: 'updateMyProfile',
+    name: 'myProfileUpdate',
     description: "Update the authenticated user's profile (phone, first/last name).",
   })
-  updateMyProfile(@Args('input') input: UpdateProfileInput): Promise<boolean> {
+  myProfileUpdate(@Args('input') input: UpdateProfileInput): Promise<boolean> {
     return this.authService.updateMyProfile(input.accessToken, {
       phone: input.phone,
       firstName: input.firstName,
@@ -87,10 +87,10 @@ export class AuthResolver {
   }
 
   @Mutation(() => Boolean, {
-    name: 'changePassword',
+    name: 'passwordChange',
     description: "Change the authenticated user's password (requires the current password).",
   })
-  changePassword(@Args('input') input: ChangePasswordInput): Promise<boolean> {
+  passwordChange(@Args('input') input: ChangePasswordInput): Promise<boolean> {
     return this.authService.changePassword(
       input.accessToken,
       input.previousPassword,
@@ -99,10 +99,10 @@ export class AuthResolver {
   }
 
   @Mutation(() => Boolean, {
-    name: 'disableMfa',
+    name: 'mfaDisable',
     description: 'Turn off software-token MFA for the authenticated user.',
   })
-  disableMfa(@Args('input') input: SetupMfaInput): Promise<boolean> {
+  mfaDisable(@Args('input') input: SetupMfaInput): Promise<boolean> {
     return this.authService.disableMfa(input.accessToken);
   }
 
