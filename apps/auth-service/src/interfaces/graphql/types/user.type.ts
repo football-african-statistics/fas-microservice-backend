@@ -1,7 +1,9 @@
 import { ObjectType, Field, ID, Int } from '@nestjs/graphql';
 
-@ObjectType({ description: 'Platform user account' })
-export class UserType {
+// NOTE: the GraphQL type name is "UserAccount" (not "UserType") because auth's
+// role enum is already registered as "UserType" in user-type.enum.ts.
+@ObjectType('UserAccount', { description: 'Platform user account' })
+export class UserAccountType {
   @Field(() => ID)
   id!: string;
 
@@ -20,8 +22,8 @@ export class UserType {
 
 @ObjectType({ description: 'Paginated list of users' })
 export class UsersResponse {
-  @Field(() => [UserType])
-  items!: UserType[];
+  @Field(() => [UserAccountType])
+  items!: UserAccountType[];
 
   @Field(() => Int, { description: 'Total users matching the filter' })
   total!: number;
