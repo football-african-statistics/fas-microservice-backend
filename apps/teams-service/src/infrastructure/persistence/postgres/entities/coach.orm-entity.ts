@@ -24,6 +24,13 @@ export class CoachOrmEntity {
   @Column({ name: 'current_team_id', nullable: true })
   currentTeamId?: string;
 
+  @Column({
+    name: 'user_id',
+    nullable: true,
+    comment: 'Cognito sub of the account that owns this profile (auth-service users.cognitoSub)',
+  })
+  userId?: string;
+
   @Column({ length: 75, name: 'first_name' })
   firstName!: string;
 

@@ -18,6 +18,13 @@ export class TeamOrmEntity {
   @Column({ name: 'federation_id' })
   federationId!: string;
 
+  @Column({
+    name: 'user_id',
+    nullable: true,
+    comment: 'Cognito sub of the account that manages this team (auth-service users.cognitoSub)',
+  })
+  userId?: string;
+
   @Column({ length: 100 })
   name!: string;
 

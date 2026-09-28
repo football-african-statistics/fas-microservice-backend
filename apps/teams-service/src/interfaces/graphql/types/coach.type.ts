@@ -32,6 +32,12 @@ export class CoachType {
   @Field({ nullable: true, description: 'Current team ID' })
   currentTeamId?: string;
 
+  @Field({
+    nullable: true,
+    description: 'Cognito sub of the account linked to this profile (null if unclaimed)',
+  })
+  userId?: string;
+
   @Field({ description: 'Creation date' })
   createdAt!: Date;
 

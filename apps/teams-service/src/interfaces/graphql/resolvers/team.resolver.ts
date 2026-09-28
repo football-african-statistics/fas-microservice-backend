@@ -1,14 +1,16 @@
 import { Resolver, Query, Args, Mutation, ID, ObjectType } from '@nestjs/graphql';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { UseGuards } from '@nestjs/common';
-import { JwtAuthGuard, RolesGuard, Roles, Paginated } from '@fas/shared';
+import { JwtAuthGuard, RolesGuard, Roles, Paginated, CurrentUser } from '@fas/shared';
 
 import { TeamsArgs } from '@interfaces/graphql/args/teams.args';
 import { GetTeamsQuery } from '@application/queries/team/get-teams.query';
 import { GetTeamByIdQuery } from '@application/queries/team/get-team-by-id.query';
+import { GetMyTeamsQuery } from '@application/queries/team/get-my-teams.query';
 import { CreateTeamCommand } from '@application/commands/team/create-team.command';
 import { UpdateTeamCommand } from '@application/commands/team/update-team.command';
 import { DeleteTeamCommand } from '@application/commands/team/delete-team.command';
+import { LinkTeamUserCommand } from '@application/commands/team/link-team-user.command';
 import { CreateTeamInput } from '@interfaces/graphql/inputs/create-team.input';
 import { UpdateTeamInput } from '@interfaces/graphql/inputs/update-team.input';
 import { TeamType } from '@interfaces/graphql/types/team.type';
@@ -38,6 +40,29 @@ export class TeamResolver {
   })
   async getTeam(@Args('id', { type: () => ID }) id: string) {
     return this.queryBus.execute(new GetTeamByIdQuery(id));
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Query(() => [TeamType], {
+    name: 'myTeams',
+    description: 'List the teams managed by the authenticated account (empty if none).',
+  })
+  async getMyTeams(@CurrentUser() user: { sub: string }) {
+    return this.queryBus.execute(new GetMyTeamsQuery(user.sub));
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('SUPER_ADMIN', 'CLUB_ADMIN')
+  @Mutation(() => TeamType, {
+    name: 'teamLinkUser',
+    description:
+      'Link (or unlink, when userId is null) a team to a manager account (Cognito sub). Requires SUPER_ADMIN or CLUB_ADMIN.',
+  })
+  async teamLinkUser(
+    @Args('teamId', { type: () => ID }) teamId: string,
+    @Args('userId', { type: () => String, nullable: true }) userId?: string,
+  ) {
+    return this.commandBus.execute(new LinkTeamUserCommand(teamId, userId ?? null));
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)

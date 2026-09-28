@@ -10,10 +10,14 @@ import { GetFeaturedTeamByIdHandler } from '@application/queries/featured-team/h
 import { GetFeaturedTeamsHandler } from '@application/queries/featured-team/handler/get-featured-teams.handler';
 import { GetPlayerByIdHandler } from '@application/queries/player/handler/get-player-by-id.handler';
 import { GetPlayersHandler } from '@application/queries/player/handler/get-players.handler';
+import { GetMyPlayerHandler } from '@application/queries/player/handler/get-my-player.handler';
 import { GetRefereeByIdHandler } from '@application/queries/referee/handler/get-referee-by-id.handler';
 import { GetRefereesHandler } from '@application/queries/referee/handler/get-referees.handler';
+import { GetMyRefereeHandler } from '@application/queries/referee/handler/get-my-referee.handler';
 import { GetTeamByIdHandler } from '@application/queries/team/handler/get-team-by-id.handler';
 import { GetTeamsHandler } from '@application/queries/team/handler/get-teams.handler';
+import { GetMyTeamsHandler } from '@application/queries/team/handler/get-my-teams.handler';
+import { GetMyCoachHandler } from '@application/queries/coach/handler/get-my-coach.handler';
 import { GetNationalTeamSquadHandler } from '@application/queries/squad/handler/get-national-team-squad.handler';
 import { GetRefereeEvaluationsHandler } from '@application/queries/referee-evaluation/handler/get-referee-evaluations.handler';
 import { GetRefereeEvaluationSummaryHandler } from '@application/queries/referee-evaluation/handler/get-referee-evaluation-summary.handler';
@@ -23,8 +27,10 @@ export const QueryHandlers = [
   GetTeamByIdHandler,
   GetPlayersHandler,
   GetPlayerByIdHandler,
+  GetMyPlayerHandler,
   GetCoachesHandler,
   GetCoachByIdHandler,
+  GetMyCoachHandler,
   GetCoachHistoriesHandler,
   GetCoachHistoryByIdHandler,
   GetCoachTacticalAttributesHandler,
@@ -35,6 +41,8 @@ export const QueryHandlers = [
   GetFeaturedTeamByIdHandler,
   GetRefereesHandler,
   GetRefereeByIdHandler,
+  GetMyRefereeHandler,
+  GetMyTeamsHandler,
   GetNationalTeamSquadHandler,
   GetRefereeEvaluationsHandler,
   GetRefereeEvaluationSummaryHandler,

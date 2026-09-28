@@ -10,14 +10,16 @@ import {
 } from '@nestjs/graphql';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { UseGuards } from '@nestjs/common';
-import { JwtAuthGuard, RolesGuard, Roles, Paginated, MediaService } from '@fas/shared';
+import { JwtAuthGuard, RolesGuard, Roles, Paginated, MediaService, CurrentUser } from '@fas/shared';
 
 import { PlayersArgs } from '@interfaces/graphql/args/players.args';
 import { GetPlayersQuery } from '@application/queries/player/get-players.query';
 import { GetPlayerByIdQuery } from '@application/queries/player/get-player-by-id.query';
+import { GetMyPlayerQuery } from '@application/queries/player/get-my-player.query';
 import { CreatePlayerCommand } from '@application/commands/player/create-player.command';
 import { UpdatePlayerCommand } from '@application/commands/player/update-player.command';
 import { DeletePlayerCommand } from '@application/commands/player/delete-player.command';
+import { LinkPlayerUserCommand } from '@application/commands/player/link-player-user.command';
 import { CreatePlayerInput } from '@interfaces/graphql/inputs/create-player.input';
 import { UpdatePlayerInput } from '@interfaces/graphql/inputs/update-player.input';
 import { PlayerType } from '@interfaces/graphql/types/player.type';
@@ -58,6 +60,30 @@ export class PlayerResolver {
   })
   async getPlayer(@Args('id', { type: () => ID }) id: string) {
     return this.queryBus.execute(new GetPlayerByIdQuery(id));
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Query(() => PlayerType, {
+    name: 'myPlayer',
+    nullable: true,
+    description: 'Get the player profile linked to the authenticated account (null if none).',
+  })
+  async getMyPlayer(@CurrentUser() user: { sub: string }) {
+    return this.queryBus.execute(new GetMyPlayerQuery(user.sub));
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('SUPER_ADMIN', 'CLUB_ADMIN')
+  @Mutation(() => PlayerType, {
+    name: 'playerLinkUser',
+    description:
+      'Link (or unlink, when userId is null) a player profile to a user account (Cognito sub). Requires SUPER_ADMIN or CLUB_ADMIN.',
+  })
+  async playerLinkUser(
+    @Args('playerId', { type: () => ID }) playerId: string,
+    @Args('userId', { type: () => String, nullable: true }) userId?: string,
+  ) {
+    return this.commandBus.execute(new LinkPlayerUserCommand(playerId, userId ?? null));
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)

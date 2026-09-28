@@ -8,6 +8,12 @@ export class RefereeType {
   @Field({ description: 'Federation ID the referee belongs to' })
   federationId!: string;
 
+  @Field({
+    nullable: true,
+    description: 'Cognito sub of the account linked to this profile (null if unclaimed)',
+  })
+  userId?: string;
+
   @Field({ description: 'Referee first name' })
   firstName!: string;
 

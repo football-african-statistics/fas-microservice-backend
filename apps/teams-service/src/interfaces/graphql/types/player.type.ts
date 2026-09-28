@@ -59,6 +59,12 @@ export class PlayerType {
   @Field({ nullable: true, description: 'Team ID' })
   teamId?: string;
 
+  @Field({
+    nullable: true,
+    description: 'Cognito sub of the account linked to this profile (null if unclaimed)',
+  })
+  userId?: string;
+
   @Field(() => [PlayerInternationalCapType], {
     nullable: true,
     description: 'International caps (from OCR CVs)',

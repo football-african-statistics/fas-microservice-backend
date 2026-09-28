@@ -11,6 +11,12 @@ export class TeamType {
   @Field({ description: 'Federation ID' })
   federationId!: string;
 
+  @Field({
+    nullable: true,
+    description: 'Cognito sub of the account that manages this team (null if unlinked)',
+  })
+  userId?: string;
+
   @Field({ nullable: true, description: 'Team logo URL' })
   logoUrl?: string;
 

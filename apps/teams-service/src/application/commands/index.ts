@@ -16,13 +16,17 @@ import { UpdateFeaturedTeamHandler } from '@application/commands/featured-team/h
 import { CreatePlayerHandler } from '@application/commands/player/handler/create-player.handler';
 import { DeletePlayerHandler } from '@application/commands/player/handler/delete-player.handler';
 import { UpdatePlayerHandler } from '@application/commands/player/handler/update-player.handler';
+import { LinkPlayerUserHandler } from '@application/commands/player/handler/link-player-user.handler';
 import { CreateRefereeHandler } from '@application/commands/referee/handler/create-referee.handler';
 import { DeleteRefereeHandler } from '@application/commands/referee/handler/delete-referee.handler';
 import { UpdateRefereeHandler } from '@application/commands/referee/handler/update-referee.handler';
+import { LinkRefereeUserHandler } from '@application/commands/referee/handler/link-referee-user.handler';
 import { CreateRefereeEvaluationHandler } from '@application/commands/referee-evaluation/handler/create-referee-evaluation.handler';
 import { CreateTeamHandler } from '@application/commands/team/handler/create-team.handler';
 import { DeleteTeamHandler } from '@application/commands/team/handler/delete-team.handler';
 import { UpdateTeamHandler } from '@application/commands/team/handler/update-team.handler';
+import { LinkTeamUserHandler } from '@application/commands/team/handler/link-team-user.handler';
+import { LinkCoachUserHandler } from '@application/commands/coach/handler/link-coach-user.handler';
 
 export const CommandHandlers = [
   CreateTeamHandler,
@@ -31,9 +35,11 @@ export const CommandHandlers = [
   CreatePlayerHandler,
   UpdatePlayerHandler,
   DeletePlayerHandler,
+  LinkPlayerUserHandler,
   CreateCoachHandler,
   UpdateCoachHandler,
   DeleteCoachHandler,
+  LinkCoachUserHandler,
   CreateCoachHistoryHandler,
   UpdateCoachHistoryHandler,
   DeleteCoachHistoryHandler,
@@ -49,5 +55,7 @@ export const CommandHandlers = [
   CreateRefereeHandler,
   UpdateRefereeHandler,
   DeleteRefereeHandler,
+  LinkRefereeUserHandler,
   CreateRefereeEvaluationHandler,
+  LinkTeamUserHandler,
 ];

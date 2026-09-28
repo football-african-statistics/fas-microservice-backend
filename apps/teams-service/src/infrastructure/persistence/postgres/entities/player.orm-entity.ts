@@ -26,6 +26,13 @@ export class PlayerOrmEntity {
   @Column({ name: 'team_id', nullable: true })
   teamId?: string;
 
+  @Column({
+    name: 'user_id',
+    nullable: true,
+    comment: 'Cognito sub of the account that owns this profile (auth-service users.cognitoSub)',
+  })
+  userId?: string;
+
   @Column({ length: 75, name: 'first_name' })
   firstName!: string;
 
