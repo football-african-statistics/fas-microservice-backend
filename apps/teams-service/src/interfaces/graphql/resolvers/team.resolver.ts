@@ -1,4 +1,4 @@
-import { Resolver, Query, Args, Mutation, ID, ObjectType } from '@nestjs/graphql';
+import { Resolver, Query, Args, Mutation, ID, ObjectType, ResolveReference } from '@nestjs/graphql';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { UseGuards } from '@nestjs/common';
 import { JwtAuthGuard, RolesGuard, Roles, Paginated, CurrentUser } from '@fas/shared';
@@ -40,6 +40,16 @@ export class TeamResolver {
   })
   async getTeam(@Args('id', { type: () => ID }) id: string) {
     return this.queryBus.execute(new GetTeamByIdQuery(id));
+  }
+
+  /**
+   * Federation entity resolver: lets other subgraphs (e.g. competitions) return
+   * a `{ __typename: 'TeamType', id }` reference and have the gateway hydrate
+   * the full team here. Returns null if the id is unknown.
+   */
+  @ResolveReference()
+  async resolveReference(reference: { __typename: string; id: string }) {
+    return this.queryBus.execute(new GetTeamByIdQuery(reference.id));
   }
 
   @UseGuards(JwtAuthGuard)

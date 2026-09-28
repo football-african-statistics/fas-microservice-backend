@@ -1,9 +1,10 @@
-import { ObjectType, Field, ID, Int } from '@nestjs/graphql';
+import { ObjectType, Field, ID, Int, Directive } from '@nestjs/graphql';
 import { PlayerInternationalCapType } from './player-international-cap.type';
 import { PlayerAchievementType } from './player-achievement.type';
 import { PlayerAttributeScoreType } from './player-attribute-score.type';
 
 @ObjectType({ description: 'Football player entity' })
+@Directive('@key(fields: "id")')
 export class PlayerType {
   @Field(() => ID)
   id!: string;

@@ -1,4 +1,4 @@
-import { Resolver, Query, Mutation, Args, ID } from '@nestjs/graphql';
+import { Resolver, Query, Mutation, Args, ID, ResolveField, Parent } from '@nestjs/graphql';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { UseGuards } from '@nestjs/common';
 import { JwtAuthGuard, RolesGuard, Roles } from '@fas/shared';
@@ -8,6 +8,7 @@ import { GetCupBracketQuery } from '@application/queries/cup-bracket/get-cup-bra
 import { GenerateCupBracketInput } from '@interfaces/graphql/inputs/generate-cup-bracket.input';
 import { GeneratedBracketType } from '@interfaces/graphql/types/generated-bracket.type';
 import { BracketTieType } from '@interfaces/graphql/types/bracket-tie.type';
+import { TeamReference } from '@interfaces/graphql/types/references.type';
 
 @Resolver(() => BracketTieType)
 export class CupBracketResolver {
@@ -22,6 +23,30 @@ export class CupBracketResolver {
   })
   async getCupBracket(@Args('stageId', { type: () => ID }) stageId: string) {
     return this.queryBus.execute(new GetCupBracketQuery(stageId));
+  }
+
+  @ResolveField(() => TeamReference, {
+    nullable: true,
+    description: 'Home team entity (resolved by teams subgraph)',
+  })
+  homeTeam(@Parent() tie: BracketTieType): TeamReference | null {
+    return tie.homeTeamId ? { id: tie.homeTeamId } : null;
+  }
+
+  @ResolveField(() => TeamReference, {
+    nullable: true,
+    description: 'Away team entity (resolved by teams subgraph)',
+  })
+  awayTeam(@Parent() tie: BracketTieType): TeamReference | null {
+    return tie.awayTeamId ? { id: tie.awayTeamId } : null;
+  }
+
+  @ResolveField(() => TeamReference, {
+    nullable: true,
+    description: 'Winner team entity (resolved by teams subgraph)',
+  })
+  winnerTeam(@Parent() tie: BracketTieType): TeamReference | null {
+    return tie.winnerTeamId ? { id: tie.winnerTeamId } : null;
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)

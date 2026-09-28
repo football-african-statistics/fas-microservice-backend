@@ -1,6 +1,7 @@
-import { ObjectType, Field, ID, Int } from '@nestjs/graphql';
+import { ObjectType, Field, ID, Int, Directive } from '@nestjs/graphql';
 
 @ObjectType({ description: 'Football team entity' })
+@Directive('@key(fields: "id")')
 export class TeamType {
   @Field(() => ID)
   id!: string;

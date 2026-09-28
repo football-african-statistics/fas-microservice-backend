@@ -1,9 +1,19 @@
-import { Resolver, Query, Args, Mutation, ID, ObjectType } from '@nestjs/graphql';
+import {
+  Resolver,
+  Query,
+  Args,
+  Mutation,
+  ID,
+  ObjectType,
+  ResolveField,
+  Parent,
+} from '@nestjs/graphql';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { UseGuards } from '@nestjs/common';
 import { JwtAuthGuard, RolesGuard, Roles, Paginated } from '@fas/shared';
 
 import { MatchesArgs } from '@interfaces/graphql/args/matches.args';
+import { TeamReference } from '@interfaces/graphql/types/references.type';
 import { GetMatchesQuery } from '@application/queries/match/get-matches.query';
 import { GetMatchByIdQuery } from '@application/queries/match/get-match-by-id.query';
 import { CreateMatchCommand } from '@application/commands/match/create-match.command';
@@ -68,5 +78,19 @@ export class MatchResolver {
   })
   async matchDelete(@Args('id', { type: () => ID }) id: string): Promise<boolean> {
     return this.commandBus.execute(new DeleteMatchCommand(id));
+  }
+
+  @ResolveField(() => TeamReference, {
+    description: 'Home team entity (resolved by teams subgraph)',
+  })
+  homeTeam(@Parent() match: MatchType): TeamReference {
+    return { id: match.homeTeamId };
+  }
+
+  @ResolveField(() => TeamReference, {
+    description: 'Away team entity (resolved by teams subgraph)',
+  })
+  awayTeam(@Parent() match: MatchType): TeamReference {
+    return { id: match.awayTeamId };
   }
 }

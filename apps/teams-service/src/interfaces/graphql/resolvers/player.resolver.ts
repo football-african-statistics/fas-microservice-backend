@@ -6,6 +6,7 @@ import {
   ID,
   ObjectType,
   ResolveField,
+  ResolveReference,
   Parent,
 } from '@nestjs/graphql';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
@@ -43,6 +44,16 @@ export class PlayerResolver {
   async imageUrl(@Parent() player: PlayerType): Promise<string | null> {
     if (!player.imageKey) return null;
     return this.mediaService.getReadUrl(player.imageKey, 3600).catch(() => null);
+  }
+
+  /**
+   * Federation entity resolver: lets other subgraphs (e.g. competitions) return
+   * a `{ __typename: 'PlayerType', id }` reference and have the gateway hydrate
+   * the full player here. Returns null if the id is unknown.
+   */
+  @ResolveReference()
+  async resolveReference(reference: { __typename: string; id: string }) {
+    return this.queryBus.execute(new GetPlayerByIdQuery(reference.id));
   }
 
   @Query(() => PlayersResponse, {
