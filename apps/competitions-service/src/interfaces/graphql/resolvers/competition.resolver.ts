@@ -42,10 +42,10 @@ export class CompetitionResolver {
   }
 
   @Query(() => [CompetitionType], {
-    name: 'searchCompetitions',
+    name: 'competitionsSearch',
     description: 'Global search entry point: competitions matching the query by name.',
   })
-  async searchCompetitions(
+  async competitionsSearch(
     @Args('query') term: string,
     @Args('limit', { type: () => Int, nullable: true, defaultValue: 10 }) limit: number,
   ) {
