@@ -1,6 +1,19 @@
 import 'reflect-metadata';
-import 'dotenv/config';
-import { connectionSource } from '../../config/typeorm.config';
+import { config as dotenvConfig } from 'dotenv';
+import { join } from 'path';
+
+// Load the service's .env from an absolute path BEFORE importing anything that
+// reads process.env (the DataSource). This makes the seed work no matter the
+// cwd it is launched from — e.g. `pnpm --filter teams-service seed` runs from
+// the monorepo root, where a plain `.env` lookup would find nothing.
+dotenvConfig({ path: join(__dirname, '../../../../.env') });
+
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+import type { DataSource } from 'typeorm';
+const { connectionSource } = require('../../config/typeorm.config') as {
+  connectionSource: DataSource;
+};
+
 import { TeamOrmEntity } from '../postgres/entities/team.orm-entity';
 import { PlayerOrmEntity } from '../postgres/entities/player.orm-entity';
 import { RefereeOrmEntity } from '../postgres/entities/referee.orm-entity';
@@ -25,7 +38,8 @@ import {
  */
 async function seed() {
   await connectionSource.initialize();
-  await connectionSource.synchronize(); // ensure schema exists in dev
+  // NOTE: no synchronize() here — the schema is managed by the app/migrations.
+  // The seed only inserts data, which is safe to run against a shared RDS.
   console.log('🌱 Seeding teams database...\n');
 
   await connectionSource.getRepository(TeamOrmEntity).save(teamsData as never);

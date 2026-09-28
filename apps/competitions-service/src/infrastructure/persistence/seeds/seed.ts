@@ -1,6 +1,19 @@
 import 'reflect-metadata';
-import 'dotenv/config';
-import { connectionSource } from '../../config/typeorm.config';
+import { config as dotenvConfig } from 'dotenv';
+import { join } from 'path';
+
+// Load the service's .env from an absolute path BEFORE importing anything that
+// reads process.env (the DataSource). This makes the seed work no matter the
+// cwd it is launched from — e.g. `pnpm --filter competitions-service seed` runs
+// from the monorepo root, where a plain `.env` lookup would find nothing.
+dotenvConfig({ path: join(__dirname, '../../../../.env') });
+
+import type { DataSource } from 'typeorm';
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const { connectionSource } = require('../../config/typeorm.config') as {
+  connectionSource: DataSource;
+};
+
 import { SeasonOrmEntity } from '../postgres/entities/season.orm-entity';
 import { CompetitionOrmEntity } from '../postgres/entities/competition.orm-entity';
 import { StageOrmEntity } from '../postgres/entities/stage.orm-entity';
@@ -25,7 +38,8 @@ import { SEED_IDS, LEAGUE_TEAM_IDS } from './data/shared-ids.data';
  */
 async function seed() {
   await connectionSource.initialize();
-  await connectionSource.synchronize();
+  // NOTE: no synchronize() here — the schema is managed by the app/migrations.
+  // The seed only inserts data, which is safe to run against a shared RDS.
   console.log('🌱 Seeding competitions database...\n');
 
   const seasonRepo = connectionSource.getRepository(SeasonOrmEntity);
