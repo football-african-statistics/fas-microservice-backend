@@ -4,9 +4,12 @@ import { UseGuards } from '@nestjs/common';
 import { JwtAuthGuard, RolesGuard, Roles } from '@fas/shared';
 
 import { CreateRefereeEvaluationCommand } from '@application/commands/referee-evaluation/create-referee-evaluation.command';
+import { UpdateRefereeEvaluationCommand } from '@application/commands/referee-evaluation/update-referee-evaluation.command';
+import { DeleteRefereeEvaluationCommand } from '@application/commands/referee-evaluation/delete-referee-evaluation.command';
 import { GetRefereeEvaluationsQuery } from '@application/queries/referee-evaluation/get-referee-evaluations.query';
 import { GetRefereeEvaluationSummaryQuery } from '@application/queries/referee-evaluation/get-referee-evaluation-summary.query';
 import { CreateRefereeEvaluationInput } from '@interfaces/graphql/inputs/create-referee-evaluation.input';
+import { UpdateRefereeEvaluationInput } from '@interfaces/graphql/inputs/update-referee-evaluation.input';
 import {
   RefereeEvaluationType,
   RefereeEvaluationSummaryType,
@@ -52,5 +55,26 @@ export class RefereeEvaluationResolver {
   })
   async refereeEvaluationCreate(@Args('input') input: CreateRefereeEvaluationInput) {
     return this.commandBus.execute(new CreateRefereeEvaluationCommand(input));
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('SUPER_ADMIN')
+  @Mutation(() => RefereeEvaluationType, {
+    name: 'refereeEvaluationUpdate',
+    description:
+      'Update a referee evaluation; recomputes the overall score (CONFIDENTIAL). Requires SUPER_ADMIN.',
+  })
+  async refereeEvaluationUpdate(@Args('input') input: UpdateRefereeEvaluationInput) {
+    return this.commandBus.execute(new UpdateRefereeEvaluationCommand(input));
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('SUPER_ADMIN')
+  @Mutation(() => Boolean, {
+    name: 'refereeEvaluationDelete',
+    description: 'Delete a referee evaluation (CONFIDENTIAL). Requires SUPER_ADMIN.',
+  })
+  async refereeEvaluationDelete(@Args('id', { type: () => ID }) id: string): Promise<boolean> {
+    return this.commandBus.execute(new DeleteRefereeEvaluationCommand(id));
   }
 }

@@ -22,6 +22,8 @@ import { DeleteRefereeHandler } from '@application/commands/referee/handler/dele
 import { UpdateRefereeHandler } from '@application/commands/referee/handler/update-referee.handler';
 import { LinkRefereeUserHandler } from '@application/commands/referee/handler/link-referee-user.handler';
 import { CreateRefereeEvaluationHandler } from '@application/commands/referee-evaluation/handler/create-referee-evaluation.handler';
+import { UpdateRefereeEvaluationHandler } from '@application/commands/referee-evaluation/handler/update-referee-evaluation.handler';
+import { DeleteRefereeEvaluationHandler } from '@application/commands/referee-evaluation/handler/delete-referee-evaluation.handler';
 import { CreateTeamHandler } from '@application/commands/team/handler/create-team.handler';
 import { DeleteTeamHandler } from '@application/commands/team/handler/delete-team.handler';
 import { UpdateTeamHandler } from '@application/commands/team/handler/update-team.handler';
@@ -57,5 +59,7 @@ export const CommandHandlers = [
   DeleteRefereeHandler,
   LinkRefereeUserHandler,
   CreateRefereeEvaluationHandler,
+  UpdateRefereeEvaluationHandler,
+  DeleteRefereeEvaluationHandler,
   LinkTeamUserHandler,
 ];
