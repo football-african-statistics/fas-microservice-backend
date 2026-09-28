@@ -8,6 +8,7 @@ import { FeaturedTeamResolver } from './featured-team.resolver';
 import { RefereeResolver } from './referee.resolver';
 import { SquadResolver } from './squad.resolver';
 import { SquadCallUpResolver } from './squad-call-up.resolver';
+import { SearchResolver } from './search.resolver';
 import { RefereeEvaluationResolver } from './referee-evaluation.resolver';
 
 export const Resolvers = [
@@ -21,5 +22,6 @@ export const Resolvers = [
   RefereeResolver,
   SquadResolver,
   SquadCallUpResolver,
+  SearchResolver,
   RefereeEvaluationResolver,
 ];

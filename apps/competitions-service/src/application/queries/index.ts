@@ -2,6 +2,7 @@ import { GetSeasonsHandler } from '@application/queries/season/handler/get-seaso
 import { GetSeasonByIdHandler } from '@application/queries/season/handler/get-season-by-id.handler';
 import { GetCompetitionsHandler } from '@application/queries/competition/handler/get-competitions.handler';
 import { GetCompetitionByIdHandler } from '@application/queries/competition/handler/get-competition-by-id.handler';
+import { SearchCompetitionsHandler } from '@application/queries/competition/handler/search-competitions.handler';
 import { GetStagesHandler } from '@application/queries/stage/handler/get-stages.handler';
 import { GetStageByIdHandler } from '@application/queries/stage/handler/get-stage-by-id.handler';
 import { GetFixturesHandler } from '@application/queries/fixture/handler/get-fixtures.handler';
@@ -28,6 +29,7 @@ export const QueryHandlers = [
   GetSeasonByIdHandler,
   GetCompetitionsHandler,
   GetCompetitionByIdHandler,
+  SearchCompetitionsHandler,
   GetStagesHandler,
   GetStageByIdHandler,
   GetFixturesHandler,

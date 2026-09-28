@@ -1,4 +1,4 @@
-import { Resolver, Query, Args, Mutation, ID, ObjectType } from '@nestjs/graphql';
+import { Resolver, Query, Args, Mutation, ID, Int, ObjectType } from '@nestjs/graphql';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { UseGuards } from '@nestjs/common';
 import { JwtAuthGuard, RolesGuard, Roles, Paginated } from '@fas/shared';
@@ -6,6 +6,7 @@ import { JwtAuthGuard, RolesGuard, Roles, Paginated } from '@fas/shared';
 import { CompetitionsArgs } from '@interfaces/graphql/args/competitions.args';
 import { GetCompetitionsQuery } from '@application/queries/competition/get-competitions.query';
 import { GetCompetitionByIdQuery } from '@application/queries/competition/get-competition-by-id.query';
+import { SearchCompetitionsQuery } from '@application/queries/competition/search-competitions.query';
 import { CreateCompetitionCommand } from '@application/commands/competition/create-competition.command';
 import { UpdateCompetitionCommand } from '@application/commands/competition/update-competition.command';
 import { DeleteCompetitionCommand } from '@application/commands/competition/delete-competition.command';
@@ -38,6 +39,17 @@ export class CompetitionResolver {
   })
   async getCompetition(@Args('id', { type: () => ID }) id: string) {
     return this.queryBus.execute(new GetCompetitionByIdQuery(id));
+  }
+
+  @Query(() => [CompetitionType], {
+    name: 'searchCompetitions',
+    description: 'Global search entry point: competitions matching the query by name.',
+  })
+  async searchCompetitions(
+    @Args('query') term: string,
+    @Args('limit', { type: () => Int, nullable: true, defaultValue: 10 }) limit: number,
+  ) {
+    return this.queryBus.execute(new SearchCompetitionsQuery(term, limit));
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
