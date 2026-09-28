@@ -11,6 +11,8 @@ import { CoachAttributeScoreOrmEntity } from './coach-attribute-score.orm-entity
 import { FeaturedTeamOrmEntity } from './featured-team.orm-entity';
 import { RefereeOrmEntity } from './referee.orm-entity';
 import { RefereeEvaluationOrmEntity } from './referee-evaluation.orm-entity';
+import { SquadCallUpOrmEntity } from './squad-call-up.orm-entity';
+import { SquadCallUpPlayerOrmEntity } from './squad-call-up-player.orm-entity';
 
 export const Entities = [
   TeamOrmEntity,
@@ -26,6 +28,8 @@ export const Entities = [
   FeaturedTeamOrmEntity,
   RefereeOrmEntity,
   RefereeEvaluationOrmEntity,
+  SquadCallUpOrmEntity,
+  SquadCallUpPlayerOrmEntity,
 ];
 
 export {
@@ -42,4 +46,6 @@ export {
   FeaturedTeamOrmEntity,
   RefereeOrmEntity,
   RefereeEvaluationOrmEntity,
+  SquadCallUpOrmEntity,
+  SquadCallUpPlayerOrmEntity,
 };

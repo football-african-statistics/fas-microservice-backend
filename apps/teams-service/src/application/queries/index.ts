@@ -21,6 +21,8 @@ import { GetMyCoachHandler } from '@application/queries/coach/handler/get-my-coa
 import { GetNationalTeamSquadHandler } from '@application/queries/squad/handler/get-national-team-squad.handler';
 import { GetRefereeEvaluationsHandler } from '@application/queries/referee-evaluation/handler/get-referee-evaluations.handler';
 import { GetRefereeEvaluationSummaryHandler } from '@application/queries/referee-evaluation/handler/get-referee-evaluation-summary.handler';
+import { GetSquadCallUpsHandler } from '@application/queries/squad-call-up/handler/get-squad-call-ups.handler';
+import { GetSquadCallUpByIdHandler } from '@application/queries/squad-call-up/handler/get-squad-call-up-by-id.handler';
 
 export const QueryHandlers = [
   GetTeamsHandler,
@@ -46,4 +48,6 @@ export const QueryHandlers = [
   GetNationalTeamSquadHandler,
   GetRefereeEvaluationsHandler,
   GetRefereeEvaluationSummaryHandler,
+  GetSquadCallUpsHandler,
+  GetSquadCallUpByIdHandler,
 ];
