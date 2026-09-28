@@ -8,7 +8,8 @@
     "start:prod": "node dist/main",
     "lint": "eslint 'src/**/*.ts'",
     "test": "jest",
-    "test:watch": "jest --watch"
+    "test:watch": "jest --watch",
+    "seed": "ts-node src/infrastructure/persistence/seeds/seed.ts"
   },
   "dependencies": {
     "@apollo/server": "^5.5.1",
