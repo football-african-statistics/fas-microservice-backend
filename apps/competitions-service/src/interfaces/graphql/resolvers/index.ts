@@ -14,6 +14,8 @@ import { HybridResolver } from './hybrid.resolver';
 import { RefereeAssignmentResolver } from './referee-assignment.resolver';
 import { RefereeMatchHistoryResolver } from './referee-match-history.resolver';
 import { TopMinutesResolver } from './top-minutes.resolver';
+import { TopAssistResolver } from './top-assist.resolver';
+import { TeamFormResolver, TeamFormResultResolver } from './team-form.resolver';
 import { PlayerMatchStatisticResolver } from './player-match-statistic.resolver';
 
 export const Resolvers = [
@@ -33,5 +35,8 @@ export const Resolvers = [
   RefereeAssignmentResolver,
   RefereeMatchHistoryResolver,
   TopMinutesResolver,
+  TopAssistResolver,
+  TeamFormResolver,
+  TeamFormResultResolver,
   PlayerMatchStatisticResolver,
 ];

@@ -18,6 +18,8 @@ import { GetPlayerMatchStatisticsHandler } from '@application/queries/player-mat
 import { GetPlayerSeasonStatsHandler } from '@application/queries/player-match-statistic/handler/get-player-season-stats.handler';
 import { GetCupBracketHandler } from '@application/queries/cup-bracket/handler/get-cup-bracket.handler';
 import { GetTopMinutesHandler } from '@application/queries/top-minutes/handler/get-top-minutes.handler';
+import { GetTopAssistsHandler } from '@application/queries/top-assist/handler/get-top-assists.handler';
+import { GetTeamFormHandler } from '@application/queries/team-form/handler/get-team-form.handler';
 import { GetMatchRefereeCrewHandler } from '@application/queries/referee-assignment/handler/get-match-referee-crew.handler';
 import { GetRefereeMatchHistoryHandler } from '@application/queries/referee-assignment/handler/get-referee-match-history.handler';
 
@@ -40,6 +42,8 @@ export const QueryHandlers = [
   GetTeamSeasonAveragesHandler,
   GetCupBracketHandler,
   GetTopMinutesHandler,
+  GetTopAssistsHandler,
+  GetTeamFormHandler,
   GetPlayerMatchStatisticsHandler,
   GetPlayerSeasonStatsHandler,
   GetMatchRefereeCrewHandler,
