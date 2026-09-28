@@ -1,4 +1,6 @@
-import { Resolver, Mutation, Query, Args } from '@nestjs/graphql';
+import { Resolver, Mutation, Query, Args, Int } from '@nestjs/graphql';
+import { UseGuards } from '@nestjs/common';
+import { JwtAuthGuard, RolesGuard, Roles } from '@fas/shared';
 import { AuthService } from '@application/services/auth.service';
 
 import {
@@ -20,10 +22,11 @@ import { VerifyMfaSetupInput } from '../inputs/verify-mfa-setup-input';
 import { PermissionsArgs } from '../inputs/args/permissions.args';
 import { RoleType } from '../types/role.type';
 import { PermissionType } from '../types/permission.type';
+import { UsersResponse } from '../types/user.type';
 
 @Resolver()
 export class AuthResolver {
-  constructor(private readonly authService: AuthService) { }
+  constructor(private readonly authService: AuthService) {}
 
   @Mutation(() => SignUpResponse)
   signUp(@Args('input') input: SignUpInput): Promise<SignUpResponse> {
@@ -106,7 +109,15 @@ export class AuthResolver {
     @Args('city', { nullable: true }) city?: string,
     @Args('country', { nullable: true }) country?: string,
   ): Promise<boolean> {
-    return this.authService.assignRoleByEmail(email, roleCode, firstName, lastName, phone, city, country);
+    return this.authService.assignRoleByEmail(
+      email,
+      roleCode,
+      firstName,
+      lastName,
+      phone,
+      city,
+      country,
+    );
   }
 
   @Mutation(() => Boolean, {
@@ -126,5 +137,21 @@ export class AuthResolver {
   })
   async userExistsByEmail(@Args('email') email: string): Promise<boolean> {
     return this.authService.userExistsByEmail(email);
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('SUPER_ADMIN')
+  @Query(() => UsersResponse, {
+    name: 'users',
+    description:
+      'Paginated list of platform users, optionally filtered by role code or email. Requires SUPER_ADMIN.',
+  })
+  async users(
+    @Args('page', { type: () => Int, nullable: true, defaultValue: 1 }) page: number,
+    @Args('limit', { type: () => Int, nullable: true, defaultValue: 20 }) limit: number,
+    @Args('role', { nullable: true }) role?: string,
+    @Args('email', { nullable: true }) email?: string,
+  ) {
+    return this.authService.listUsers(page, limit, role, email);
   }
 }

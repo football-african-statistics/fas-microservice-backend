@@ -99,7 +99,13 @@ export class AuthService {
 
     // Update profile fields if provided
     if (firstName || lastName || phone || city || country) {
-      await this.userRepository.updateProfile?.(user.id, { firstName, lastName, phone, city, country });
+      await this.userRepository.updateProfile?.(user.id, {
+        firstName,
+        lastName,
+        phone,
+        city,
+        country,
+      });
     }
 
     return true;
@@ -120,5 +126,21 @@ export class AuthService {
   async userExistsByEmail(email: string): Promise<boolean> {
     const user = await this.userRepository.findByEmail(email);
     return !!user;
+  }
+
+  async listUsers(page: number, limit: number, role?: string, email?: string) {
+    const result = await this.userRepository.findPaginated({ page, limit, role, email });
+    return {
+      items: result.items.map((u) => ({
+        id: u.id,
+        email: u.email,
+        roles: u.roles,
+        createdAt: u.createdAt,
+        updatedAt: u.updatedAt,
+      })),
+      total: result.total,
+      page: result.page,
+      limit: result.limit,
+    };
   }
 }

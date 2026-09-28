@@ -2,7 +2,11 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { User } from '@domain/entities/user.entity';
-import { UserRepository } from '@domain/ports/user-repository.interface';
+import {
+  UserRepository,
+  ListUsersFilter,
+  PaginatedUsers,
+} from '@domain/ports/user-repository.interface';
 import { UserOrmEntity } from '../postgres/entities/user.orm-entity';
 import { RoleOrmEntity } from '../postgres/entities/role.orm-entity';
 import { UserRoleOrmEntity } from '../postgres/entities/user-role.orm-entity';
@@ -50,15 +54,46 @@ export class PostgresUserRepository implements UserRepository {
     return this.toDomain(entity, roles);
   }
 
+  async findPaginated(filter: ListUsersFilter): Promise<PaginatedUsers> {
+    const { page, limit, role, email } = filter;
+
+    const qb = this.repo.createQueryBuilder('u');
+    if (email) {
+      qb.andWhere('u.email ILIKE :email', { email: `%${email}%` });
+    }
+    if (role) {
+      // Only users that hold the given role (join through user_roles → roles).
+      qb.andWhere(
+        `EXISTS (
+          SELECT 1 FROM user_roles ur
+          JOIN roles r ON r.role_id = ur.role_id
+          WHERE ur.user_id = u.id AND r.code = :role
+        )`,
+        { role },
+      );
+    }
+
+    const [entities, total] = await qb
+      .orderBy('u.createdAt', 'DESC')
+      .skip((page - 1) * limit)
+      .take(limit)
+      .getManyAndCount();
+
+    // Attach roles per user (small page size keeps this cheap).
+    const items = await Promise.all(
+      entities.map(async (e) => this.toDomain(e, await this.getUserRoles(e.id))),
+    );
+
+    return { items, total, page, limit };
+  }
+
   async updateRoles(id: string, roles: Role[]): Promise<User> {
     // Sync user_roles table
     await this.userRoleRepo.delete({ userId: id });
     for (const roleCode of roles) {
       const role = await this.roleRepo.findOne({ where: { code: roleCode } });
       if (role) {
-        await this.userRoleRepo.save(
-          this.userRoleRepo.create({ userId: id, roleId: role.id }),
-        );
+        await this.userRoleRepo.save(this.userRoleRepo.create({ userId: id, roleId: role.id }));
       }
     }
 
@@ -66,7 +101,16 @@ export class PostgresUserRepository implements UserRepository {
     return this.toDomain(entity, roles);
   }
 
-  async updateProfile(id: string, profile: { firstName?: string; lastName?: string; phone?: string; city?: string; country?: string }): Promise<void> {
+  async updateProfile(
+    id: string,
+    profile: {
+      firstName?: string;
+      lastName?: string;
+      phone?: string;
+      city?: string;
+      country?: string;
+    },
+  ): Promise<void> {
     await this.repo.update(id, {
       ...(profile.firstName && { firstName: profile.firstName }),
       ...(profile.lastName && { lastName: profile.lastName }),
