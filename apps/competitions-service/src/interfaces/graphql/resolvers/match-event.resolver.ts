@@ -6,7 +6,10 @@ import { JwtAuthGuard, RolesGuard, Roles, Paginated, PaginationArgs } from '@fas
 import { GetMatchEventsQuery } from '@application/queries/match-event/get-match-events.query';
 import { GetMatchEventByIdQuery } from '@application/queries/match-event/get-match-event-by-id.query';
 import { CreateMatchEventCommand } from '@application/commands/match-event/create-match-event.command';
+import { UpdateMatchEventCommand } from '@application/commands/match-event/update-match-event.command';
+import { DeleteMatchEventCommand } from '@application/commands/match-event/delete-match-event.command';
 import { CreateMatchEventInput } from '@interfaces/graphql/inputs/create-match-event.input';
+import { UpdateMatchEventInput } from '@interfaces/graphql/inputs/update-match-event.input';
 import { MatchEventType } from '@interfaces/graphql/types/match-event.type';
 
 @ObjectType()
@@ -47,5 +50,25 @@ export class MatchEventResolver {
   })
   async matchEventCreate(@Args('input') input: CreateMatchEventInput) {
     return this.commandBus.execute(new CreateMatchEventCommand(input));
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('SUPER_ADMIN')
+  @Mutation(() => MatchEventType, {
+    name: 'matchEventUpdate',
+    description: 'Update a match event (e.g. correct a mis-logged goal). Requires SUPER_ADMIN.',
+  })
+  async matchEventUpdate(@Args('input') input: UpdateMatchEventInput) {
+    return this.commandBus.execute(new UpdateMatchEventCommand(input));
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('SUPER_ADMIN')
+  @Mutation(() => Boolean, {
+    name: 'matchEventDelete',
+    description: 'Delete a match event. Requires SUPER_ADMIN.',
+  })
+  async matchEventDelete(@Args('id', { type: () => ID }) id: string): Promise<boolean> {
+    return this.commandBus.execute(new DeleteMatchEventCommand(id));
   }
 }

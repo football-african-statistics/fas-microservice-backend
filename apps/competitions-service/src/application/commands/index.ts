@@ -14,6 +14,8 @@ import { CreateMatchHandler } from '@application/commands/match/handler/create-m
 import { UpdateMatchHandler } from '@application/commands/match/handler/update-match.handler';
 import { DeleteMatchHandler } from '@application/commands/match/handler/delete-match.handler';
 import { CreateMatchEventHandler } from '@application/commands/match-event/handler/create-match-event.handler';
+import { UpdateMatchEventHandler } from '@application/commands/match-event/handler/update-match-event.handler';
+import { DeleteMatchEventHandler } from '@application/commands/match-event/handler/delete-match-event.handler';
 import { UpsertTeamMatchStatisticHandler } from '@application/commands/team-match-statistic/handler/upsert-team-match-statistic.handler';
 import { UpsertPlayerMatchStatisticHandler } from '@application/commands/player-match-statistic/handler/upsert-player-match-statistic.handler';
 import { GenerateLeagueScheduleHandler } from '@application/commands/league-schedule/handler/generate-league-schedule.handler';
@@ -41,6 +43,8 @@ export const CommandHandlers = [
   UpdateMatchHandler,
   DeleteMatchHandler,
   CreateMatchEventHandler,
+  UpdateMatchEventHandler,
+  DeleteMatchEventHandler,
   UpsertTeamMatchStatisticHandler,
   UpsertPlayerMatchStatisticHandler,
   GenerateLeagueScheduleHandler,
