@@ -1,4 +1,5 @@
 import { ObjectType, Field, ID } from '@nestjs/graphql';
+import { DateOnly } from '@fas/shared';
 
 @ObjectType({ description: 'Football coach entity' })
 export class CoachType {
@@ -11,8 +12,8 @@ export class CoachType {
   @Field({ description: 'Coach last name' })
   lastName!: string;
 
-  @Field({ description: 'Date of birth' })
-  dateOfBirth!: Date;
+  @Field(() => DateOnly, { description: 'Date of birth (YYYY-MM-DD)' })
+  dateOfBirth!: string;
 
   @Field({ description: 'Nationality code (3 chars)' })
   nationality!: string;
@@ -23,8 +24,8 @@ export class CoachType {
   @Field({ description: 'Coaching license type' })
   licenseType!: string;
 
-  @Field({ nullable: true, description: 'Contract end date' })
-  contractUntil?: Date;
+  @Field(() => DateOnly, { nullable: true, description: 'Contract end date (YYYY-MM-DD)' })
+  contractUntil?: string;
 
   @Field({ nullable: true, description: 'Assistant coach name' })
   assistantName?: string;

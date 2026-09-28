@@ -1,4 +1,5 @@
 import { ObjectType, Field, ID, Int, Directive } from '@nestjs/graphql';
+import { DateOnly, PlayerPosition, PreferredFoot, DataClassification } from '@fas/shared';
 import { PlayerInternationalCapType } from './player-international-cap.type';
 import { PlayerAchievementType } from './player-achievement.type';
 import { PlayerAttributeScoreType } from './player-attribute-score.type';
@@ -15,14 +16,14 @@ export class PlayerType {
   @Field({ description: 'Player last name' })
   lastName!: string;
 
-  @Field({ description: 'Date of birth' })
-  dateOfBirth!: Date;
+  @Field(() => DateOnly, { description: 'Date of birth (YYYY-MM-DD)' })
+  dateOfBirth!: string;
 
   @Field({ description: 'Nationality code (3 chars)' })
   nationality!: string;
 
-  @Field({ description: 'Playing position' })
-  position!: string;
+  @Field(() => PlayerPosition, { description: 'Playing position' })
+  position!: PlayerPosition;
 
   @Field(() => Int, { nullable: true, description: 'Shirt number' })
   shirtNumber?: number;
@@ -33,8 +34,8 @@ export class PlayerType {
   @Field(() => Int, { nullable: true, description: 'Weight in kg' })
   weightKg?: number;
 
-  @Field({ description: 'Preferred foot' })
-  preferredFoot!: string;
+  @Field(() => PreferredFoot, { description: 'Preferred foot' })
+  preferredFoot!: PreferredFoot;
 
   @Field({ nullable: true, description: 'S3 key of the profile image (permanent location)' })
   imageKey?: string;
@@ -54,8 +55,8 @@ export class PlayerType {
   @Field({ description: 'Whether player is active' })
   isActive!: boolean;
 
-  @Field({ description: 'Data tier classification' })
-  dataTier!: string;
+  @Field(() => DataClassification, { description: 'Data tier classification' })
+  dataTier!: DataClassification;
 
   @Field({ nullable: true, description: 'Team ID' })
   teamId?: string;

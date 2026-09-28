@@ -1,4 +1,5 @@
 import { ObjectType, Field, ID, Directive } from '@nestjs/graphql';
+import { DateOnly } from '@fas/shared';
 
 @ObjectType({ description: 'Football season entity' })
 @Directive('@key(fields: "id")')
@@ -12,11 +13,11 @@ export class SeasonType {
   @Field({ description: 'Season name' })
   name!: string;
 
-  @Field({ description: 'Season start date' })
-  startDate!: Date;
+  @Field(() => DateOnly, { description: 'Season start date (YYYY-MM-DD)' })
+  startDate!: string;
 
-  @Field({ description: 'Season end date' })
-  endDate!: Date;
+  @Field(() => DateOnly, { description: 'Season end date (YYYY-MM-DD)' })
+  endDate!: string;
 
   @Field({ description: 'Whether the season is active' })
   isActive!: boolean;

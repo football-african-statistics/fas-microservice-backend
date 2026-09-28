@@ -1,4 +1,5 @@
 import { ObjectType, Field, ID, Int, Directive } from '@nestjs/graphql';
+import { DateOnly } from '@fas/shared';
 
 @ObjectType({ description: 'Fixture (matchday) entity' })
 @Directive('@key(fields: "id")')
@@ -15,8 +16,11 @@ export class FixtureType {
   @Field({ nullable: true, description: 'Human-readable label (e.g. Jornada 1)' })
   label?: string;
 
-  @Field({ nullable: true, description: 'Scheduled date for the matchday' })
-  scheduledDate?: Date;
+  @Field(() => DateOnly, {
+    nullable: true,
+    description: 'Scheduled date for the matchday (YYYY-MM-DD)',
+  })
+  scheduledDate?: string;
 
   @Field({ description: 'Creation date' })
   createdAt!: Date;

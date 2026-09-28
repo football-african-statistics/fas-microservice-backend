@@ -1,4 +1,5 @@
 import { ObjectType, Field, ID, Int } from '@nestjs/graphql';
+import { DateOnly } from '@fas/shared';
 
 @ObjectType({ description: 'Football referee profile' })
 export class RefereeType {
@@ -20,8 +21,8 @@ export class RefereeType {
   @Field({ description: 'Referee last name' })
   lastName!: string;
 
-  @Field({ description: 'Date of birth' })
-  dateOfBirth!: Date;
+  @Field(() => DateOnly, { description: 'Date of birth (YYYY-MM-DD)' })
+  dateOfBirth!: string;
 
   @Field({ description: 'Badge type (FIFA_INTERNATIONAL, NATIONAL_A, NATIONAL_B)' })
   badgeType!: string;

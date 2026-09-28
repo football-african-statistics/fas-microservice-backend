@@ -27,7 +27,7 @@ export class CompetitionType {
   @Field({ nullable: true, description: 'Federation ID' })
   federationId?: string;
 
-  @Field({ description: 'Gender category' })
+  @Field({ description: 'Gender category: MASCULINE | FEMININE | MIXED' })
   gender!: string;
 
   @Field({ description: 'Whether the competition is active' })

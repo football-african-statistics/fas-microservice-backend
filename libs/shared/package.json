@@ -19,6 +19,7 @@
     "@nestjs/core": "^11.1.0",
     "@nestjs/graphql": "^13.0.0",
     "@nestjs/passport": "^11.0.0",
+    "graphql": "^16.14.0",
     "ioredis": "^5.11.1",
     "jwks-rsa": "^4.0.1",
     "passport": "^0.7.0",

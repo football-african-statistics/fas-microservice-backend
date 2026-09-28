@@ -1,4 +1,5 @@
 import { ObjectType, Field, ID, Int, Directive } from '@nestjs/graphql';
+import { TeamGender } from '@fas/shared';
 
 @ObjectType({ description: 'Football team entity' })
 @Directive('@key(fields: "id")')
@@ -27,8 +28,8 @@ export class TeamType {
   @Field(() => Int, { nullable: true, description: "National team's FIFA ranking position" })
   fifaRanking?: number;
 
-  @Field({ description: 'Team gender category' })
-  teamGender!: string;
+  @Field(() => TeamGender, { description: 'Team gender category' })
+  teamGender!: TeamGender;
 
   @Field({ description: 'URL-friendly slug' })
   slug!: string;

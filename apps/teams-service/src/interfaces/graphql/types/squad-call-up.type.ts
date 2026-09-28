@@ -1,4 +1,5 @@
 import { ObjectType, Field, ID, Int } from '@nestjs/graphql';
+import { DateOnly } from '@fas/shared';
 
 @ObjectType({ description: 'A player included in a national-team call-up' })
 export class SquadCallUpPlayerType {
@@ -29,11 +30,11 @@ export class SquadCallUpType {
   @Field({ nullable: true, description: 'Competition this call-up is for' })
   competition?: string;
 
-  @Field({ nullable: true, description: 'Window start date' })
-  windowStart?: Date;
+  @Field(() => DateOnly, { nullable: true, description: 'Window start date (YYYY-MM-DD)' })
+  windowStart?: string;
 
-  @Field({ nullable: true, description: 'Window end date' })
-  windowEnd?: Date;
+  @Field(() => DateOnly, { nullable: true, description: 'Window end date (YYYY-MM-DD)' })
+  windowEnd?: string;
 
   @Field({ description: 'Status: DRAFT | PUBLISHED' })
   status!: string;

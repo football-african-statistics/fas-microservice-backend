@@ -28,6 +28,7 @@ export * from './auth/constants/role-permissions';
 export * from './auth/rbac/rbac.service';
 
 // Common
+export * from './common/scalars/date-only.scalar';
 export * from './common/dto/pagination-meta';
 export * from './common/dto/build-pagination-meta';
 export * from './common/dto/args/search.args';

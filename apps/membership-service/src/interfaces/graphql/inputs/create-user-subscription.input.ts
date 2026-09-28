@@ -1,5 +1,6 @@
 import { InputType, Field } from '@nestjs/graphql';
-import { IsUUID, IsString, IsOptional, IsBoolean } from 'class-validator';
+import { IsUUID, IsDate, IsOptional, IsBoolean } from 'class-validator';
+import { Type } from 'class-transformer';
 
 @InputType()
 export class CreateUserSubscriptionInput {
@@ -11,13 +12,15 @@ export class CreateUserSubscriptionInput {
   @IsUUID()
   planId!: string;
 
-  @Field({ description: 'ISO date string for start' })
-  @IsString()
-  startDate!: string;
+  @Field({ description: 'Subscription start (DateTime, ISO-8601)' })
+  @IsDate()
+  @Type(() => Date)
+  startDate!: Date;
 
-  @Field({ description: 'ISO date string for end' })
-  @IsString()
-  endDate!: string;
+  @Field({ description: 'Subscription end (DateTime, ISO-8601)' })
+  @IsDate()
+  @Type(() => Date)
+  endDate!: Date;
 
   @Field({ nullable: true, defaultValue: true })
   @IsOptional()
