@@ -54,6 +54,13 @@ async function seed() {
   const crewRepo = connectionSource.getRepository(MatchRefereeAssignmentOrmEntity);
   const lineupRepo = connectionSource.getRepository(MatchLineupOrmEntity);
 
+  // 0. Idempotency: wipe any previously seeded rows for these stages/competitions
+  // so the seed can be re-run cleanly against the shared RDS. Deletes in
+  // FK-safe order (children first), scoped to the seeded stage/competition ids
+  // so unrelated data is never touched. Match-scoped children are removed via a
+  // subquery over the matches that belong to the seeded stages' fixtures.
+  await cleanupSeededData(connectionSource);
+
   // 1. Season / Competition / Stage
   await seasonRepo.save({
     id: SEED_IDS.seasonId,
@@ -80,7 +87,30 @@ async function seed() {
     promotionSpots: 1,
     relegationSpots: 1,
   } as never);
-  console.log('  ✓ season, competition, stage');
+
+  // International competition (no country) with a code the web recognises by
+  // prefix (AFCON-/CAF-CL-/CAF-CC-/CHAN-/WCQ-). This unblocks the pages that
+  // list international competitions via `competitions(international: true)`.
+  await compRepo.save({
+    id: SEED_IDS.intlCompetitionId,
+    seasonId: SEED_IDS.seasonId,
+    name: 'Africa Cup of Nations 2026',
+    code: 'AFCON-2026',
+    competitionType: 'CUP',
+    divisionLevel: 1,
+    countryCode: null,
+    federationId: SEED_IDS.federationId,
+  } as never);
+  await stageRepo.save({
+    id: SEED_IDS.intlStageId,
+    competitionId: SEED_IDS.intlCompetitionId,
+    name: 'Group Stage',
+    stageType: 'GROUP',
+    sortOrder: 1,
+    promotionSpots: 2,
+    relegationSpots: 0,
+  } as never);
+  console.log('  ✓ season, competitions (national + international), stages');
 
   // 2. Round-robin schedule (real algorithm) → fixtures + matches
   const schedule = new LeagueScheduleService().generateHomeAndAway(LEAGUE_TEAM_IDS);
@@ -231,6 +261,49 @@ async function seed() {
 
   console.log('\n✅ Competitions seed completed!');
   await connectionSource.destroy();
+}
+
+/**
+ * Removes all rows this seed previously created for the seeded stages and
+ * competitions, in FK-safe order, so a re-run starts clean. Everything is
+ * scoped to the fixed seed ids, so it never deletes unrelated data.
+ */
+async function cleanupSeededData(ds: import('typeorm').DataSource): Promise<void> {
+  const stageIds = [SEED_IDS.stageId, SEED_IDS.intlStageId];
+  const competitionIds = [SEED_IDS.competitionId, SEED_IDS.intlCompetitionId];
+
+  // Matches belonging to fixtures of the seeded stages.
+  const matchSubquery = `
+    SELECT m.match_id FROM matches m
+    JOIN fixtures f ON f.fixture_id = m.fixture_id
+    WHERE f.stage_id = ANY($1)
+  `;
+
+  // Match-scoped children first.
+  for (const table of [
+    'player_match_statistic',
+    'team_match_statistics',
+    'match_referee_assignments',
+    'match_lineups',
+    'match_events',
+  ]) {
+    await ds.query(`DELETE FROM ${table} WHERE match_id IN (${matchSubquery})`, [stageIds]);
+  }
+
+  // Stage-scoped rows.
+  await ds.query('DELETE FROM standings WHERE stage_id = ANY($1)', [stageIds]);
+  await ds.query('DELETE FROM bracket_ties WHERE stage_id = ANY($1)', [stageIds]);
+
+  // Matches → fixtures → stages → competitions.
+  await ds.query(
+    `DELETE FROM matches WHERE fixture_id IN (SELECT fixture_id FROM fixtures WHERE stage_id = ANY($1))`,
+    [stageIds],
+  );
+  await ds.query('DELETE FROM fixtures WHERE stage_id = ANY($1)', [stageIds]);
+  await ds.query('DELETE FROM stages WHERE competition_id = ANY($1)', [competitionIds]);
+  await ds.query('DELETE FROM competitions WHERE competition_id = ANY($1)', [competitionIds]);
+
+  console.log('  ✓ cleaned previously seeded rows');
 }
 
 /** Map a team to a seeded player id (home scorer), or undefined. */

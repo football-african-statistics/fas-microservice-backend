@@ -7,6 +7,9 @@ export const SEED_IDS = {
   seasonId: '00000000-0000-4000-8000-000000000501',
   competitionId: '00000000-0000-4000-8000-000000000502',
   stageId: '00000000-0000-4000-8000-000000000503',
+  // International competition the web looks up by code prefix (AFCON-/CAF-CL-/…).
+  intlCompetitionId: '00000000-0000-4000-8000-000000000504',
+  intlStageId: '00000000-0000-4000-8000-000000000505',
 
   teams: {
     canon: '00000000-0000-4000-8000-0000000000a1',
