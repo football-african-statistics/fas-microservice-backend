@@ -19,5 +19,7 @@ export interface AuthProvider {
   verifyMfa(email: string, code: string, session: string): Promise<AuthTokens>;
   setupMfa(accessToken: string): Promise<{ secretCode: string }>;
   verifyMfaSetup(accessToken: string, code: string): Promise<{ mfaEnabled: boolean }>;
+  /** Admin: enable/disable a user account by its Cognito username (email). */
+  setUserEnabled(username: string, enabled: boolean): Promise<void>;
   getPermissionsForRole(role: string): string[];
 }

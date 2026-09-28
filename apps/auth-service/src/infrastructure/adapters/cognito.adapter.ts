@@ -12,6 +12,8 @@ import {
   SetUserMFAPreferenceCommand,
   ForgotPasswordCommand,
   ConfirmForgotPasswordCommand,
+  AdminDisableUserCommand,
+  AdminEnableUserCommand,
   AuthFlowType,
   ChallengeNameType,
 } from '@aws-sdk/client-cognito-identity-provider';
@@ -30,10 +32,12 @@ export class CognitoAdapter implements AuthProvider {
   private readonly client: CognitoIdentityProviderClient;
   private readonly clientId: string;
   private readonly clientSecret: string;
+  private readonly userPoolId: string;
 
   constructor(private readonly config: ConfigService) {
     this.clientId = this.config.get<string>('cognito.clientId')!;
     this.clientSecret = this.config.get<string>('cognito.clientSecret')!;
+    this.userPoolId = this.config.get<string>('cognito.userPoolId')!;
     this.client = new CognitoIdentityProviderClient({
       region: this.config.get<string>('cognito.region'),
     });
@@ -172,6 +176,18 @@ export class CognitoAdapter implements AuthProvider {
       }),
     );
     return { mfaEnabled: true };
+  }
+
+  /**
+   * Admin enable/disable of a user account. A disabled user cannot sign in
+   * until re-enabled. Username is the Cognito username (email in this pool).
+   */
+  async setUserEnabled(username: string, enabled: boolean): Promise<void> {
+    await this.client.send(
+      enabled
+        ? new AdminEnableUserCommand({ UserPoolId: this.userPoolId, Username: username })
+        : new AdminDisableUserCommand({ UserPoolId: this.userPoolId, Username: username }),
+    );
   }
 
   getPermissionsForRole(role: string): string[] {

@@ -141,6 +141,28 @@ export class AuthResolver {
 
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('SUPER_ADMIN')
+  @Mutation(() => Boolean, {
+    name: 'userSuspend',
+    description:
+      'Suspend (disable) a user account by email so it cannot sign in. Requires SUPER_ADMIN.',
+  })
+  async userSuspend(@Args('email') email: string): Promise<boolean> {
+    return this.authService.setUserSuspended(email, true);
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('SUPER_ADMIN')
+  @Mutation(() => Boolean, {
+    name: 'userReactivate',
+    description:
+      'Reactivate (enable) a previously suspended user account by email. Requires SUPER_ADMIN.',
+  })
+  async userReactivate(@Args('email') email: string): Promise<boolean> {
+    return this.authService.setUserSuspended(email, false);
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('SUPER_ADMIN')
   @Query(() => UsersResponse, {
     name: 'users',
     description:

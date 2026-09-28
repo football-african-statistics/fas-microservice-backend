@@ -128,6 +128,19 @@ export class AuthService {
     return !!user;
   }
 
+  /**
+   * Admin: disable (suspend) or enable (reactivate) a user account by email.
+   * Delegates to the auth provider (Cognito). A suspended user cannot sign in.
+   */
+  async setUserSuspended(email: string, suspended: boolean): Promise<boolean> {
+    const user = await this.userRepository.findByEmail(email);
+    if (!user) {
+      throw new BadRequestException(`User ${email} not found`);
+    }
+    await this.authProvider.setUserEnabled(email, !suspended);
+    return true;
+  }
+
   async listUsers(page: number, limit: number, role?: string, email?: string) {
     const result = await this.userRepository.findPaginated({ page, limit, role, email });
     return {
