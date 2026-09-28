@@ -141,6 +141,31 @@ export class AuthService {
     return true;
   }
 
+  /** Self-service: update the authenticated user's Cognito profile attributes. */
+  async updateMyProfile(
+    accessToken: string,
+    attributes: { phone?: string; firstName?: string; lastName?: string },
+  ): Promise<boolean> {
+    await this.authProvider.updateUserAttributes(accessToken, attributes);
+    return true;
+  }
+
+  /** Self-service: change the authenticated user's password (requires current one). */
+  async changePassword(
+    accessToken: string,
+    previousPassword: string,
+    proposedPassword: string,
+  ): Promise<boolean> {
+    await this.authProvider.changePassword(accessToken, previousPassword, proposedPassword);
+    return true;
+  }
+
+  /** Self-service: turn off software-token MFA for the authenticated user. */
+  async disableMfa(accessToken: string): Promise<boolean> {
+    await this.authProvider.disableMfa(accessToken);
+    return true;
+  }
+
   async listUsers(page: number, limit: number, role?: string, email?: string) {
     const result = await this.userRepository.findPaginated({ page, limit, role, email });
     return {

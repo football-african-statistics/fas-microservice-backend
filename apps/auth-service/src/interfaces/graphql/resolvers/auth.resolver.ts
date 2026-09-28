@@ -19,6 +19,8 @@ import { ForgotPasswordConfirmInput } from '../inputs/confirm-forgot-password.in
 import { VerifyMfaInput } from '../inputs/verify-mfa.input';
 import { SetupMfaInput } from '../inputs/setup-mfa.input';
 import { VerifyMfaSetupInput } from '../inputs/verify-mfa-setup-input';
+import { UpdateProfileInput } from '../inputs/update-profile.input';
+import { ChangePasswordInput } from '../inputs/change-password.input';
 import { PermissionsArgs } from '../inputs/args/permissions.args';
 import { RoleType } from '../types/role.type';
 import { PermissionType } from '../types/permission.type';
@@ -70,6 +72,38 @@ export class AuthResolver {
   @Mutation(() => MfaEnabledResponse)
   verifyMfaSetup(@Args('input') input: VerifyMfaSetupInput): Promise<MfaEnabledResponse> {
     return this.authService.verifyMfaSetup(input.accessToken, input.code);
+  }
+
+  @Mutation(() => Boolean, {
+    name: 'updateMyProfile',
+    description: "Update the authenticated user's profile (phone, first/last name).",
+  })
+  updateMyProfile(@Args('input') input: UpdateProfileInput): Promise<boolean> {
+    return this.authService.updateMyProfile(input.accessToken, {
+      phone: input.phone,
+      firstName: input.firstName,
+      lastName: input.lastName,
+    });
+  }
+
+  @Mutation(() => Boolean, {
+    name: 'changePassword',
+    description: "Change the authenticated user's password (requires the current password).",
+  })
+  changePassword(@Args('input') input: ChangePasswordInput): Promise<boolean> {
+    return this.authService.changePassword(
+      input.accessToken,
+      input.previousPassword,
+      input.newPassword,
+    );
+  }
+
+  @Mutation(() => Boolean, {
+    name: 'disableMfa',
+    description: 'Turn off software-token MFA for the authenticated user.',
+  })
+  disableMfa(@Args('input') input: SetupMfaInput): Promise<boolean> {
+    return this.authService.disableMfa(input.accessToken);
   }
 
   @Query(() => [String], {

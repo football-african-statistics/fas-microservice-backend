@@ -14,6 +14,8 @@ import {
   ConfirmForgotPasswordCommand,
   AdminDisableUserCommand,
   AdminEnableUserCommand,
+  UpdateUserAttributesCommand,
+  ChangePasswordCommand,
   AuthFlowType,
   ChallengeNameType,
 } from '@aws-sdk/client-cognito-identity-provider';
@@ -187,6 +189,44 @@ export class CognitoAdapter implements AuthProvider {
       enabled
         ? new AdminEnableUserCommand({ UserPoolId: this.userPoolId, Username: username })
         : new AdminDisableUserCommand({ UserPoolId: this.userPoolId, Username: username }),
+    );
+  }
+
+  async updateUserAttributes(
+    accessToken: string,
+    attributes: { phone?: string; firstName?: string; lastName?: string },
+  ): Promise<void> {
+    const userAttributes = [
+      ...(attributes.phone ? [{ Name: 'phone_number', Value: attributes.phone }] : []),
+      ...(attributes.firstName ? [{ Name: 'given_name', Value: attributes.firstName }] : []),
+      ...(attributes.lastName ? [{ Name: 'family_name', Value: attributes.lastName }] : []),
+    ];
+    if (userAttributes.length === 0) return;
+    await this.client.send(
+      new UpdateUserAttributesCommand({ AccessToken: accessToken, UserAttributes: userAttributes }),
+    );
+  }
+
+  async changePassword(
+    accessToken: string,
+    previousPassword: string,
+    proposedPassword: string,
+  ): Promise<void> {
+    await this.client.send(
+      new ChangePasswordCommand({
+        AccessToken: accessToken,
+        PreviousPassword: previousPassword,
+        ProposedPassword: proposedPassword,
+      }),
+    );
+  }
+
+  async disableMfa(accessToken: string): Promise<void> {
+    await this.client.send(
+      new SetUserMFAPreferenceCommand({
+        AccessToken: accessToken,
+        SoftwareTokenMfaSettings: { Enabled: false, PreferredMfa: false },
+      }),
     );
   }
 

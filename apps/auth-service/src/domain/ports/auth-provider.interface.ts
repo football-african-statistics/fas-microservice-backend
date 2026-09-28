@@ -21,5 +21,18 @@ export interface AuthProvider {
   verifyMfaSetup(accessToken: string, code: string): Promise<{ mfaEnabled: boolean }>;
   /** Admin: enable/disable a user account by its Cognito username (email). */
   setUserEnabled(username: string, enabled: boolean): Promise<void>;
+  /** Self-service: update the authenticated user's profile attributes. */
+  updateUserAttributes(
+    accessToken: string,
+    attributes: { phone?: string; firstName?: string; lastName?: string },
+  ): Promise<void>;
+  /** Self-service: change the authenticated user's password. */
+  changePassword(
+    accessToken: string,
+    previousPassword: string,
+    proposedPassword: string,
+  ): Promise<void>;
+  /** Self-service: turn off software-token MFA for the authenticated user. */
+  disableMfa(accessToken: string): Promise<void>;
   getPermissionsForRole(role: string): string[];
 }
