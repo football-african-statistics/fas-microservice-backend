@@ -27,6 +27,10 @@ export const SEED_IDS = {
   intlCompetitionId: uuid('5', 4),
   intlStageId: uuid('5', 5),
   intlKnockoutStageId: uuid('5', 6),
+
+  // National cup (single-elimination knockout among the 8 league clubs).
+  cupCompetitionId: uuid('5', 7),
+  cupStageId: uuid('5', 8),
 } as const;
 
 // ── Federations (one per country, for national teams) ────────────────────────

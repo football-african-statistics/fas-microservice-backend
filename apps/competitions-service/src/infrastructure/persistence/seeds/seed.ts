@@ -25,7 +25,9 @@ import { PlayerMatchStatisticOrmEntity } from '../postgres/entities/player-match
 import { TeamMatchStatisticOrmEntity } from '../postgres/entities/team-match-statistic.orm-entity';
 import { MatchRefereeAssignmentOrmEntity } from '../postgres/entities/match-referee-assignment.orm-entity';
 import { MatchLineupOrmEntity } from '../postgres/entities/match-lineup.orm-entity';
+import { BracketTieOrmEntity } from '../postgres/entities/bracket-tie.orm-entity';
 import { LeagueScheduleService } from '../../../application/services/league-schedule.service';
+import { CupBracketService } from '../../../application/services/cup-bracket.service';
 import {
   SEED_IDS,
   CLUBS,
@@ -44,6 +46,9 @@ import {
  *    top assists and form data.
  *  - An international competition (AFCON) group with 3 national teams playing a
  *    single round-robin, also finished, with its own standings.
+ *  - A national CUP (single-elimination knockout) among the 8 league clubs:
+ *    a full bracket tree (bracket_ties) with Quarter-finals → Semi-finals →
+ *    Final, every tie played (one match each), winners propagated forward.
  *
  * All player/team/referee UUIDs come from shared-ids so they resolve against
  * teams-service. Data is deterministic (seeded RNG) and the seed is idempotent.
@@ -85,6 +90,7 @@ async function seed() {
   const teamStatRepo = connectionSource.getRepository(TeamMatchStatisticOrmEntity);
   const crewRepo = connectionSource.getRepository(MatchRefereeAssignmentOrmEntity);
   const lineupRepo = connectionSource.getRepository(MatchLineupOrmEntity);
+  const tieRepo = connectionSource.getRepository(BracketTieOrmEntity);
 
   await cleanupSeededData(connectionSource);
 
@@ -136,7 +142,27 @@ async function seed() {
     promotionSpots: 2,
     relegationSpots: 0,
   } as never);
-  console.log('  ✓ season, competitions (NPFL + AFCON), stages');
+
+  await compRepo.save({
+    id: SEED_IDS.cupCompetitionId,
+    seasonId: SEED_IDS.seasonId,
+    name: 'Nigeria FA Cup 2026',
+    code: 'NFACUP-2026',
+    competitionType: 'CUP',
+    divisionLevel: 1,
+    countryCode: 'NG',
+    federationId: SEED_IDS.federationId,
+  } as never);
+  await stageRepo.save({
+    id: SEED_IDS.cupStageId,
+    competitionId: SEED_IDS.cupCompetitionId,
+    name: 'Knockout',
+    stageType: 'KNOCKOUT',
+    sortOrder: 1,
+    promotionSpots: 0,
+    relegationSpots: 0,
+  } as never);
+  console.log('  ✓ season, competitions (NPFL + AFCON + FA Cup), stages');
 
   // ── 2. NPFL: full round-robin, every match played ──────────────────────────
   const leagueMatches = await seedRoundRobin(
@@ -160,10 +186,22 @@ async function seed() {
   );
   console.log(`  ✓ AFCON: ${afconMatches.length} group matches played`);
 
-  // ── 4. Per-match detail (events, stats, crew, lineups) ─────────────────────
+  // ── 4. FA Cup: single-elimination knockout among the 8 league clubs ────────
+  const cupMatches = await seedCup(
+    { fixtureRepo, matchRepo, tieRepo },
+    SEED_IDS.cupStageId,
+    LEAGUE_TEAM_IDS,
+    new Date('2026-09-01'),
+    3000,
+  );
+  console.log(`  ✓ FA Cup: ${cupMatches.length} knockout ties played (bracket built)`);
+
+  // ── 5. Per-match detail (events, stats, crew, lineups) ─────────────────────
+  // League + cup matches are club-vs-club (real seeded players), so both use
+  // 'league' detail; AFCON is national teams (team-level stats only).
   await seedMatchDetail(
     { eventRepo, teamStatRepo, playerStatRepo, crewRepo, lineupRepo },
-    leagueMatches,
+    [...leagueMatches, ...cupMatches],
     'league',
   );
   await seedMatchDetail(
@@ -173,7 +211,7 @@ async function seed() {
   );
   console.log('  ✓ events, team/player stats, crew and lineups for all matches');
 
-  // ── 5. Standings for both stages ───────────────────────────────────────────
+  // ── 6. Standings for the round-robin stages (cup has none) ─────────────────
   await computeStandings(standingRepo, SEED_IDS.stageId, leagueMatches);
   await computeStandings(standingRepo, SEED_IDS.intlStageId, afconMatches);
   console.log('  ✓ standings computed for NPFL and AFCON group');
@@ -274,6 +312,144 @@ async function seedRoundRobin(
     homeScore: meta[i].homeScore,
     awayScore: meta[i].awayScore,
   }));
+}
+
+/**
+ * Builds a single-elimination cup bracket over `teamIds`, persists every tie
+ * (bracket_ties) and plays it round by round: each tie with two teams gets one
+ * FINISHED match, its winner is recorded (winnerTeamId) and propagated into the
+ * next tie's HOME/AWAY slot. Ties are linked via nextTieId. Since a knockout
+ * cannot end level, drawn 90' are decided on penalties (home/away penalties set).
+ *
+ * Returns the played matches (club-vs-club) for match-detail seeding.
+ */
+async function seedCup(
+  repos: {
+    fixtureRepo: Repository<FixtureOrmEntity>;
+    matchRepo: Repository<MatchOrmEntity>;
+    tieRepo: Repository<BracketTieOrmEntity>;
+  },
+  stageId: string,
+  teamIds: string[],
+  firstKickOff: Date,
+  rngSeed: number,
+): Promise<PlayedMatch[]> {
+  const planned = new CupBracketService().buildBracket(teamIds);
+  const totalRounds = Math.max(...planned.map((p) => p.round));
+
+  // 1. Persist all ties first (empty of winners/next links) to obtain ids.
+  const savedTies = await repos.tieRepo.save(
+    planned.map((p) =>
+      repos.tieRepo.create({
+        stageId,
+        round: p.round,
+        roundName: p.roundName,
+        orderInRound: p.orderInRound,
+        legs: 1,
+        homeTeamId: p.homeTeamId,
+        awayTeamId: p.awayTeamId,
+      }),
+    ),
+    { chunk: 200 },
+  );
+
+  // Index ties by (round, orderInRound) and remember each plan's forward link.
+  const tieByKey = new Map<string, BracketTieOrmEntity>();
+  savedTies.forEach((t) => tieByKey.set(`${t.round}:${t.orderInRound}`, t));
+  const key = (round: number, order: number) => `${round}:${order}`;
+
+  // 2. Link nextTieId / nextSlot from the plan.
+  planned.forEach((p, i) => {
+    if (p.nextOrder != null && p.nextSlot) {
+      const next = tieByKey.get(key(p.round + 1, p.nextOrder));
+      if (next) {
+        savedTies[i].nextTieId = next.id;
+        savedTies[i].nextSlot = p.nextSlot;
+      }
+    }
+  });
+
+  const rand = rng(rngSeed);
+  const played: PlayedMatch[] = [];
+
+  // 3. Play round by round so winners feed forward into later ties.
+  for (let round = 1; round <= totalRounds; round++) {
+    const roundTies = savedTies
+      .filter((t) => t.round === round)
+      .sort((a, b) => a.orderInRound - b.orderInRound);
+
+    for (const tie of roundTies) {
+      // A tie may still be missing a team if a previous round wasn't decided
+      // (shouldn't happen for a full 8-team bracket, but stay defensive).
+      if (!tie.homeTeamId || !tie.awayTeamId) continue;
+
+      const homeScore = Math.floor(rand() * 4);
+      const awayScore = Math.floor(rand() * 4);
+      let homePenalties: number | undefined;
+      let awayPenalties: number | undefined;
+      let winner: string;
+
+      if (homeScore !== awayScore) {
+        winner = homeScore > awayScore ? tie.homeTeamId : tie.awayTeamId;
+      } else {
+        // Penalty shootout to break the draw.
+        homePenalties = 3 + Math.floor(rand() * 3); // 3..5
+        awayPenalties = 3 + Math.floor(rand() * 3);
+        if (homePenalties === awayPenalties) awayPenalties += rand() < 0.5 ? 1 : -1;
+        winner = homePenalties > awayPenalties ? tie.homeTeamId : tie.awayTeamId;
+      }
+
+      // Fixture + match for this tie.
+      const kickOff = new Date(firstKickOff.getTime() + (round - 1) * 14 * 86400000 + 19 * 3600000);
+      const fixture = await repos.fixtureRepo.save(
+        repos.fixtureRepo.create({
+          stageId,
+          matchdayNumber: round,
+          label: `${tie.roundName}`,
+          scheduledDate: kickOff.toISOString().slice(0, 10),
+        }),
+      );
+      const match = await repos.matchRepo.save(
+        repos.matchRepo.create({
+          fixtureId: fixture.id,
+          homeTeamId: tie.homeTeamId,
+          awayTeamId: tie.awayTeamId,
+          refereeId: REFEREE_IDS[Math.floor(rand() * REFEREE_IDS.length)],
+          kickOff,
+          homeScore,
+          awayScore,
+          homePenalties,
+          awayPenalties,
+          status: 'FINISHED',
+          attendance: 12000 + Math.floor(rand() * 40000),
+        }),
+      );
+
+      // Record the winner and push it into the next tie's slot.
+      tie.winnerTeamId = winner;
+      if (tie.nextTieId && tie.nextSlot) {
+        const next = savedTies.find((t) => t.id === tie.nextTieId);
+        if (next) {
+          if (tie.nextSlot === 'HOME') next.homeTeamId = winner;
+          else next.awayTeamId = winner;
+        }
+      }
+
+      played.push({
+        id: match.id,
+        stageId,
+        homeTeamId: tie.homeTeamId,
+        awayTeamId: tie.awayTeamId,
+        homeScore,
+        awayScore,
+      });
+    }
+  }
+
+  // 4. Persist the resolved bracket (winners + advanced teams + links).
+  await repos.tieRepo.save(savedTies, { chunk: 200 });
+
+  return played;
 }
 
 /** For a team id, return the ids of `count` players (by slot) if it's a league club. */
@@ -473,8 +649,12 @@ async function cleanupSeededData(ds: DataSource): Promise<void> {
   // Resolve the target competitions BY CODE + by known id, so stale rows from
   // earlier seed runs that used a different id scheme are also removed (the
   // `code` column is UNIQUE, so a leftover would otherwise break the insert).
-  const competitionCodes = ['NPFL-2026', 'AFCON-2026'];
-  const knownCompetitionIds = [SEED_IDS.competitionId, SEED_IDS.intlCompetitionId];
+  const competitionCodes = ['NPFL-2026', 'AFCON-2026', 'NFACUP-2026'];
+  const knownCompetitionIds = [
+    SEED_IDS.competitionId,
+    SEED_IDS.intlCompetitionId,
+    SEED_IDS.cupCompetitionId,
+  ];
   const seasonCodes = ['2026-NPFL'];
   const knownSeasonIds = [SEED_IDS.seasonId];
 
