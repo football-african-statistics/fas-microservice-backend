@@ -59,4 +59,42 @@ export class LeagueScheduleService {
 
     return [...firstLeg, ...secondLeg];
   }
+
+  /**
+   * Generates a single round-robin schedule (each pair meets exactly once),
+   * using the same circle method as the first leg of {@link generateHomeAndAway}.
+   * Useful for group stages (e.g. AFCON groups) where teams play once.
+   */
+  generateSingleRoundRobin(teamIds: string[]): ScheduledMatch[] {
+    const teams = [...new Set(teamIds)];
+    if (teams.length < 2) return [];
+
+    const BYE = '__BYE__';
+    const list = teams.length % 2 === 0 ? [...teams] : [...teams, BYE];
+
+    const n = list.length;
+    const rounds = n - 1;
+    const half = n / 2;
+
+    const rotating = list.slice(1);
+    const schedule: ScheduledMatch[] = [];
+
+    for (let round = 0; round < rounds; round++) {
+      const dayNumber = round + 1;
+      const dayTeams = [list[0], ...rotating];
+
+      for (let i = 0; i < half; i++) {
+        const a = dayTeams[i];
+        const b = dayTeams[n - 1 - i];
+        if (a === BYE || b === BYE) continue;
+
+        const [home, away] = round % 2 === 0 ? [a, b] : [b, a];
+        schedule.push({ matchdayNumber: dayNumber, homeTeamId: home, awayTeamId: away });
+      }
+
+      rotating.unshift(rotating.pop() as string);
+    }
+
+    return schedule;
+  }
 }

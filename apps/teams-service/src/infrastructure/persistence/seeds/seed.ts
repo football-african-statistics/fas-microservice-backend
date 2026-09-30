@@ -30,6 +30,35 @@ import {
 } from './data/teams.data';
 
 /**
+ * Idempotency: remove rows this seed manages before re-inserting, so re-running
+ * with a changed dataset doesn't leave orphans (old player ids) or duplicate the
+ * auto-id rows (caps, achievements, evaluations). Scoped to the seeded team,
+ * player and referee ids only — never touches unrelated data.
+ */
+async function cleanupTeamsSeed(ds: DataSource): Promise<void> {
+  const teamIds = teamsData.map((t) => t.id);
+  const playerIds = playersData.map((p) => p.id);
+  const refereeIds = refereesData.map((r) => r.id);
+
+  if (playerIds.length) {
+    await ds.query('DELETE FROM player_international_caps WHERE player_id = ANY($1)', [playerIds]);
+    await ds.query('DELETE FROM player_achievements WHERE player_id = ANY($1)', [playerIds]);
+  }
+  if (refereeIds.length) {
+    await ds.query('DELETE FROM referee_performance_ratings WHERE referee_id = ANY($1)', [
+      refereeIds,
+    ]);
+  }
+  if (playerIds.length) await ds.query('DELETE FROM player WHERE player_id = ANY($1)', [playerIds]);
+  if (refereeIds.length) {
+    await ds.query('DELETE FROM referees WHERE referee_id = ANY($1)', [refereeIds]);
+  }
+  // Teams last (players reference team_id with SET NULL, but delete seeded ones).
+  if (teamIds.length) await ds.query('DELETE FROM teams WHERE team_id = ANY($1)', [teamIds]);
+  console.log('  ✓ cleaned previously seeded teams data');
+}
+
+/**
  * Seeds the teams-service database with a small, coherent dataset that exercises
  * the Sprint 5 tables: teams (incl. a national team with fifa_ranking), players
  * (with market_value / is_captain), referees, international caps, achievements
@@ -41,6 +70,8 @@ async function seed() {
   // NOTE: no synchronize() here — the schema is managed by the app/migrations.
   // The seed only inserts data, which is safe to run against a shared RDS.
   console.log('🌱 Seeding teams database...\n');
+
+  await cleanupTeamsSeed(connectionSource);
 
   await connectionSource.getRepository(TeamOrmEntity).save(teamsData as never);
   console.log(`  ✓ ${teamsData.length} teams`);
