@@ -1,0 +1,10 @@
+FROM node:22-alpine
+RUN corepack enable && corepack prepare pnpm@latest --activate
+WORKDIR /app
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY apps/news-service/package.json ./apps/news-service/
+COPY libs/ ./libs/
+RUN pnpm install --filter @fas/news-service...
+COPY apps/news-service ./apps/news-service
+EXPOSE 3007
+CMD ["pnpm", "--filter", "@fas/news-service", "start:dev"]

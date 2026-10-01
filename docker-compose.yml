@@ -13,6 +13,7 @@ services:
       - MEMBERSHIP_SERVICE_URL=http://membership-service:3003/graphql
       - COMPETITIONS_SERVICE_URL=http://competitions-service:3004/graphql
       - DATA_INGESTION_SERVICE_URL=http://data-ingestion-service:3005/graphql
+      - NEWS_SERVICE_URL=http://news-service:3007/graphql
     volumes:
       - ./apps/gateway-service/src:/app/apps/gateway-service/src
     depends_on:
@@ -22,6 +23,7 @@ services:
       - membership-service
       - competitions-service
       - data-ingestion-service
+      - news-service
 
   auth-service:
     build:
@@ -117,6 +119,20 @@ services:
       postgres:
         condition: service_healthy
       redis:
+        condition: service_healthy
+
+  news-service:
+    build:
+      context: .
+      dockerfile: apps/news-service/Dockerfile.dev
+    ports:
+      - "3007:3007"
+    env_file: apps/news-service/.env
+    volumes:
+      - ./apps/news-service/src:/app/apps/news-service/src
+      - ./libs:/app/libs
+    depends_on:
+      postgres:
         condition: service_healthy
 
   websocket-service:
