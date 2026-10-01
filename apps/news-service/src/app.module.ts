@@ -15,6 +15,7 @@ import appConfig from '@infrastructure/config/app.config';
 import { typeOrmAsyncConfig } from '@infrastructure/config/typeorm.config';
 import { CommandHandlers } from '@application/commands';
 import { QueryHandlers } from '@application/queries';
+import { SportsEventListener } from '@application/listeners/sports-event.listener';
 
 @Module({
   imports: [
@@ -32,6 +33,6 @@ import { QueryHandlers } from '@application/queries';
     HelpersModule,
     SharedModule.forRoot(),
   ],
-  providers: [...Resolvers, ...CommandHandlers, ...QueryHandlers],
+  providers: [...Resolvers, ...CommandHandlers, ...QueryHandlers, SportsEventListener],
 })
 export class AppModule {}

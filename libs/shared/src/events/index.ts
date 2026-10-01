@@ -5,4 +5,6 @@ export {
   SubscriptionExpiredPayload,
   SubscriptionRefundedPayload,
   IngestionApprovedPayload,
+  MatchFinishedPayload,
+  GoalScoredPayload,
 } from './event-types';
