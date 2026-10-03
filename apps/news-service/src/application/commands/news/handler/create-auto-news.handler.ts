@@ -49,6 +49,8 @@ export class CreateAutoNewsHandler implements ICommandHandler<CreateAutoNewsComm
       status: 'DRAFT',
     });
     const saved = await this.repo.save(entity);
+    // No cache invalidation needed: auto-news are DRAFT, and only the PUBLISHED
+    // feed is cached. The cache refreshes when an editor publishes (newsUpdate).
     this.logger.log(`Auto-drafted news "${saved.title}" (${saved.category}) [${saved.id}]`);
     return saved;
   }

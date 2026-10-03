@@ -8,6 +8,7 @@ import { SharedModule } from '@fas/shared';
 import { HelpersModule } from '@fas/helpers';
 
 import { Entities } from '@infrastructure/persistence/postgres/entities';
+import { RedisModule } from '@infrastructure/persistence/redis/redis.module';
 
 import { Resolvers } from '@interfaces/graphql/resolvers';
 
@@ -30,6 +31,7 @@ import { SportsEventListener } from '@application/listeners/sports-event.listene
     TypeOrmModule.forRootAsync(typeOrmAsyncConfig),
     TypeOrmModule.forFeature(Entities),
 
+    RedisModule,
     HelpersModule,
     SharedModule.forRoot(),
   ],

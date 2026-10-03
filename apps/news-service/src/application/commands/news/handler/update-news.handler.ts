@@ -3,6 +3,8 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { NotFoundException } from '@nestjs/common';
 import { NewsOrmEntity } from '@infrastructure/persistence/postgres/entities/news.orm-entity';
+import { RedisService } from '@infrastructure/persistence/redis/redis.service';
+import { NEWS_LIST_INVALIDATE_PATTERN } from '@infrastructure/persistence/redis/news-cache.keys';
 import { UpdateNewsCommand } from '../update-news.command';
 
 @CommandHandler(UpdateNewsCommand)
@@ -10,6 +12,7 @@ export class UpdateNewsHandler implements ICommandHandler<UpdateNewsCommand> {
   constructor(
     @InjectRepository(NewsOrmEntity)
     private readonly repo: Repository<NewsOrmEntity>,
+    private readonly cache: RedisService,
   ) {}
 
   async execute(command: UpdateNewsCommand) {
@@ -32,6 +35,8 @@ export class UpdateNewsHandler implements ICommandHandler<UpdateNewsCommand> {
       entity.publishedAt = undefined;
     }
 
-    return this.repo.save(entity);
+    const saved = await this.repo.save(entity);
+    await this.cache.invalidatePattern(NEWS_LIST_INVALIDATE_PATTERN);
+    return saved;
   }
 }

@@ -2,6 +2,8 @@ import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { NewsOrmEntity } from '@infrastructure/persistence/postgres/entities/news.orm-entity';
+import { RedisService } from '@infrastructure/persistence/redis/redis.service';
+import { NEWS_LIST_INVALIDATE_PATTERN } from '@infrastructure/persistence/redis/news-cache.keys';
 import { CreateNewsCommand } from '../create-news.command';
 
 @CommandHandler(CreateNewsCommand)
@@ -9,6 +11,7 @@ export class CreateNewsHandler implements ICommandHandler<CreateNewsCommand> {
   constructor(
     @InjectRepository(NewsOrmEntity)
     private readonly repo: Repository<NewsOrmEntity>,
+    private readonly cache: RedisService,
   ) {}
 
   async execute(command: CreateNewsCommand) {
@@ -18,6 +21,8 @@ export class CreateNewsHandler implements ICommandHandler<CreateNewsCommand> {
     if (entity.status === 'PUBLISHED') {
       entity.publishedAt = new Date();
     }
-    return this.repo.save(entity);
+    const saved = await this.repo.save(entity);
+    await this.cache.invalidatePattern(NEWS_LIST_INVALIDATE_PATTERN);
+    return saved;
   }
 }
