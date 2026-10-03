@@ -6,6 +6,7 @@ import { UpdateMatchCommand } from '../update-match.command';
 import { MatchOrmEntity } from '@infrastructure/persistence/postgres/entities/match.orm-entity';
 import { FixtureOrmEntity } from '@infrastructure/persistence/postgres/entities/fixture.orm-entity';
 import { StageOrmEntity } from '@infrastructure/persistence/postgres/entities/stage.orm-entity';
+import { EventBusService } from '@fas/shared';
 import { StandingsService } from '@application/services/standings.service';
 import { BracketAdvancementService } from '@application/services/bracket-advancement.service';
 import { HybridService } from '@application/services/hybrid.service';
@@ -18,6 +19,7 @@ describe('UpdateMatchHandler', () => {
   let standings: any;
   let bracket: any;
   let hybrid: any;
+  let eventBus: any;
 
   beforeEach(async () => {
     repo = { findOne: jest.fn(), preload: jest.fn(), save: jest.fn((e) => Promise.resolve(e)) };
@@ -29,6 +31,7 @@ describe('UpdateMatchHandler', () => {
       isGroupStageComplete: jest.fn().mockResolvedValue(false),
       generateKnockout: jest.fn().mockResolvedValue(null),
     };
+    eventBus = { publish: jest.fn().mockResolvedValue(undefined) };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -39,6 +42,7 @@ describe('UpdateMatchHandler', () => {
         { provide: StandingsService, useValue: standings },
         { provide: BracketAdvancementService, useValue: bracket },
         { provide: HybridService, useValue: hybrid },
+        { provide: EventBusService, useValue: eventBus },
       ],
     }).compile();
 
@@ -60,6 +64,7 @@ describe('UpdateMatchHandler', () => {
 
     expect(standings.recalculate).not.toHaveBeenCalled();
     expect(bracket.onMatchFinished).not.toHaveBeenCalled();
+    expect(eventBus.publish).not.toHaveBeenCalled();
   });
 
   it('recalculates standings and advances bracket when a match becomes FINISHED', async () => {
@@ -78,6 +83,12 @@ describe('UpdateMatchHandler', () => {
     expect(bracket.onMatchFinished).toHaveBeenCalled();
     // not a group stage -> hybrid auto-transition not triggered
     expect(hybrid.generateKnockout).not.toHaveBeenCalled();
+    // announces the result for other services (news-service)
+    expect(eventBus.publish).toHaveBeenCalledWith(
+      'match.finished',
+      expect.objectContaining({ matchId: 'm-1', homeScore: expect.any(Number) }),
+      'competitions-service',
+    );
   });
 
   it('auto-generates the knockout when the last GROUP match finishes and the group stage is complete', async () => {
