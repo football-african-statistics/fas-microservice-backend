@@ -6,8 +6,11 @@ export class RefereeType {
   @Field(() => ID)
   id!: string;
 
-  @Field({ description: 'Federation ID the referee belongs to' })
-  federationId!: string;
+  @Field({
+    nullable: true,
+    description: 'National federation ID the referee belongs to (optional)',
+  })
+  federationId?: string;
 
   @Field({
     nullable: true,

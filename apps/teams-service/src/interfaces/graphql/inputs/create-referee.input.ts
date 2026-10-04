@@ -3,9 +3,10 @@ import { IsString, IsUUID, IsOptional, IsBoolean, IsInt, Length, Min, Max } from
 
 @InputType()
 export class CreateRefereeInput {
-  @Field()
+  @Field({ nullable: true, description: 'National federation ID (optional for CAF/FIFA lists)' })
+  @IsOptional()
   @IsUUID()
-  federationId!: string;
+  federationId?: string;
 
   @Field()
   @IsString()

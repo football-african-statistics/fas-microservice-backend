@@ -488,13 +488,9 @@ export class IngestionEventListener implements OnModuleInit {
       return existing.id;
     }
 
-    const federationId = references.federationId || references.federation || '';
-    if (!federationId) {
-      this.logger.warn(
-        'REFEREE_PROFILE approved without a resolved federationId; skipping creation',
-      );
-      return;
-    }
+    // federationId is optional now (CAF/FIFA referees may have no single national
+    // federation); when present it links the referee to its geography federation.
+    const federationId = references.federationId || references.federation || undefined;
 
     const input: CreateRefereeInput = {
       federationId,
@@ -517,9 +513,10 @@ export class IngestionEventListener implements OnModuleInit {
    * officials, e.g. a FIFA/CAF new-referees list or a federation seminar list).
    *
    * Expected resolvedReferences:
-   *   - federationId (required) — the federation these officials belong to; all
-   *     created referees are attached to it. Lists without a federation can't be
-   *     ingested (referee.federation_id is required), so we skip with a warning.
+   * Each referee's federation is OPTIONAL and taken per-row from its own
+   * `federationId` (the frontend sets it per referee during review, or leaves it
+   * out). When absent, the referee is still created with its nationality (from
+   * the country column) and no federation; it can be linked later.
    *
    * Each person is find-or-created by name (idempotent re-approval). badgeType is
    * derived from the FIFA flag; nationality from the country column when present.
@@ -528,12 +525,6 @@ export class IngestionEventListener implements OnModuleInit {
     const referees: any[] = Array.isArray(data.referees) ? data.referees : [];
     if (referees.length === 0) {
       this.logger.warn('REFEREE_LIST approved with no referees; nothing to create');
-      return;
-    }
-
-    const federationId = references.federationId || references.federation || '';
-    if (!federationId) {
-      this.logger.warn('REFEREE_LIST approved without a resolved federationId; skipping creation');
       return;
     }
 
@@ -561,7 +552,9 @@ export class IngestionEventListener implements OnModuleInit {
 
       const isFifa = r.isFifaBadge === true;
       const input: CreateRefereeInput = {
-        federationId,
+        // Per-referee federation (optional). The frontend sets it per row during
+        // review; left undefined when the referee has no linked federation.
+        federationId: this.asString(r.federationId),
         firstName: firstName ?? '',
         lastName,
         dateOfBirth: '2000-01-01',

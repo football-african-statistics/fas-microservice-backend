@@ -11,8 +11,13 @@ export class RefereeOrmEntity {
   @PrimaryGeneratedColumn('uuid', { name: 'referee_id' })
   id!: string;
 
-  @Column({ name: 'federation_id' })
-  federationId!: string;
+  @Column({
+    name: 'federation_id',
+    nullable: true,
+    comment:
+      'National federation (geography-service UUID). Nullable: e.g. CAF/FIFA referee lists are multi-country and may be registered without a single national federation.',
+  })
+  federationId?: string;
 
   @Column({
     name: 'user_id',
