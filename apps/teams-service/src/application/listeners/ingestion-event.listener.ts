@@ -716,7 +716,12 @@ export class IngestionEventListener implements OnModuleInit {
       mauritania: 'MRT',
       benin: 'BEN',
       burundi: 'BDI',
-      rca: 'CAF',
+      // "CAF" in the PAYS column means the confederation itself (CAF staff:
+      // football technology / refereeing dept), not a country. Mark it as 'CAF'
+      // so these are distinguishable from national referees. NOTE: this reuses
+      // the ISO-3 code of the Central African Republic, which the FAS data model
+      // treats as the confederation marker in referee lists.
+      caf: 'CAF',
       comores: 'COM',
       comoros: 'COM',
       djibouti: 'DJI',

@@ -425,7 +425,7 @@ RULES:
     "Biel Kolondo Er Hedgard Juste" → keep fullName exactly; infer lastName/firstName best-effort (if unclear, put the whole thing in lastName and leave firstName "").
     "ADIOUMAN KOUABENAN PROSPER" (all caps) → lastName "ADIOUMAN", firstName "KOUABENAN PROSPER".
     "KOFFI KOFFI MICHAËL" → lastName "KOFFI", firstName "KOFFI MICHAËL".
-- country: copy as written ("Cameroun", "RD Congo", "Côte d'Ivoire", "Burkina Faso"). If the document has no country column (e.g. a single-federation seminar list), set country null.
+- country: copy as written ("Cameroun", "RD Congo", "Côte d'Ivoire", "Burkina Faso"). If the PAYS/country value is "CAF" it means the CAF confederation itself (CAF staff, e.g. "CAF FOOTBALL TECHNOLOGY" / "CAF REFEREEING" sections), NOT a country — keep it as "CAF". If the document has no country column (e.g. a single-federation seminar list), set country null.
 - isFifaBadge: true if the title/section indicates FIFA (e.g. "ARBITRES NOUVEAUX FIFA"); otherwise false.
 - Ignore page headers/footers, addresses, phone numbers and signatures. Only extract the people rows.
 
