@@ -29,4 +29,9 @@ export const subgraphs = [
     url: process.env.DATA_INGESTION_SERVICE_URL ?? 'http://localhost:3005/graphql',
     required: false,
   },
+  {
+    name: 'news',
+    url: process.env.NEWS_SERVICE_URL ?? 'http://localhost:3007/graphql',
+    required: false,
+  },
 ];

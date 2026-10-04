@@ -18,6 +18,7 @@ COPY apps/membership-service/package.json apps/membership-service/
 COPY apps/competitions-service/package.json apps/competitions-service/
 COPY apps/data-ingestion-service/package.json apps/data-ingestion-service/
 COPY apps/websocket-service/package.json apps/websocket-service/
+COPY apps/news-service/package.json apps/news-service/
 COPY libs/shared/package.json libs/shared/
 COPY libs/helpers/package.json libs/helpers/
 RUN pnpm install --frozen-lockfile
@@ -35,6 +36,7 @@ COPY --from=deps /app/apps/membership-service/node_modules ./apps/membership-ser
 COPY --from=deps /app/apps/competitions-service/node_modules ./apps/competitions-service/node_modules
 COPY --from=deps /app/apps/data-ingestion-service/node_modules ./apps/data-ingestion-service/node_modules
 COPY --from=deps /app/apps/websocket-service/node_modules ./apps/websocket-service/node_modules
+COPY --from=deps /app/apps/news-service/node_modules ./apps/news-service/node_modules
 COPY --from=deps /app/libs/shared/node_modules ./libs/shared/node_modules
 COPY --from=deps /app/libs/helpers/node_modules ./libs/helpers/node_modules
 COPY . .
