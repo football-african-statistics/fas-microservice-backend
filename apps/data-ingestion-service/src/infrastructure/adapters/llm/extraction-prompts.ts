@@ -434,3 +434,51 @@ ${text}
 
 JSON:`;
 }
+
+// ─── REFEREE_EVALUATION (1 call) ─────────────────────────────────────────────
+
+export function buildRefereeEvaluationPrompt(text: string): string {
+  return `You are a football data extraction assistant specializing in African football. This document is a REFEREE ASSESSOR REPORT ("Rapport de l'évaluateur d'arbitre" / "Referee Assessor Notes"): a match official evaluation where an assessor rates each official (referee, assistants, fourth official) with a final score and qualitative comments. Return ONLY valid JSON (no explanation, no markdown fences).
+
+Shape:
+{
+  "competition": string or null,            // e.g. "PRIMUS LIGUE BURUNDI 2025/26"
+  "matchNumber": number or null,            // "Match No: 123" -> 123
+  "matchDate": "YYYY-MM-DD" or null,         // report/match date
+  "venue": string or null,                   // stadium
+  "homeTeam": string or null,
+  "awayTeam": string or null,
+  "officials": [
+    {
+      "role": "REFEREE" | "ASSISTANT_1" | "ASSISTANT_2" | "FOURTH_OFFICIAL",
+      "name": string,                        // official's name as written
+      "finalScore": number or null,          // "Note finale" 0-10 (e.g. 9, 8.5, 8.7)
+      "gameControl": number or null,         // 0-10 if a per-area numeric score exists, else null
+      "ruleApplication": number or null,     // 0-10 or null
+      "positioning": number or null,         // 0-10 or null
+      "communication": number or null,       // 0-10 or null
+      "physicalCondition": number or null,   // 0-100 or null
+      "notes": string or null                // concatenated assessor comments (points positifs / à améliorer / conseils)
+    }
+  ]
+}
+
+RULES:
+- Extract an entry for EACH evaluated official. Section headers identify the role:
+    "ARBITRE:" / "Referee" → REFEREE
+    "1ER ARBITRE ASSISTANT:" / "Assistant Referee 1" → ASSISTANT_1
+    "2E ARBITRE ASSISTANT:" / "Assistant Referee 2" → ASSISTANT_2
+    "QUATRIÈME OFFICIEL:" / "Fourth Official" → FOURTH_OFFICIAL
+- name: the official's name shown next to the role header (e.g. "ARBITRE: PRIVAT MANIRAKIZA" → "PRIVAT MANIRAKIZA").
+- finalScore: the "Note finale" value for that official (0-10, may be decimal like 8.5 or 8.7).
+- Per-area numeric scores (gameControl/ruleApplication/positioning/communication/physicalCondition): most assessor reports are QUALITATIVE (text only, no numbers per area). In that case set them to null — do NOT invent numbers. Only fill them if the document actually shows a number for that area.
+- notes: concatenate the qualitative comments for that official into one readable string. Combine the areas (e.g. "Contrôle du match", "Forme physique", "Travail d'équipe") with their "Points positifs / Points à améliorer / Conseils". Keep it concise; omit empty "—" fields.
+- competition/matchNumber/venue/teams: from the report header ("Match No: 123", stadium, "EQUIPE À DOMICILE/EXTÉRIEUR").
+- matchDate: parse the report date. French months: Janvier=01 ... Décembre=12. "08/05/2026" (DD/MM/YYYY) → "2026-05-08".
+- Do NOT extract player lineups, goals or cards here — ONLY the official evaluations.
+
+Document:
+${text}
+
+JSON:`;
+}

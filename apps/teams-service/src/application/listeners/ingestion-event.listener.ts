@@ -12,9 +12,11 @@ import {
 import { CreatePlayerCommand } from '@application/commands/player/create-player.command';
 import { CreateCoachCommand } from '@application/commands/coach/create-coach.command';
 import { CreateRefereeCommand } from '@application/commands/referee/create-referee.command';
+import { CreateRefereeEvaluationCommand } from '@application/commands/referee-evaluation/create-referee-evaluation.command';
 import { CreatePlayerInput } from '@interfaces/graphql/inputs/create-player.input';
 import { CreateCoachInput } from '@interfaces/graphql/inputs/create-coach.input';
 import { CreateRefereeInput } from '@interfaces/graphql/inputs/create-referee.input';
+import { CreateRefereeEvaluationInput } from '@interfaces/graphql/inputs/create-referee-evaluation.input';
 import { PlayerOrmEntity } from '@infrastructure/persistence/postgres/entities/player.orm-entity';
 import { PlayerInternationalCapOrmEntity } from '@infrastructure/persistence/postgres/entities/player-international-cap.orm-entity';
 import { PlayerAchievementOrmEntity } from '@infrastructure/persistence/postgres/entities/player-achievement.orm-entity';
@@ -74,6 +76,9 @@ export class IngestionEventListener implements OnModuleInit {
           break;
         case 'REFEREE_LIST':
           await this.createRefereeList(extractedData, resolvedReferences);
+          break;
+        case 'REFEREE_EVALUATION':
+          await this.createRefereeEvaluations(extractedData, resolvedReferences);
           break;
         default:
           this.logger.warn(
@@ -573,6 +578,115 @@ export class IngestionEventListener implements OnModuleInit {
     this.logger.log(
       `REFEREE_LIST: created ${created} referee(s), reused ${reused} existing by name`,
     );
+  }
+
+  /**
+   * Creates referee performance evaluations from an approved REFEREE_EVALUATION
+   * (an assessor report, "Rapport de l'évaluateur d'arbitre"). The document
+   * rates several officials (referee, assistants, fourth official); each becomes
+   * one RefereeEvaluation (CONFIDENTIAL).
+   *
+   * Scores: assessor reports usually give ONE final score per official (0-10)
+   * plus qualitative text. We map that final score to the four 0-10 competency
+   * fields (gameControl/ruleApplication/positioning/communication) unless the
+   * document provides explicit per-area numbers; the handler recomputes
+   * overallScore as their average. Qualitative comments go to reportNotes.
+   *
+   * Expected resolvedReferences:
+   *   - matchId (optional) — the evaluated match (cross-service UUID).
+   *   - evaluatorId (optional) — the assessor/commissioner user UUID.
+   *   - refereeMap (optional JSON string: { "OFFICIAL NAME": "referee-uuid" }).
+   * An official is skipped if its refereeId can't be resolved (by map or name),
+   * since referee_id is a required FK on the evaluation.
+   */
+  private async createRefereeEvaluations(
+    data: Record<string, any>,
+    references: Record<string, string>,
+  ) {
+    const officials: any[] = Array.isArray(data.officials) ? data.officials : [];
+    if (officials.length === 0) {
+      this.logger.warn('REFEREE_EVALUATION approved with no officials; nothing to create');
+      return;
+    }
+
+    const refereeMap = this.parseMap(references.refereeMap);
+    const matchId = references.matchId || undefined;
+    const evaluatorId = references.evaluatorId || undefined;
+
+    let created = 0;
+    let skipped = 0;
+
+    for (const o of officials) {
+      const name = this.asString(o.name);
+      if (!name) {
+        skipped++;
+        continue;
+      }
+
+      const refereeId = await this.resolveRefereeId(refereeMap, name);
+      if (!refereeId) {
+        this.logger.warn(`Skipping evaluation for "${name}": unresolved refereeId`);
+        skipped++;
+        continue;
+      }
+
+      // Final score (0-10) drives the four competency scores unless explicit
+      // per-area numbers are present. Clamp to the 0-10 integer range.
+      const finalScore = this.asNumber(o.finalScore);
+      const base = finalScore != null ? this.clampScore(finalScore) : 0;
+
+      const input: CreateRefereeEvaluationInput = {
+        refereeId,
+        matchId,
+        evaluatorId,
+        gameControl: this.clampScore(this.asNumber(o.gameControl) ?? base),
+        ruleApplication: this.clampScore(this.asNumber(o.ruleApplication) ?? base),
+        positioning: this.clampScore(this.asNumber(o.positioning) ?? base),
+        communication: this.clampScore(this.asNumber(o.communication) ?? base),
+        physicalCondition: this.asNumber(o.physicalCondition),
+        reportNotes: this.asString(o.notes),
+      };
+
+      await this.commandBus.execute(new CreateRefereeEvaluationCommand(input));
+      created++;
+    }
+
+    this.logger.log(
+      `REFEREE_EVALUATION: created ${created} evaluation(s), skipped ${skipped} (unresolved/invalid)`,
+    );
+  }
+
+  /** Resolve a referee id by map (exact/case-insensitive) then by name lookup. */
+  private async resolveRefereeId(
+    map: Record<string, string>,
+    name: string,
+  ): Promise<string | undefined> {
+    if (map[name]) return map[name];
+    const ciKey = Object.keys(map).find((k) => k.toLowerCase() === name.toLowerCase());
+    if (ciKey) return map[ciKey];
+
+    const { firstName, lastName } = this.splitName(name);
+    const existing = await this.refereeRepo.findOne({ where: { firstName, lastName } });
+    return existing?.id;
+  }
+
+  /** Rounds and clamps a score into the 0-10 integer range expected by the input. */
+  private clampScore(value: number): number {
+    const n = Math.round(value);
+    if (n < 0) return 0;
+    if (n > 10) return 10;
+    return n;
+  }
+
+  /** Parse a JSON string map (name → uuid); tolerant of already-object input. */
+  private parseMap(raw?: string): Record<string, string> {
+    if (!raw) return {};
+    try {
+      const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch {
+      return {};
+    }
   }
 
   /** Maps a written country name (FR/EN/PT) to a 3-letter ISO code when known. */

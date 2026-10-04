@@ -252,6 +252,9 @@ export class OcrExtractionWorker implements OnModuleInit {
       } else if (doc.documentType === DocumentType.REFEREE_LIST) {
         const extraction = await this.llmExtractor.extractRefereeListData(doc.ocrRawText);
         extractedData = extraction.data;
+      } else if (doc.documentType === DocumentType.REFEREE_EVALUATION) {
+        const extraction = await this.llmExtractor.extractRefereeEvaluationData(doc.ocrRawText);
+        extractedData = extraction.data;
       } else {
         const extraction = await this.llmExtractor.extractPlayerData(doc.ocrRawText);
         extractedData = extraction.data;

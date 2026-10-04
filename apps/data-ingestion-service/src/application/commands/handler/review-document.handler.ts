@@ -60,6 +60,7 @@ export class ReviewDocumentHandler implements ICommandHandler<ReviewDocumentComm
       DocumentType.MATCH_SHEET,
       DocumentType.REFEREE_APPOINTMENT,
       DocumentType.REFEREE_LIST,
+      DocumentType.REFEREE_EVALUATION,
     ].includes(documentType);
   }
 

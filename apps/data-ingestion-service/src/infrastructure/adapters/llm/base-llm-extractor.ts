@@ -15,6 +15,7 @@ import {
   buildRefereePrompt,
   buildRefereeAppointmentsPrompt,
   buildRefereeListPrompt,
+  buildRefereeEvaluationPrompt,
 } from './extraction-prompts';
 import { cleanMarkdownForLlm, parseLlmJson, saveDebugPrompt } from './llm-utils';
 
@@ -89,6 +90,12 @@ export abstract class BaseLlmExtractor implements LlmExtractor {
   // ── REFEREE_LIST: single call (roster / register of officials) ──
   async extractRefereeListData(markdownText: string): Promise<ExtractionResult> {
     const data = await this.run(buildRefereeListPrompt(markdownText));
+    return { data };
+  }
+
+  // ── REFEREE_EVALUATION: single call (assessor report, per-official scores) ──
+  async extractRefereeEvaluationData(markdownText: string): Promise<ExtractionResult> {
+    const data = await this.run(buildRefereeEvaluationPrompt(markdownText));
     return { data };
   }
 
