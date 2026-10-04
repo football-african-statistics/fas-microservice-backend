@@ -72,6 +72,9 @@ export class IngestionEventListener implements OnModuleInit {
         case 'REFEREE_PROFILE':
           await this.upsertReferee(extractedData, resolvedReferences);
           break;
+        case 'REFEREE_LIST':
+          await this.createRefereeList(extractedData, resolvedReferences);
+          break;
         default:
           this.logger.warn(
             `Unhandled ingestion.approved for documentType "${documentType}" (may require another service)`,
@@ -502,6 +505,129 @@ export class IngestionEventListener implements OnModuleInit {
     const entity = await this.commandBus.execute(new CreateRefereeCommand(input));
     this.logger.log(`Created referee ${entity.id} from REFEREE_PROFILE`);
     return entity.id;
+  }
+
+  /**
+   * Bulk-creates referees from an approved REFEREE_LIST (roster / register of
+   * officials, e.g. a FIFA/CAF new-referees list or a federation seminar list).
+   *
+   * Expected resolvedReferences:
+   *   - federationId (required) — the federation these officials belong to; all
+   *     created referees are attached to it. Lists without a federation can't be
+   *     ingested (referee.federation_id is required), so we skip with a warning.
+   *
+   * Each person is find-or-created by name (idempotent re-approval). badgeType is
+   * derived from the FIFA flag; nationality from the country column when present.
+   */
+  private async createRefereeList(data: Record<string, any>, references: Record<string, string>) {
+    const referees: any[] = Array.isArray(data.referees) ? data.referees : [];
+    if (referees.length === 0) {
+      this.logger.warn('REFEREE_LIST approved with no referees; nothing to create');
+      return;
+    }
+
+    const federationId = references.federationId || references.federation || '';
+    if (!federationId) {
+      this.logger.warn('REFEREE_LIST approved without a resolved federationId; skipping creation');
+      return;
+    }
+
+    let created = 0;
+    let reused = 0;
+
+    for (const r of referees) {
+      // Prefer explicit first/last; fall back to splitting the full name.
+      let firstName = this.asString(r.firstName);
+      let lastName = this.asString(r.lastName);
+      if (!lastName) {
+        const split = this.splitName(this.asString(r.fullName) ?? this.asString(r.name));
+        firstName = firstName ?? split.firstName;
+        lastName = split.lastName;
+      }
+      if (!lastName) continue; // can't create a referee without at least a surname
+
+      const existing = await this.refereeRepo.findOne({
+        where: { firstName: firstName ?? '', lastName },
+      });
+      if (existing) {
+        reused++;
+        continue;
+      }
+
+      const isFifa = r.isFifaBadge === true;
+      const input: CreateRefereeInput = {
+        federationId,
+        firstName: firstName ?? '',
+        lastName,
+        dateOfBirth: '2000-01-01',
+        badgeType: isFifa ? 'FIFA' : 'NATIONAL_A',
+        nationality: this.nationality(this.countryToIso(this.asString(r.country))),
+        city: '',
+        isFifaBadge: isFifa,
+        refereeDivision: 1,
+      };
+      await this.commandBus.execute(new CreateRefereeCommand(input));
+      created++;
+    }
+
+    this.logger.log(
+      `REFEREE_LIST: created ${created} referee(s), reused ${reused} existing by name`,
+    );
+  }
+
+  /** Maps a written country name (FR/EN/PT) to a 3-letter ISO code when known. */
+  private countryToIso(country?: string): string | undefined {
+    if (!country) return undefined;
+    const c = country
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .trim();
+    const map: Record<string, string> = {
+      cameroun: 'CMR',
+      cameroon: 'CMR',
+      'cote divoire': 'CIV',
+      "cote d'ivoire": 'CIV',
+      'ivory coast': 'CIV',
+      madagascar: 'MDG',
+      mali: 'MLI',
+      maroc: 'MAR',
+      morocco: 'MAR',
+      'rd congo': 'COD',
+      rdc: 'COD',
+      congo: 'COG',
+      senegal: 'SEN',
+      tchad: 'TCD',
+      chad: 'TCD',
+      togo: 'TGO',
+      tunisie: 'TUN',
+      tunisia: 'TUN',
+      algerie: 'DZA',
+      algeria: 'DZA',
+      gabon: 'GAB',
+      mauritanie: 'MRT',
+      mauritania: 'MRT',
+      benin: 'BEN',
+      burundi: 'BDI',
+      rca: 'CAF',
+      comores: 'COM',
+      comoros: 'COM',
+      djibouti: 'DJI',
+      niger: 'NER',
+      guinee: 'GIN',
+      guinea: 'GIN',
+      'burkina faso': 'BFA',
+      'equatorial guinea': 'GNQ',
+      'guinee equatoriale': 'GNQ',
+      nigeria: 'NGA',
+      ghana: 'GHA',
+      rwanda: 'RWA',
+      mozambique: 'MOZ',
+      kenya: 'KEN',
+      egypt: 'EGY',
+      egypte: 'EGY',
+    };
+    return map[c];
   }
 
   /** Splits an African `APELLIDO FirstName...` name into lastName / firstName. */

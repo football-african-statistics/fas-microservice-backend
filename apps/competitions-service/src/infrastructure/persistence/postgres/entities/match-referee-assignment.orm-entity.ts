@@ -47,7 +47,8 @@ export class MatchRefereeAssignmentOrmEntity {
 
   @Column({
     length: 20,
-    comment: 'MAIN | ASSISTANT_1 | ASSISTANT_2 | FOURTH_OFFICIAL | VAR | AVAR',
+    comment:
+      'MAIN | ASSISTANT_1 | ASSISTANT_2 | FOURTH_OFFICIAL | VAR | AVAR | COMMISSIONER | REFEREE_ASSESSOR',
   })
   role!: string;
 

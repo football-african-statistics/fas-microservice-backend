@@ -5,6 +5,7 @@ import { Repository } from 'typeorm';
 import { EventBusService, EVENTS, IngestionApprovedPayload, DomainEvent } from '@fas/shared';
 import { CreateMatchCommand } from '@application/commands/match/create-match.command';
 import { CreateMatchEventCommand } from '@application/commands/match-event/create-match-event.command';
+import { AssignRefereeCommand } from '@application/commands/referee-assignment/assign-referee.command';
 import { MatchOrmEntity } from '@infrastructure/persistence/postgres/entities/match.orm-entity';
 import { MatchLineupOrmEntity } from '@infrastructure/persistence/postgres/entities/match-lineup.orm-entity';
 import { SeasonOrmEntity } from '@infrastructure/persistence/postgres/entities/season.orm-entity';
@@ -59,16 +60,122 @@ export class IngestionEventListener implements OnModuleInit {
     const payload = event.payload as unknown as IngestionApprovedPayload;
     const { documentType, extractedData, resolvedReferences } = payload;
 
-    // Only MATCH_SHEET is handled here; other types belong to teams-service.
-    if (documentType !== 'MATCH_SHEET') return;
-
+    // competitions-service handles match-related documents; the rest belong to
+    // teams-service and are ignored here.
     try {
-      await this.createMatch(extractedData, resolvedReferences || {});
+      if (documentType === 'MATCH_SHEET') {
+        await this.createMatch(extractedData, resolvedReferences || {});
+      } else if (documentType === 'REFEREE_APPOINTMENT') {
+        await this.createAppointments(extractedData, resolvedReferences || {});
+      }
     } catch (err: any) {
       this.logger.error(
-        `Failed to create match from ingestion ${payload.documentId}: ${err.message}`,
+        `Failed to process ingestion ${payload.documentId} (${documentType}): ${err.message}`,
       );
     }
+  }
+
+  /**
+   * Creates fixtures + matches + referee crews from an approved referee
+   * appointments sheet ("Désignation des arbitres"). Each extracted match gets:
+   *   - a find-or-created Season → Competition → Stage → Fixture chain (from the
+   *     competition name + match date), reusing the same helpers as MATCH_SHEET;
+   *   - a SCHEDULED match (appointments are pre-match, so no score);
+   *   - MAIN / ASSISTANT_1 / ASSISTANT_2 / FOURTH_OFFICIAL assignments.
+   *
+   * Referees come as raw names from OCR, so assignments are stored by
+   * refereeName (refereeId stays null until an editor links the registry entry).
+   * Teams are matched by resolvedReferences.teamMap when provided, otherwise the
+   * raw name is used so the frontend can resolve it during review.
+   *
+   * Expected resolvedReferences for REFEREE_APPOINTMENT (all optional):
+   *   - competitionId / fixtureId are NOT expected (derived per match);
+   *   - teamMap (JSON string: { "TEAM NAME": "team-uuid", ... });
+   *   - refereeMap (JSON string: { "REFEREE NAME": "referee-uuid", ... }).
+   */
+  private async createAppointments(data: Record<string, any>, references: Record<string, string>) {
+    const matches = Array.isArray(data.matches) ? data.matches : [];
+    if (matches.length === 0) {
+      this.logger.warn('REFEREE_APPOINTMENT approved with no matches; nothing to create');
+      return;
+    }
+
+    const competitionName = this.asString(data.competition);
+    const teamMap = this.parsePlayerMap(references.teamMap);
+    const refereeMap = this.parsePlayerMap(references.refereeMap);
+
+    let createdMatches = 0;
+    let createdAssignments = 0;
+
+    for (const m of matches) {
+      const homeName = this.asString(m.homeTeam);
+      const awayName = this.asString(m.awayTeam);
+      if (!homeName || !awayName) continue;
+
+      // Teams must resolve to real UUIDs (team_id is a cross-service FK). When
+      // the frontend hasn't mapped a team name yet, skip that match — it will be
+      // created once the mapping is provided (same rule as MATCH_SHEET).
+      const homeTeamId = this.resolvePlayer(teamMap, homeName);
+      const awayTeamId = this.resolvePlayer(teamMap, awayName);
+      if (!homeTeamId || !awayTeamId) {
+        this.logger.warn(
+          `Skipping appointment "${homeName} vs ${awayName}": unresolved team id(s)`,
+        );
+        continue;
+      }
+
+      // Resolve the fixture from the competition name + this match's date,
+      // reusing the same hierarchy helpers as MATCH_SHEET.
+      const fixtureId = await this.resolveFixture({
+        competition: competitionName,
+        matchDate: this.asString(m.date),
+        matchNumber: this.asNumber(m.matchNumber),
+      });
+      if (!fixtureId) {
+        this.logger.warn(
+          `Skipping appointment "${homeName} vs ${awayName}": no competition name to build a fixture`,
+        );
+        continue;
+      }
+
+      const match = await this.commandBus.execute(
+        new CreateMatchCommand({
+          fixtureId,
+          homeTeamId,
+          awayTeamId,
+          kickOff: this.toDate(m.date),
+          status: 'SCHEDULED',
+        }),
+      );
+      createdMatches++;
+
+      // Build the crew: role → raw name from the sheet.
+      const crew: Array<{ role: string; name?: string }> = [
+        { role: 'MAIN', name: this.asString(m.mainReferee) },
+        { role: 'ASSISTANT_1', name: this.asString(m.assistant1) },
+        { role: 'ASSISTANT_2', name: this.asString(m.assistant2) },
+        { role: 'FOURTH_OFFICIAL', name: this.asString(m.reserveReferee) },
+        { role: 'COMMISSIONER', name: this.asString(m.commissioner) },
+        { role: 'REFEREE_ASSESSOR', name: this.asString(m.refereeAssessor) },
+      ];
+
+      for (const slot of crew) {
+        if (!slot.name) continue;
+        await this.commandBus.execute(
+          new AssignRefereeCommand({
+            matchId: match.id,
+            role: slot.role,
+            refereeId: this.resolvePlayer(refereeMap, slot.name),
+            refereeName: slot.name,
+          } as never),
+        );
+        createdAssignments++;
+      }
+    }
+
+    this.logger.log(
+      `REFEREE_APPOINTMENT: created ${createdMatches} match(es) and ${createdAssignments} referee assignment(s)`,
+    );
   }
 
   private async createMatch(data: Record<string, any>, references: Record<string, string>) {

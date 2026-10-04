@@ -9,6 +9,8 @@ export const REFEREE_ROLES = [
   'FOURTH_OFFICIAL',
   'VAR',
   'AVAR',
+  'COMMISSIONER',
+  'REFEREE_ASSESSOR',
 ] as const;
 
 @InputType()
@@ -28,7 +30,10 @@ export class AssignRefereeInput {
   @MaxLength(150)
   refereeName?: string;
 
-  @Field({ description: 'MAIN | ASSISTANT_1 | ASSISTANT_2 | FOURTH_OFFICIAL | VAR | AVAR' })
+  @Field({
+    description:
+      'MAIN | ASSISTANT_1 | ASSISTANT_2 | FOURTH_OFFICIAL | VAR | AVAR | COMMISSIONER | REFEREE_ASSESSOR',
+  })
   @IsIn(REFEREE_ROLES as unknown as string[])
   role!: string;
 }

@@ -101,6 +101,10 @@ export class UploadDocumentHandler implements ICommandHandler<UploadDocumentComm
         return 'private/squad-lists';
       case DocumentType.TRANSFER_DOC:
         return 'private/transfer-docs';
+      case DocumentType.REFEREE_APPOINTMENT:
+        return 'private/referee-appointments';
+      case DocumentType.REFEREE_LIST:
+        return 'private/referee-lists';
       default:
         return 'private/documents';
     }

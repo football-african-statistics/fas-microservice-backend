@@ -10,6 +10,8 @@ export interface LlmExtractor {
   extractTransferData(markdownText: string): Promise<ExtractionResult>;
   extractCoachData(markdownText: string): Promise<ExtractionResult>;
   extractRefereeData(markdownText: string): Promise<ExtractionResult>;
+  extractRefereeAppointmentsData(markdownText: string): Promise<ExtractionResult>;
+  extractRefereeListData(markdownText: string): Promise<ExtractionResult>;
 }
 
 export const LLM_EXTRACTOR = 'LLM_EXTRACTOR';

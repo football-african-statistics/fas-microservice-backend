@@ -338,3 +338,99 @@ ${text}
 
 JSON:`;
 }
+
+// ─── REFEREE_APPOINTMENT (1 call) ────────────────────────────────────────────
+
+export function buildRefereeAppointmentsPrompt(text: string): string {
+  return `You are a football data extraction assistant specializing in African football. This document is a REFEREE APPOINTMENTS sheet ("Désignation des arbitres" / "Feuille de désignation" / "Match officials" / "Comissão de arbitragem"). It may contain ONE match (e.g. a CAF continental match sheet) or MANY matches of a league round. Return ONLY valid JSON (no explanation, no markdown fences).
+
+Shape:
+{
+  "competition": string or null,            // competition name, e.g. "CELTIIS LIGUE 2", "CC 2026/27", "Campeonato Nacional da II Divisão"
+  "matches": [
+    {
+      "matchNumber": number or null,        // "MATCH N°001" / "No.77" / "Jogo Nº 01" -> 1 / 77 / 1
+      "date": "YYYY-MM-DD" or null,          // kick-off date of this match
+      "time": "HH:MM" or null,               // kick-off time, 24h
+      "homeTeam": string,
+      "awayTeam": string,
+      "venue": string or null,               // city/stadium ("Kandi", "Kigali-Amahoro Stadium", "Campo Mun. de Lichinga")
+      "mainReferee": string or null,         // "Arbitre" / "Referee" / "Principal"
+      "assistant1": string or null,          // "Assistant 1" / "1º"
+      "assistant2": string or null,          // "Assistant 2" / "2º"
+      "reserveReferee": string or null,      // "Arbitre de réserve" / "4ème arbitre" / "Fourth Official" / "4º"
+      "commissioner": string or null,        // "Commissaire" / "Commissioner"
+      "refereeAssessor": string or null,     // "Referee Assessor" / "Assessor de Árbitros"
+      "officials": [                          // one entry per named official (optional, for country/email)
+        { "role": string, "name": string, "country": string or null, "email": string or null, "region": string or null }
+      ]
+    }
+  ]
+}
+
+RULES:
+- Extract EVERY match in the document. A document may have exactly ONE match (CAF single-match sheet) or MANY (league round).
+- Parse "TEAM A vs TEAM B" (also "A - B", "A VS B"): homeTeam = A (left), awayTeam = B (right). In "Rayon Sports FC(Rwanda) VS Black Bulls(Mozambique)" the parenthesised word is the COUNTRY, not part of the team name → homeTeam "Rayon Sports FC", awayTeam "Black Bulls".
+- ROLE LABELS (map to the fields above):
+    mainReferee: "Arbitre", "Referee", "Principal", "Árbitro Principal"
+    assistant1 / assistant2: "Assistant 1/2", "Assistant Referee 1/2", "1º/2º" (assistants)
+    reserveReferee: "Arbitre de réserve", "4ème arbitre", "Fourth Official", "4º"
+    commissioner: "Commissaire", "Commissioner"
+    refereeAssessor: "Referee Assessor", "Assesseur", "Assessor de Árbitros", "Assessor"
+- Keep names EXACTLY as written (e.g. "AKALA Abel", "SALISU BASHEER", "Nelson Valdez"). Do not reorder or split.
+- officials[]: when the document lists a country and/or email per official (CAF sheets do), add one entry per official with role (REFEREE | ASSISTANT_1 | ASSISTANT_2 | FOURTH_OFFICIAL | COMMISSIONER | REFEREE_ASSESSOR), name, country, email. For Portuguese sheets the referee's region/province is in parentheses, e.g. "Nelson Valdez (Zambézia)" → name "Nelson Valdez", region "Zambézia". If no country/email/region info exists, you may omit officials[] or set those to null.
+- DATES: a date may be a section header applying to several matches (e.g. "SAMEDI 03 OCTOBRE 2026 — 16H00"), or per match ("03-10-2026 14.H30", "17.10.2026 18H00"). Apply the right date/time to each match.
+  French months: Janvier=01 Février=02 Mars=03 Avril=04 Mai=05 Juin=06 Juillet=07 Août=08 Septembre=09 Octobre=10 Novembre=11 Décembre=12.
+  Portuguese: Janeiro=01 Fevereiro=02 Março=03 Abril=04 Maio=05 Junho=06 Julho=07 Agosto=08 Setembro=09 Outubro=10 Novembro=11 Dezembro=12.
+  "SAMEDI 03 OCTOBRE 2026" / "03-10-2026" / "17.10.2026" → "2026-10-03" / ... Convert "16H00"/"14.H30"/"18H00" → "16:00"/"14:30"/"18:00".
+- venue: the stadium or field name/city ("Stade Laurent Pokou", "Campo Mun. de Lichinga", "Kandi"). Strip surface notes like "(Natural grass)".
+- If a role is missing for a match, set it to null. Do NOT invent names.
+
+Document:
+${text}
+
+JSON:`;
+}
+
+// ─── REFEREE_LIST (1 call) ───────────────────────────────────────────────────
+
+export function buildRefereeListPrompt(text: string): string {
+  return `You are a football data extraction assistant specializing in African football. This document is a REFEREE ROSTER / LIST (e.g. "LISTE DES ARBITRES NOUVEAUX FIFA", "Liste des convoqués pour le séminaire", a federation/CAF register of officials). It is NOT a match appointment — there are NO matches, just a list of people. Return ONLY valid JSON (no explanation, no markdown fences).
+
+Shape:
+{
+  "title": string or null,                 // document title, e.g. "LISTE DES ARBITRES NOUVEAUX FIFA 2026"
+  "referees": [
+    {
+      "firstName": string,                  // given name(s)
+      "lastName": string,                   // surname/family name
+      "fullName": string,                   // the name exactly as written
+      "country": string or null,            // "Cameroun", "Mali", "Côte d'Ivoire" (as written)
+      "role": string or null,               // REFEREE | ASSISTANT_REFEREE | INSTRUCTOR | COMMISSIONER (from the section header)
+      "gender": "MALE" | "FEMALE" | null,   // from "DAMES" / "FEMMES" sections → FEMALE
+      "isFifaBadge": boolean                 // true if the document is a FIFA list / the person is marked FIFA
+    }
+  ]
+}
+
+RULES:
+- Extract EVERY person in the document, across ALL sections.
+- SECTION HEADERS set the role/gender for the rows under them, until the next header:
+    "ARBITRES" / "Referees" → role REFEREE
+    "ARBITRES ASSISTANTS" / "Assistant Referees" → role ASSISTANT_REFEREE
+    "ARBITRES DAMES" / "ARBITRES ASSISTANTS DAMES" / "Dames"/"Femmes" → gender FEMALE (role REFEREE or ASSISTANT_REFEREE accordingly)
+    "INSTRUCTEURS" / "Instructors" → role INSTRUCTOR
+    "COMMISSION DES ARBITRES" / "Commissioner" → role COMMISSIONER
+- NAME SPLIT: the ALL-CAPS word(s) are the SURNAME (lastName); the rest is the firstName. Examples:
+    "Biel Kolondo Er Hedgard Juste" → keep fullName exactly; infer lastName/firstName best-effort (if unclear, put the whole thing in lastName and leave firstName "").
+    "ADIOUMAN KOUABENAN PROSPER" (all caps) → lastName "ADIOUMAN", firstName "KOUABENAN PROSPER".
+    "KOFFI KOFFI MICHAËL" → lastName "KOFFI", firstName "KOFFI MICHAËL".
+- country: copy as written ("Cameroun", "RD Congo", "Côte d'Ivoire", "Burkina Faso"). If the document has no country column (e.g. a single-federation seminar list), set country null.
+- isFifaBadge: true if the title/section indicates FIFA (e.g. "ARBITRES NOUVEAUX FIFA"); otherwise false.
+- Ignore page headers/footers, addresses, phone numbers and signatures. Only extract the people rows.
+
+Document:
+${text}
+
+JSON:`;
+}
