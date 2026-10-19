@@ -43,3 +43,4 @@ export * from './events';
 
 // Media
 export * from './media/media.service';
+export * from './media/media-asset.enums';

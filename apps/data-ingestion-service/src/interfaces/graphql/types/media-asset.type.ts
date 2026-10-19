@@ -1,0 +1,66 @@
+import { ObjectType, Field, ID, Int } from '@nestjs/graphql';
+import { MediaAssetStatus, MediaAssetKind, MediaOwnerType } from '@fas/shared';
+
+/**
+ * Representación GraphQL de un asset multimedia.
+ *
+ * El campo `url` NO se persiste: es una URL firmada de corta duración que el
+ * resolver genera por consulta con MediaService.getReadUrl(s3Key). El bucket es
+ * privado, por lo que nunca se exponen URLs permanentes.
+ */
+@ObjectType()
+export class MediaAssetType {
+  @Field(() => ID)
+  id!: string;
+
+  @Field(() => MediaOwnerType, { description: 'Tipo de entidad dueña (referencia opaca)' })
+  ownerType!: MediaOwnerType;
+
+  @Field({ description: 'ID de la entidad dueña' })
+  ownerId!: string;
+
+  @Field({ description: 'Clave S3 del objeto (bucket privado)' })
+  s3Key!: string;
+
+  @Field(() => String, {
+    nullable: true,
+    description: 'URL firmada de lectura (temporal, generada por consulta). Null si falla.',
+  })
+  url?: string | null;
+
+  @Field()
+  originalFilename!: string;
+
+  @Field()
+  contentType!: string;
+
+  @Field(() => MediaAssetKind)
+  kind!: MediaAssetKind;
+
+  @Field(() => MediaAssetStatus)
+  status!: MediaAssetStatus;
+
+  @Field(() => Int, { nullable: true, description: 'Tamaño en bytes' })
+  sizeBytes?: number | null;
+
+  @Field({ nullable: true })
+  caption?: string;
+
+  @Field({ nullable: true })
+  uploadedBy?: string;
+
+  @Field({ nullable: true })
+  reviewedBy?: string;
+
+  @Field({ nullable: true })
+  reviewedAt?: Date;
+
+  @Field({ nullable: true })
+  reviewNotes?: string;
+
+  @Field()
+  createdAt!: Date;
+
+  @Field()
+  updatedAt!: Date;
+}
