@@ -53,7 +53,7 @@ export class TeamOrmEntity {
   @OneToMany(() => PlayerOrmEntity, (player) => player.team)
   players!: PlayerOrmEntity[];
 
-  @Column({ type: 'text', nullable: true })
+  @Column({ type: 'text', nullable: false })
   slug!: string;
 
   @CreateDateColumn()

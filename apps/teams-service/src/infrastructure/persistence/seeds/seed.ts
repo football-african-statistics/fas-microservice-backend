@@ -73,7 +73,12 @@ async function seed() {
 
   await cleanupTeamsSeed(connectionSource);
 
-  await connectionSource.getRepository(TeamOrmEntity).save(teamsData as never);
+  // Build real TeamOrmEntity instances with repo.create() so the
+  // @BeforeInsert generateSlug() hook runs. Passing plain objects to save()
+  // does not reliably fire entity listeners, which previously left seeded
+  // teams with slug = NULL (breaking the non-null GraphQL slug field).
+  const teamRepo = connectionSource.getRepository(TeamOrmEntity);
+  await teamRepo.save(teamRepo.create(teamsData as never));
   console.log(`  ✓ ${teamsData.length} teams`);
 
   await connectionSource.getRepository(PlayerOrmEntity).save(playersData as never);
