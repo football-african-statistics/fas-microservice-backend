@@ -22,6 +22,27 @@ registerEnumType(MediaAssetStatus, {
 });
 
 /**
+ * Estado de transcodificación a HLS de un asset de video.
+ * NONE        → no aplica (imágenes/documentos) o aún no se solicitó.
+ * UPLOADED    → el MP4 crudo está en S3, pendiente de transcodificar.
+ * TRANSCODING → hay un job de MediaConvert en curso.
+ * READY       → el HLS (.m3u8 + segmentos) está listo para reproducir.
+ * FAILED      → el job de transcodificación falló.
+ */
+export enum MediaTranscodeStatus {
+  NONE = 'NONE',
+  UPLOADED = 'UPLOADED',
+  TRANSCODING = 'TRANSCODING',
+  READY = 'READY',
+  FAILED = 'FAILED',
+}
+
+registerEnumType(MediaTranscodeStatus, {
+  name: 'MediaTranscodeStatus',
+  description: 'Estado de transcodificación HLS de un asset de video',
+});
+
+/**
  * Naturaleza del archivo. Se deriva del content-type en el momento del registro,
  * pero se persiste para poder filtrar/consultar sin reparsear el MIME.
  */

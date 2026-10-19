@@ -6,7 +6,12 @@ import {
   UpdateDateColumn,
   Index,
 } from 'typeorm';
-import { MediaAssetStatus, MediaAssetKind, MediaOwnerType } from '@fas/shared';
+import {
+  MediaAssetStatus,
+  MediaAssetKind,
+  MediaOwnerType,
+  MediaTranscodeStatus,
+} from '@fas/shared';
 
 /**
  * Asset multimedia (imagen/video/documento) asociado a CUALQUIER entidad del
@@ -68,6 +73,52 @@ export class MediaAssetOrmEntity {
 
   @Column({ type: 'text', name: 'review_notes', nullable: true })
   reviewNotes?: string;
+
+  // ─── Video / HLS ───────────────────────────────────────────────────────────
+  // Para assets de video. Los MP4 crudos se transcodifican a HLS con
+  // MediaConvert y se sirven segmentados y protegidos por CloudFront signed
+  // cookies. Nunca se expone el MP4 original para reproducción.
+
+  @Column({
+    type: 'enum',
+    enum: MediaTranscodeStatus,
+    default: MediaTranscodeStatus.NONE,
+    name: 'transcode_status',
+  })
+  transcodeStatus!: MediaTranscodeStatus;
+
+  @Column({
+    length: 500,
+    name: 'playback_key',
+    nullable: true,
+    comment: 'Clave S3 del manifest HLS (.m3u8) una vez transcodificado',
+  })
+  playbackKey?: string;
+
+  @Column({
+    length: 500,
+    name: 'playback_prefix',
+    nullable: true,
+    comment:
+      'Prefijo S3/CDN que agrupa el manifest y todos los segmentos (para firmar por prefijo)',
+  })
+  playbackPrefix?: string;
+
+  @Column({
+    name: 'transcode_job_id',
+    nullable: true,
+    comment: 'ID del job de AWS MediaConvert',
+  })
+  transcodeJobId?: string;
+
+  @Column({ type: 'int', name: 'duration_seconds', nullable: true })
+  durationSeconds?: number;
+
+  @Column({ type: 'int', nullable: true })
+  width?: number;
+
+  @Column({ type: 'int', nullable: true })
+  height?: number;
 
   @CreateDateColumn()
   createdAt!: Date;

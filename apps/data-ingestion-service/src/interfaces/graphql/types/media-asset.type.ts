@@ -1,5 +1,10 @@
 import { ObjectType, Field, ID, Int } from '@nestjs/graphql';
-import { MediaAssetStatus, MediaAssetKind, MediaOwnerType } from '@fas/shared';
+import {
+  MediaAssetStatus,
+  MediaAssetKind,
+  MediaOwnerType,
+  MediaTranscodeStatus,
+} from '@fas/shared';
 
 /**
  * Representación GraphQL de un asset multimedia.
@@ -57,6 +62,21 @@ export class MediaAssetType {
 
   @Field({ nullable: true })
   reviewNotes?: string;
+
+  // ─── Video / HLS ───────────────────────────────────────────────
+  @Field(() => MediaTranscodeStatus, {
+    description: 'Estado de transcodificación HLS (solo relevante para video)',
+  })
+  transcodeStatus!: MediaTranscodeStatus;
+
+  @Field(() => Int, { nullable: true, description: 'Duración del video en segundos' })
+  durationSeconds?: number | null;
+
+  @Field(() => Int, { nullable: true })
+  width?: number | null;
+
+  @Field(() => Int, { nullable: true })
+  height?: number | null;
 
   @Field()
   createdAt!: Date;

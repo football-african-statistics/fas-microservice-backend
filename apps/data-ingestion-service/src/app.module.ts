@@ -11,6 +11,7 @@ import { Resolvers } from '@interfaces/graphql/resolvers';
 import { CommandHandlers } from '@application/commands';
 import { OcrExtractionWorker } from '@application/workers';
 import { DocumentQualityService } from '@application/services/document-quality.service';
+import { TranscodeService } from '@application/services/transcode.service';
 import {
   MineruAdapter,
   DocumentNotifierGrpcAdapter,
@@ -40,6 +41,7 @@ import { typeOrmAsyncConfig } from '@infrastructure/config/typeorm.config';
     LlmExtractorProvider,
     { provide: DOCUMENT_NOTIFIER, useClass: DocumentNotifierGrpcAdapter },
     DocumentQualityService,
+    TranscodeService,
     OcrExtractionWorker,
     ...Resolvers,
     ...CommandHandlers,

@@ -10,6 +10,10 @@ import {
 } from '@aws-sdk/client-s3';
 import { CloudFrontClient, CreateInvalidationCommand } from '@aws-sdk/client-cloudfront';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+import {
+  getSignedCookies as cfGetSignedCookies,
+  getSignedUrl as cfGetSignedUrl,
+} from '@aws-sdk/cloudfront-signer';
 
 export interface UploadUrlResult {
   uploadUrl: string;
@@ -26,12 +30,19 @@ export class MediaService {
   private readonly region: string;
   private readonly cdnUrl?: string;
   private readonly distributionId?: string;
+  // CloudFront signed URL/cookie signing (for protected HLS video delivery).
+  private readonly cfKeyPairId?: string;
+  private readonly cfPrivateKey?: string;
 
   constructor(private readonly config: ConfigService) {
     this.region = this.config.get('AWS_REGION', 'eu-west-3');
     this.bucket = this.config.get('S3_BUCKET', 'fas-platform-media');
     this.cdnUrl = this.config.get('CDN_URL'); // CloudFront URL (optional)
     this.distributionId = this.config.get('CLOUDFRONT_DISTRIBUTION_ID');
+    this.cfKeyPairId = this.config.get('CLOUDFRONT_KEY_PAIR_ID');
+    // The private key is PEM. Support a literal env with escaped newlines.
+    const rawKey = this.config.get<string>('CLOUDFRONT_PRIVATE_KEY');
+    this.cfPrivateKey = rawKey ? rawKey.replace(/\\n/g, '\n') : undefined;
 
     this.s3 = new S3Client({
       region: this.region,
@@ -252,5 +263,86 @@ export class MediaService {
     } catch (err: any) {
       this.logger.warn(`CDN invalidation failed: ${err.message}`);
     }
+  }
+
+  // ─── CloudFront protected delivery (HLS video) ──────────────────────────────
+
+  /** True si hay configuración suficiente para firmar con CloudFront. */
+  canSignCloudFront(): boolean {
+    return Boolean(this.cdnUrl && this.cfKeyPairId && this.cfPrivateKey);
+  }
+
+  private assertCfConfig() {
+    if (!this.canSignCloudFront()) {
+      throw new Error(
+        'CloudFront signing not configured. Set CDN_URL, CLOUDFRONT_KEY_PAIR_ID and ' +
+          'CLOUDFRONT_PRIVATE_KEY to enable protected video delivery.',
+      );
+    }
+  }
+
+  /**
+   * Firma un conjunto de cookies de CloudFront que autorizan el acceso a TODOS
+   * los objetos bajo un prefijo (p.ej. `media/team/<id>/hls/*`). Es la vía
+   * recomendada para HLS: una sola autorización cubre el manifest y todos los
+   * segmentos. Las cookies expiran a los `expiresIn` segundos.
+   *
+   * @param resourcePathPattern prefijo relativo (sin dominio), con comodín, p.ej.
+   *   `media/team/123/hls/*`. Se compone con CDN_URL para formar la policy.
+   * @param expiresIn segundos de validez (default 2h, suficiente para un partido).
+   * @returns pares nombre/valor de cookie (CloudFront-Policy, -Signature, -Key-Pair-Id)
+   */
+  getSignedCookies(
+    resourcePathPattern: string,
+    expiresIn = 7200,
+  ): Array<{ name: string; value: string }> {
+    this.assertCfConfig();
+    const base = this.cdnUrl!.replace(/\/$/, '');
+    const path = resourcePathPattern.replace(/^\//, '');
+    const resourceUrl = `${base}/${path}`;
+    const dateLessThan = new Date(Date.now() + expiresIn * 1000).toISOString();
+
+    const policy = JSON.stringify({
+      Statement: [
+        {
+          Resource: resourceUrl,
+          Condition: {
+            DateLessThan: { 'AWS:EpochTime': Math.floor(Date.now() / 1000) + expiresIn },
+          },
+        },
+      ],
+    });
+
+    const cookies = cfGetSignedCookies({
+      keyPairId: this.cfKeyPairId!,
+      privateKey: this.cfPrivateKey!,
+      policy,
+    });
+
+    this.logger.debug(`Signed CloudFront cookies for ${resourceUrl} (expires ${dateLessThan})`);
+    return Object.entries(cookies).map(([name, value]) => ({ name, value: String(value) }));
+  }
+
+  /**
+   * Firma una URL individual de CloudFront (p.ej. el propio manifest .m3u8 o un
+   * thumbnail). Para HLS se suele usar junto con cookies: la URL del manifest
+   * firmada + cookies que cubren los segmentos.
+   */
+  getSignedCloudFrontUrl(key: string, expiresIn = 7200): string {
+    this.assertCfConfig();
+    const base = this.cdnUrl!.replace(/\/$/, '');
+    const url = `${base}/${key.replace(/^\//, '')}`;
+    return cfGetSignedUrl({
+      url,
+      keyPairId: this.cfKeyPairId!,
+      privateKey: this.cfPrivateKey!,
+      dateLessThan: new Date(Date.now() + expiresIn * 1000).toISOString(),
+    });
+  }
+
+  /** URL (sin firmar) de un objeto servido por CloudFront. */
+  getCdnUrl(key: string): string {
+    const base = (this.cdnUrl ?? '').replace(/\/$/, '');
+    return `${base}/${key.replace(/^\//, '')}`;
   }
 }
