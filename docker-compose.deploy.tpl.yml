@@ -13,6 +13,7 @@ services:
       - MEMBERSHIP_SERVICE_URL=http://membership:3003/graphql
       - COMPETITIONS_SERVICE_URL=http://competitions:3004/graphql
       - DATA_INGESTION_SERVICE_URL=http://data-ingestion:3005/graphql
+      - NEWS_SERVICE_URL=http://news:3007/graphql
     depends_on:
       auth:
         condition: service_healthy
@@ -25,6 +26,8 @@ services:
       competitions:
         condition: service_healthy
       data-ingestion:
+        condition: service_healthy
+      news:
         condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:3000/graphql --post-data='{\"query\":\"{__typename}\"}' --header='Content-Type: application/json' || exit 1"]
@@ -151,6 +154,27 @@ services:
         condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:3005/graphql --post-data='{\"query\":\"{__typename}\"}' --header='Content-Type: application/json' || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    restart: always
+
+  news:
+    image: ${ECR_REGISTRY}/${ECR_PREFIX}/news:${IMAGE_TAG}
+    expose:
+      - "3007"
+    env_file: .env
+    environment:
+      - NODE_ENV=${NODE_ENV}
+      - PORT=3007
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3007/graphql --post-data='{\"query\":\"{__typename}\"}' --header='Content-Type: application/json' || exit 1"]
       interval: 15s
       timeout: 10s
       retries: 5

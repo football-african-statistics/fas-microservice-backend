@@ -190,3 +190,22 @@ COPY --from=build /app/libs/helpers/dist ./libs/helpers/dist
 COPY --from=build /app/libs/helpers/package.json ./libs/helpers/
 EXPOSE 3005
 CMD ["node", "apps/data-ingestion-service/dist/main"]
+
+###############################################
+# Production - News Service
+###############################################
+FROM base AS news
+ENV NODE_ENV=production
+WORKDIR /app
+COPY --from=deps /app/node_modules ./node_modules
+COPY --from=deps /app/apps/news-service/node_modules ./apps/news-service/node_modules
+COPY --from=deps /app/libs/shared/node_modules ./libs/shared/node_modules
+COPY --from=deps /app/libs/helpers/node_modules ./libs/helpers/node_modules
+COPY --from=build /app/apps/news-service/dist ./apps/news-service/dist
+COPY --from=build /app/apps/news-service/package.json ./apps/news-service/
+COPY --from=build /app/libs/shared/dist ./libs/shared/dist
+COPY --from=build /app/libs/shared/package.json ./libs/shared/
+COPY --from=build /app/libs/helpers/dist ./libs/helpers/dist
+COPY --from=build /app/libs/helpers/package.json ./libs/helpers/
+EXPOSE 3007
+CMD ["node", "apps/news-service/dist/main"]

@@ -119,13 +119,18 @@ phases:
           -t $ECR_REGISTRY/$ECR_PREFIX/data-ingestion:$IMAGE_TAG \
           -t $ECR_REGISTRY/$ECR_PREFIX/data-ingestion:latest --push .
 
+        docker buildx build --platform linux/arm64 --target news \
+          $CACHE_FROM \
+          -t $ECR_REGISTRY/$ECR_PREFIX/news:$IMAGE_TAG \
+          -t $ECR_REGISTRY/$ECR_PREFIX/news:latest --push .
+
         echo "All images built and pushed successfully"
       - echo "Ensuring databases exist in RDS..."
       - |
         PGHOST=$(grep POSTGRES_HOST .env | cut -d= -f2 | tr -d '"')
         PGUSER=$(grep POSTGRES_USER .env | cut -d= -f2 | tr -d '"')
         export PGPASSWORD=$(grep POSTGRES_PASSWORD .env | cut -d= -f2 | tr -d '"')
-        for DB in fas_auth fas_geography fas_teams fas_membership fas_competitions fas_ingestion; do
+        for DB in fas_auth fas_geography fas_teams fas_membership fas_competitions fas_ingestion fas_news; do
           psql -h "$PGHOST" -U "$PGUSER" -d postgres \
             -c "SELECT 'CREATE DATABASE $DB' WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = '$DB')\gexec" \
           || echo "DB $DB creation skipped (may already exist)"
