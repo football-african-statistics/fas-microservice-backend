@@ -76,6 +76,8 @@ export enum MediaOwnerType {
   STADIUM = 'STADIUM',
   ACADEMY = 'ACADEMY',
   AGENT = 'AGENT',
+  MATCH = 'MATCH',
+  MATCH_EVENT = 'MATCH_EVENT',
 }
 
 registerEnumType(MediaOwnerType, {
