@@ -1,7 +1,14 @@
 import { Injectable, Scope } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
-import DataLoader from 'dataloader';
+// `dataloader` is a CommonJS module declared with `export = DataLoader` and no
+// `__esModule` flag. A default import (`import DataLoader from 'dataloader'`)
+// compiles to `dataloader_1.default`, which is undefined under SWC (no
+// esModuleInterop at runtime) → "dataloader_1.default is not a constructor".
+// The `import = require(...)` form binds the module's export (the DataLoader
+// class itself) directly and compiles to a plain `require` in both tsc and SWC,
+// so `DataLoader` is both the runtime constructor and the type.
+import DataLoader = require('dataloader');
 import { ContinentOrmEntity } from '@infrastructure/persistence/postgres/entities/continent.orm-entity';
 
 @Injectable({ scope: Scope.REQUEST })
