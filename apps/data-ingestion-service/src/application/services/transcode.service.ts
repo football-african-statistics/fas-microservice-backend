@@ -84,7 +84,11 @@ export class TranscodeService {
     const cleanPrefix = destPrefix.replace(/\/$/, '');
     const hlsPrefix = `${cleanPrefix}/hls`;
     const inputUri = `s3://${this.bucket}/${inputS3Key}`;
-    const outputUri = `s3://${this.bucket}/${hlsPrefix}/`;
+    // Destination termina en `/index` (no en `/`): MediaConvert toma el basename
+    // del Destination como nombre base del manifest, así el manifest maestro
+    // queda determinista en `<hlsPrefix>/index.m3u8` (en vez de heredar el
+    // nombre del archivo de entrada). Las renditions quedan `index_480.m3u8`, etc.
+    const outputUri = `s3://${this.bucket}/${hlsPrefix}/index`;
 
     const command = new CreateJobCommand({
       Role: this.roleArn!,

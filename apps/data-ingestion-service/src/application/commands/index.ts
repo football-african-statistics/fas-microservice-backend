@@ -6,6 +6,7 @@ import { CreateMediaAssetHandler } from './handler/create-media-asset.handler';
 import { DeleteMediaAssetHandler } from './handler/delete-media-asset.handler';
 import { StartTranscodeHandler } from './handler/start-transcode.handler';
 import { SyncTranscodeStatusHandler } from './handler/sync-transcode-status.handler';
+import { ModerateMediaAssetHandler } from './handler/moderate-media-asset.handler';
 
 export const CommandHandlers = [
   UploadDocumentHandler,
@@ -16,6 +17,7 @@ export const CommandHandlers = [
   DeleteMediaAssetHandler,
   StartTranscodeHandler,
   SyncTranscodeStatusHandler,
+  ModerateMediaAssetHandler,
 ];
 
 export { UploadDocumentCommand } from './upload-document.command';
@@ -26,3 +28,4 @@ export { CreateMediaAssetCommand } from './create-media-asset.command';
 export { DeleteMediaAssetCommand } from './delete-media-asset.command';
 export { StartTranscodeCommand } from './start-transcode.command';
 export { SyncTranscodeStatusCommand } from './sync-transcode-status.command';
+export { ModerateMediaAssetCommand } from './moderate-media-asset.command';

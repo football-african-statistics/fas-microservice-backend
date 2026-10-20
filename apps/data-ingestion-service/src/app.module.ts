@@ -4,6 +4,7 @@ import { CqrsModule } from '@nestjs/cqrs';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { GraphQLModule } from '@nestjs/graphql';
 import { ApolloFederationDriver, ApolloFederationDriverConfig } from '@nestjs/apollo';
+import { ScheduleModule } from '@nestjs/schedule';
 import { SharedModule } from '@fas/shared';
 
 import { Entities } from '@infrastructure/persistence/postgres/entities';
@@ -12,6 +13,7 @@ import { CommandHandlers } from '@application/commands';
 import { OcrExtractionWorker } from '@application/workers';
 import { DocumentQualityService } from '@application/services/document-quality.service';
 import { TranscodeService } from '@application/services/transcode.service';
+import { TranscodePollerService } from '@application/services/transcode-poller.service';
 import {
   MineruAdapter,
   DocumentNotifierGrpcAdapter,
@@ -34,6 +36,7 @@ import { typeOrmAsyncConfig } from '@infrastructure/config/typeorm.config';
     }),
     TypeOrmModule.forRootAsync(typeOrmAsyncConfig),
     TypeOrmModule.forFeature(Entities),
+    ScheduleModule.forRoot(),
     SharedModule.forRoot(),
   ],
   providers: [
@@ -42,6 +45,7 @@ import { typeOrmAsyncConfig } from '@infrastructure/config/typeorm.config';
     { provide: DOCUMENT_NOTIFIER, useClass: DocumentNotifierGrpcAdapter },
     DocumentQualityService,
     TranscodeService,
+    TranscodePollerService,
     OcrExtractionWorker,
     ...Resolvers,
     ...CommandHandlers,

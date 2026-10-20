@@ -345,4 +345,106 @@ export class MediaService {
     const base = (this.cdnUrl ?? '').replace(/\/$/, '');
     return `${base}/${key.replace(/^\//, '')}`;
   }
+
+  /** Descarga el contenido de un objeto S3 como texto (UTF-8). */
+  async getObjectText(key: string): Promise<string> {
+    const res = await this.s3.send(
+      new GetObjectCommand({ Bucket: this.bucket, Key: key.replace(/^\//, '') }),
+    );
+    // El Body del SDK v3 expone transformToString() en Node y navegador.
+    return (
+      res.Body as unknown as { transformToString: () => Promise<string> }
+    ).transformToString();
+  }
+
+  /**
+   * Prepara un paquete HLS totalmente firmado para reproducción cross-origin SIN
+   * cookies: lee el manifest maestro y los de rendition desde S3 y reescribe
+   * cada referencia (variantes .m3u8 y segmentos .ts) a una URL de CloudFront
+   * firmada individualmente. El cliente reconstruye los manifests como blobs y
+   * los pasa a hls.js; los .ts (el grueso del tráfico) se piden firmados
+   * directamente al CDN, sin pasar por el backend y sin depender de cookies.
+   *
+   * @param playbackKey clave S3 del manifest maestro (p.ej. `.../hls/index.m3u8`).
+   * @param expiresIn   validez de las URLs firmadas en segundos.
+   * @returns master = m3u8 maestro reescrito (variantes → marcadores `rendition:<idx>`);
+   *          renditions[] = cada variante con su m3u8 reescrito (.ts ya firmados).
+   */
+  async buildSignedHlsPackage(
+    playbackKey: string,
+    expiresIn = 7200,
+  ): Promise<{ master: string; renditions: Array<{ content: string }> }> {
+    this.assertCfConfig();
+
+    const cleanKey = playbackKey.replace(/^\//, '');
+    const dir = cleanKey.slice(0, cleanKey.lastIndexOf('/')); // prefijo HLS, sin barra final
+
+    // El manifest maestro puede no existir con el nombre esperado (assets
+    // antiguos usaban el basename del input). Si falla, se resuelve el primero
+    // que no sea una variante (sin sufijo _<res>) listando el prefijo.
+    let masterKey = cleanKey;
+    let masterRaw: string;
+    try {
+      masterRaw = await this.getObjectText(masterKey);
+    } catch {
+      masterKey = await this.resolveMasterManifestKey(dir);
+      masterRaw = await this.getObjectText(masterKey);
+    }
+
+    // Reescribe el maestro: cada línea que apunte a una variante .m3u8 se
+    // sustituye por un marcador `rendition:<idx>`; el cliente lo mapea al blob
+    // del manifest de variante ya firmado (renditions[idx]).
+    const renditions: Array<{ content: string }> = [];
+    const masterLines = masterRaw.split('\n');
+    const rewrittenMaster: string[] = [];
+
+    for (const line of masterLines) {
+      const trimmed = line.trim();
+      if (trimmed && !trimmed.startsWith('#') && trimmed.endsWith('.m3u8')) {
+        const variantKey = `${dir}/${trimmed}`;
+        const variantRaw = await this.getObjectText(variantKey);
+        const signedVariant = this.signManifestSegments(variantRaw, dir, expiresIn);
+        const idx = renditions.push({ content: signedVariant }) - 1;
+        rewrittenMaster.push(`rendition:${idx}`);
+      } else {
+        rewrittenMaster.push(line);
+      }
+    }
+
+    return { master: rewrittenMaster.join('\n'), renditions };
+  }
+
+  /**
+   * Reescribe un manifest de variante: cada segmento .ts relativo se convierte
+   * en una URL de CloudFront firmada. Las directivas (#...) se preservan.
+   */
+  private signManifestSegments(manifest: string, dir: string, expiresIn: number): string {
+    return manifest
+      .split('\n')
+      .map((line) => {
+        const trimmed = line.trim();
+        if (trimmed && !trimmed.startsWith('#') && trimmed.endsWith('.ts')) {
+          return this.getSignedCloudFrontUrl(`${dir}/${trimmed}`, expiresIn);
+        }
+        return line;
+      })
+      .join('\n');
+  }
+
+  /**
+   * Busca en un prefijo HLS el manifest maestro (el único .m3u8 sin sufijo de
+   * resolución `_\d+`). Fallback para assets cuyo playbackKey no coincide con el
+   * nombre real generado por el transcodificador.
+   */
+  private async resolveMasterManifestKey(dir: string): Promise<string> {
+    const list = await this.s3.send(
+      new ListObjectsV2Command({ Bucket: this.bucket, Prefix: `${dir}/` }),
+    );
+    const manifests = (list.Contents ?? []).map((o) => o.Key!).filter((k) => k.endsWith('.m3u8'));
+    const master = manifests.find((k) => !/_\d+\.m3u8$/.test(k));
+    if (!master) {
+      throw new Error(`No se encontró el manifest maestro HLS en ${dir}`);
+    }
+    return master;
+  }
 }
