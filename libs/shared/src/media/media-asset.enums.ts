@@ -43,6 +43,27 @@ registerEnumType(MediaTranscodeStatus, {
 });
 
 /**
+ * Resultado del escaneo antivirus (ClamAV, Lambda disparada por S3 — FP-76).
+ * Es independiente del estado de moderación: un asset debe ser CLEAN antes de
+ * transcodificarse/moderarse/publicarse.
+ * PENDING  → subido, aún sin escanear (la Lambda todavía no puso la tag).
+ * CLEAN    → escaneo OK (tag av-status=CLEAN en S3).
+ * INFECTED → amenaza detectada; el objeto fue movido a cuarentena.
+ * ERROR    → el escaneo no pudo completarse; no publicar hasta reintentar.
+ */
+export enum AvStatus {
+  PENDING = 'PENDING',
+  CLEAN = 'CLEAN',
+  INFECTED = 'INFECTED',
+  ERROR = 'ERROR',
+}
+
+registerEnumType(AvStatus, {
+  name: 'AvStatus',
+  description: 'Estado del escaneo antivirus de un asset multimedia',
+});
+
+/**
  * Naturaleza del archivo. Se deriva del content-type en el momento del registro,
  * pero se persiste para poder filtrar/consultar sin reparsear el MIME.
  */

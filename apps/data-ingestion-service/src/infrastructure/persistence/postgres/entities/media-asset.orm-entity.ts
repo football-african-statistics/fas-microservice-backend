@@ -11,6 +11,7 @@ import {
   MediaAssetKind,
   MediaOwnerType,
   MediaTranscodeStatus,
+  AvStatus,
 } from '@fas/shared';
 
 /**
@@ -110,6 +111,30 @@ export class MediaAssetOrmEntity {
     comment: 'ID del job de AWS MediaConvert',
   })
   transcodeJobId?: string;
+
+  // ─── Antivirus (FP-76) ───────────────────────────────────────────────────
+  // Escaneo con ClamAV por una Lambda disparada al subir el objeto a S3. El
+  // backend lee la tag `av-status` del objeto (vía poller) y la refleja aquí.
+  // Un asset solo debe transcodificarse / moderarse / publicarse cuando es CLEAN.
+
+  @Column({
+    type: 'enum',
+    enum: AvStatus,
+    default: AvStatus.PENDING,
+    name: 'av_status',
+  })
+  avStatus!: AvStatus;
+
+  @Column({ type: 'timestamptz', name: 'av_scanned_at', nullable: true })
+  avScannedAt?: Date;
+
+  @Column({
+    length: 255,
+    name: 'av_signature',
+    nullable: true,
+    comment: 'Firma detectada por ClamAV cuando avStatus=INFECTED',
+  })
+  avSignature?: string;
 
   @Column({ type: 'int', name: 'duration_seconds', nullable: true })
   durationSeconds?: number;

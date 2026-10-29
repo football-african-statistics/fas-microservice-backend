@@ -5,3 +5,8 @@ export {
   DocumentProgressPayload,
   DOCUMENT_NOTIFIER,
 } from './document-notifier.interface';
+export {
+  MediaStatusNotifier,
+  MediaStatusPayload,
+  MEDIA_STATUS_NOTIFIER,
+} from './media-status-notifier.interface';

@@ -6,7 +6,7 @@ import { Worker, Job } from 'bullmq';
 import { OcrProvider, OcrImage, OCR_PROVIDER } from '@domain/ports/ocr-provider.interface';
 import { LlmExtractor, LLM_EXTRACTOR } from '@domain/ports/llm-extractor.interface';
 import { DocumentNotifier, DOCUMENT_NOTIFIER } from '@domain/ports/document-notifier.interface';
-import { MediaService } from '@fas/shared';
+import { MediaService, AvStatus } from '@fas/shared';
 import { IngestionDocumentOrmEntity } from '@infrastructure/persistence/postgres/entities/ingestion-document.orm-entity';
 import { DocumentType, DocumentStatus, DocumentProgressStatus } from '@domain/enums';
 import { DocumentQualityService } from '@application/services/document-quality.service';
@@ -47,10 +47,52 @@ export class OcrExtractionWorker implements OnModuleInit {
     this.logger.log('OCR Extraction Worker started');
   }
 
+  private async checkAntivirus(
+    doc: IngestionDocumentOrmEntity,
+  ): Promise<'CLEAN' | 'INFECTED' | 'PENDING'> {
+    const keys = [doc.s3Key, ...((doc.extractedData?.additionalFiles as string[]) ?? [])];
+    for (const key of keys) {
+      let status: string | undefined;
+      try {
+        const tags = await this.mediaService.getObjectTags(key);
+        status = tags['av-status'];
+      } catch (err: any) {
+        if (err?.name === 'NoSuchKey' || err?.$metadata?.httpStatusCode === 404) {
+          return 'INFECTED';
+        }
+        throw err;
+      }
+      if (status === 'INFECTED') return 'INFECTED';
+      if (status !== 'CLEAN') return 'PENDING';
+    }
+    return 'CLEAN';
+  }
+
   private async process(job: Job<OcrJobData>) {
     const { documentId } = job.data;
     const doc = await this.docRepo.findOne({ where: { id: documentId } });
     if (!doc) return;
+
+    const guard = await this.checkAntivirus(doc);
+    if (guard === 'INFECTED') {
+      doc.status = DocumentStatus.REJECTED;
+      doc.errorMessage = 'Bloqueado por el antivirus.';
+      doc.avStatus = AvStatus.INFECTED;
+      doc.avScannedAt = new Date();
+      await this.docRepo.save(doc);
+      await this.notifier.notifyProgress({
+        documentId,
+        documentType: doc.documentType,
+        status: DocumentProgressStatus.FAILED,
+        message: 'El documento fue bloqueado por el antivirus.',
+        error: 'INFECTED',
+      });
+      this.logger.warn(`Document ${documentId} blocked by antivirus`);
+      return;
+    }
+    if (guard !== 'CLEAN') {
+      throw new Error(`Antivirus scan pending for document ${documentId}; will retry`);
+    }
 
     try {
       // 1. Update status to PROCESSING, clear previous errors

@@ -30,12 +30,20 @@ export class TranscodeService {
   private readonly roleArn?: string;
   private readonly queueArn?: string;
   private readonly bucket: string;
+  // Marca de agua (logo FAS) quemada en el video durante el transcode.
+  private readonly watermarkKey?: string;
+  private readonly watermarkOpacity: number;
+  private readonly watermarkPosition: string; // 'top-right' | 'top-left' | 'bottom-right' | 'bottom-left'
 
   constructor(private readonly config: ConfigService) {
     this.endpoint = this.config.get('MEDIACONVERT_ENDPOINT');
     this.roleArn = this.config.get('MEDIACONVERT_ROLE_ARN');
     this.queueArn = this.config.get('MEDIACONVERT_QUEUE_ARN');
     this.bucket = this.config.get('S3_BUCKET', 'fas-platform-media');
+    // Watermark: activo si hay una key. Por defecto el logo FAS en branding/.
+    this.watermarkKey = this.config.get('WATERMARK_S3_KEY', 'branding/fas-watermark.png');
+    this.watermarkOpacity = Number(this.config.get('WATERMARK_OPACITY', 50));
+    this.watermarkPosition = this.config.get('WATERMARK_POSITION', 'bottom-right');
 
     if (this.endpoint && this.roleArn) {
       this.client = new MediaConvertClient({
@@ -114,10 +122,16 @@ export class TranscodeService {
                 ManifestDurationFormat: 'INTEGER',
               },
             },
+            // Escalera ABR completa (144p → 1080p). hls.js escoge la rendition
+            // según el ancho de banda; el selector de calidad del front las
+            // expone automáticamente al leer hls.levels.
             Outputs: [
               this.hlsOutput(1920, 1080, 5000000, '_1080'),
               this.hlsOutput(1280, 720, 3000000, '_720'),
               this.hlsOutput(854, 480, 1500000, '_480'),
+              this.hlsOutput(640, 360, 800000, '_360'),
+              this.hlsOutput(426, 240, 400000, '_240'),
+              this.hlsOutput(256, 144, 200000, '_144'),
             ],
           },
         ],
@@ -160,14 +174,61 @@ export class TranscodeService {
     }
   }
 
+  /**
+   * Construye el overlay de marca de agua (logo FAS) escalado a la resolución
+   * de cada rendition, para que se vea proporcionado en 1080p/720p/480p. El
+   * logo FAS es apaisado (~2.26:1); se fija su ancho al ~15% del ancho del
+   * video y se deriva el alto. Se posiciona con un margen del 3%. Devuelve
+   * undefined si no hay watermark configurado (transcode normal, sin logo).
+   */
+  private buildWatermark(videoW: number, videoH: number) {
+    if (!this.watermarkKey) return undefined;
+
+    const LOGO_RATIO = 1013 / 448; // ancho/alto del PNG original
+    const wmW = Math.round(videoW * 0.15);
+    const wmH = Math.round(wmW / LOGO_RATIO);
+    const marginX = Math.round(videoW * 0.03);
+    const marginY = Math.round(videoH * 0.03);
+
+    const right = videoW - wmW - marginX;
+    const bottom = videoH - wmH - marginY;
+    const pos: Record<string, { x: number; y: number }> = {
+      'top-left': { x: marginX, y: marginY },
+      'top-right': { x: right, y: marginY },
+      'bottom-left': { x: marginX, y: bottom },
+      'bottom-right': { x: right, y: bottom },
+    };
+    const { x, y } = pos[this.watermarkPosition] ?? pos['bottom-right'];
+
+    return {
+      ImageInserter: {
+        InsertableImages: [
+          {
+            ImageInserterInput: `s3://${this.bucket}/${this.watermarkKey}`,
+            Layer: 1,
+            Opacity: this.watermarkOpacity,
+            ImageX: Math.max(0, x),
+            ImageY: Math.max(0, y),
+            Width: wmW,
+            Height: wmH,
+            FadeIn: 0,
+            FadeOut: 0,
+          },
+        ],
+      },
+    };
+  }
+
   /** Construye una rendition HLS (H.264 + AAC) a la resolución/bitrate dados. */
   private hlsOutput(width: number, height: number, bitrate: number, suffix: string) {
+    const watermark = this.buildWatermark(width, height);
     return {
       NameModifier: suffix,
       ContainerSettings: { Container: 'M3U8' as const },
       VideoDescription: {
         Width: width,
         Height: height,
+        ...(watermark ? { VideoPreprocessors: watermark } : {}),
         CodecSettings: {
           Codec: 'H_264' as const,
           H264Settings: {

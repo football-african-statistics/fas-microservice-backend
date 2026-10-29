@@ -5,6 +5,7 @@ import {
   PutObjectCommand,
   DeleteObjectCommand,
   GetObjectCommand,
+  GetObjectTaggingCommand,
   ListObjectsV2Command,
   CopyObjectCommand,
 } from '@aws-sdk/client-s3';
@@ -344,6 +345,23 @@ export class MediaService {
   getCdnUrl(key: string): string {
     const base = (this.cdnUrl ?? '').replace(/\/$/, '');
     return `${base}/${key.replace(/^\//, '')}`;
+  }
+
+  /**
+   * Lee las tags de un objeto S3 como un diccionario {clave: valor}. Devuelve
+   * {} si el objeto no tiene tags. Se usa para leer `av-status`/`av-signature`
+   * que escribe la Lambda antivirus. Si el objeto ya no existe (p.ej. fue movido
+   * a cuarentena), lanza, y el llamador debe interpretarlo como no-limpio.
+   */
+  async getObjectTags(key: string): Promise<Record<string, string>> {
+    const res = await this.s3.send(
+      new GetObjectTaggingCommand({ Bucket: this.bucket, Key: key.replace(/^\//, '') }),
+    );
+    const out: Record<string, string> = {};
+    for (const t of res.TagSet ?? []) {
+      if (t.Key) out[t.Key] = t.Value ?? '';
+    }
+    return out;
   }
 
   /** Descarga el contenido de un objeto S3 como texto (UTF-8). */

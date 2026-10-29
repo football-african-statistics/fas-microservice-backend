@@ -14,12 +14,14 @@ import { OcrExtractionWorker } from '@application/workers';
 import { DocumentQualityService } from '@application/services/document-quality.service';
 import { TranscodeService } from '@application/services/transcode.service';
 import { TranscodePollerService } from '@application/services/transcode-poller.service';
+import { AvScanPollerService } from '@application/services/av-scan-poller.service';
 import {
   MineruAdapter,
   DocumentNotifierGrpcAdapter,
+  MediaStatusNotifierGrpcAdapter,
   LlmExtractorProvider,
 } from '@infrastructure/adapters';
-import { OCR_PROVIDER, DOCUMENT_NOTIFIER } from '@domain/ports';
+import { OCR_PROVIDER, DOCUMENT_NOTIFIER, MEDIA_STATUS_NOTIFIER } from '@domain/ports';
 
 import appConfig from '@infrastructure/config/app.config';
 import { typeOrmAsyncConfig } from '@infrastructure/config/typeorm.config';
@@ -43,9 +45,11 @@ import { typeOrmAsyncConfig } from '@infrastructure/config/typeorm.config';
     { provide: OCR_PROVIDER, useClass: MineruAdapter },
     LlmExtractorProvider,
     { provide: DOCUMENT_NOTIFIER, useClass: DocumentNotifierGrpcAdapter },
+    { provide: MEDIA_STATUS_NOTIFIER, useClass: MediaStatusNotifierGrpcAdapter },
     DocumentQualityService,
     TranscodeService,
     TranscodePollerService,
+    AvScanPollerService,
     OcrExtractionWorker,
     ...Resolvers,
     ...CommandHandlers,

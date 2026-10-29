@@ -6,6 +6,7 @@ import { ConfigModule } from '@nestjs/config';
 import { PubsubModule } from './pubsub/pubsub.module';
 import { IngestionModule } from './ingestion/ingestion.module';
 import { StandingsModule } from './standings/standings.module';
+import { MediaModule } from './media/media.module';
 
 @Module({
   imports: [
@@ -22,6 +23,7 @@ import { StandingsModule } from './standings/standings.module';
     PubsubModule,
     IngestionModule,
     StandingsModule,
+    MediaModule,
   ],
 })
 export class WebsocketModule {}

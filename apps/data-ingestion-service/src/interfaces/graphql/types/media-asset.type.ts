@@ -4,6 +4,7 @@ import {
   MediaAssetKind,
   MediaOwnerType,
   MediaTranscodeStatus,
+  AvStatus,
 } from '@fas/shared';
 
 /**
@@ -62,6 +63,16 @@ export class MediaAssetType {
 
   @Field({ nullable: true })
   reviewNotes?: string;
+
+  // ─── Antivirus (FP-76) ─────────────────────────────────────────
+  @Field(() => AvStatus, { description: 'Estado del escaneo antivirus' })
+  avStatus!: AvStatus;
+
+  @Field({ nullable: true, description: 'Momento del escaneo antivirus' })
+  avScannedAt?: Date;
+
+  @Field({ nullable: true, description: 'Firma detectada si avStatus=INFECTED' })
+  avSignature?: string;
 
   // ─── Video / HLS ───────────────────────────────────────────────
   @Field(() => MediaTranscodeStatus, {

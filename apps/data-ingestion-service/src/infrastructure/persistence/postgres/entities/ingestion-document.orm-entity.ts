@@ -7,6 +7,7 @@ import {
 } from 'typeorm';
 import { DocumentType } from '@domain/enums';
 import { DocumentStatus } from '@domain/enums';
+import { AvStatus } from '@fas/shared';
 
 /**
  * Tracks the lifecycle of an uploaded document through the OCR pipeline.
@@ -31,6 +32,25 @@ export class IngestionDocumentOrmEntity {
 
   @Column({ type: 'enum', enum: DocumentStatus, default: DocumentStatus.UPLOADED })
   status!: DocumentStatus;
+
+  // ─── Antivirus (FP-76) ───────────────────────────────────────────────────
+  // Escaneo con ClamAV (Lambda disparada al subir a S3). El gate del pipeline
+  // OCR lee la tag av-status del objeto y la refleja aquí para trazabilidad en
+  // la UI de ingesta. Un documento no se procesa hasta que es CLEAN.
+
+  @Column({ type: 'enum', enum: AvStatus, default: AvStatus.PENDING, name: 'av_status' })
+  avStatus!: AvStatus;
+
+  @Column({ type: 'timestamptz', name: 'av_scanned_at', nullable: true })
+  avScannedAt?: Date;
+
+  @Column({
+    length: 255,
+    name: 'av_signature',
+    nullable: true,
+    comment: 'Firma detectada por ClamAV cuando avStatus=INFECTED',
+  })
+  avSignature?: string;
 
   @Column({ name: 'uploaded_by', nullable: true, comment: 'Email or userId of uploader' })
   uploadedBy?: string;

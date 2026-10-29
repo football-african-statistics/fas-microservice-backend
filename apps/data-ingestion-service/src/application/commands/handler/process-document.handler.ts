@@ -1,20 +1,24 @@
 import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { NotFoundException, BadRequestException } from '@nestjs/common';
+import { NotFoundException, BadRequestException, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { MediaService, AvStatus } from '@fas/shared';
 import { Queue } from 'bullmq';
 import { ProcessDocumentCommand } from '../process-document.command';
+import { DocumentStatus } from '@domain/enums/document-status.enum';
 import { IngestionDocumentOrmEntity } from '@infrastructure/persistence/postgres/entities/ingestion-document.orm-entity';
 
 @CommandHandler(ProcessDocumentCommand)
 export class ProcessDocumentHandler implements ICommandHandler<ProcessDocumentCommand> {
+  private readonly logger = new Logger(ProcessDocumentHandler.name);
   private readonly queue: Queue;
 
   constructor(
     @InjectRepository(IngestionDocumentOrmEntity)
     private readonly repo: Repository<IngestionDocumentOrmEntity>,
     private readonly config: ConfigService,
+    private readonly mediaService: MediaService,
   ) {
     this.queue = new Queue('ocr-extraction', {
       connection: {
@@ -27,14 +31,85 @@ export class ProcessDocumentHandler implements ICommandHandler<ProcessDocumentCo
   async execute(command: ProcessDocumentCommand) {
     const doc = await this.repo.findOne({ where: { id: command.documentId } });
     if (!doc) throw new NotFoundException('Document not found');
-    if (doc.status !== 'UPLOADED') throw new BadRequestException('Document already processed or processing');
+    if (doc.status !== 'UPLOADED')
+      throw new BadRequestException('Document already processed or processing');
 
-    // Enqueue job
-    await this.queue.add('process', { documentId: doc.id }, {
-      attempts: 3,
-      backoff: { type: 'exponential', delay: 5000 },
-    });
+    // Gate antivirus (FP-76): no se procesa un documento hasta que su objeto S3
+    // esté escaneado y limpio. La Lambda (ClamAV) etiqueta av-status al subir;
+    // aquí leemos esa tag en el archivo principal y en los adicionales.
+    await this.assertClean(doc);
+
+    // Enqueue job. 5 intentos con backoff exponencial: cubre el caso de carrera
+    // en que el veredicto AV pase a CLEAN justo tras encolar (defensa en
+    // profundidad del worker reintentando mientras el escaneo termina).
+    await this.queue.add(
+      'process',
+      { documentId: doc.id },
+      { attempts: 5, backoff: { type: 'exponential', delay: 5000 } },
+    );
 
     return { documentId: doc.id, status: 'QUEUED' };
+  }
+
+  /**
+   * Verifica el veredicto antivirus de TODOS los objetos del documento (archivo
+   * principal + adicionales de multi-página). Lanza si alguno está infectado o
+   * si el escaneo aún no ha terminado (el usuario puede reintentar en unos
+   * segundos). Si el AV no está desplegado, el objeto nunca tendrá tag; en ese
+   * caso se trata como no-limpio para no procesar contenido sin escanear.
+   */
+  private async assertClean(doc: IngestionDocumentOrmEntity): Promise<void> {
+    const keys = [doc.s3Key, ...((doc.extractedData?.additionalFiles as string[]) ?? [])];
+
+    for (const key of keys) {
+      let status: string | undefined;
+      try {
+        const tags = await this.mediaService.getObjectTags(key);
+        status = tags['av-status'];
+      } catch (err: any) {
+        // Si el objeto no existe (p.ej. movido a cuarentena) → tratar infectado.
+        if (err?.name === 'NoSuchKey' || err?.$metadata?.httpStatusCode === 404) {
+          await this.reject(doc, 'El archivo fue puesto en cuarentena por el antivirus.');
+          throw new BadRequestException('El documento fue bloqueado por el antivirus.');
+        }
+        throw err;
+      }
+
+      if (status === 'INFECTED') {
+        await this.reject(doc, 'Amenaza detectada por el antivirus.');
+        throw new BadRequestException('El documento fue bloqueado por el antivirus.');
+      }
+      if (status !== 'CLEAN') {
+        // PENDING / ERROR / sin tag aún: el escaneo no ha confirmado que esté
+        // limpio. No se encola; el usuario reintenta en unos segundos.
+        if (doc.avStatus !== AvStatus.PENDING) {
+          doc.avStatus = AvStatus.PENDING;
+          await this.repo.save(doc);
+        }
+        this.logger.log(`Documento ${doc.id} aún no escaneado (av-status=${status ?? 'none'})`);
+        throw new BadRequestException(
+          'El documento se está escaneando con el antivirus. Inténtalo de nuevo en unos segundos.',
+        );
+      }
+    }
+
+    // Todos los objetos limpios: persistir el veredicto antes de encolar.
+    doc.avStatus = AvStatus.CLEAN;
+    doc.avScannedAt = new Date();
+    await this.repo.save(doc);
+  }
+
+  private async reject(
+    doc: IngestionDocumentOrmEntity,
+    reason: string,
+    signature?: string,
+  ): Promise<void> {
+    doc.status = DocumentStatus.REJECTED;
+    doc.errorMessage = reason;
+    doc.avStatus = AvStatus.INFECTED;
+    doc.avScannedAt = new Date();
+    doc.avSignature = signature;
+    await this.repo.save(doc);
+    this.logger.warn(`Documento ${doc.id} rechazado por antivirus: ${reason}`);
   }
 }
