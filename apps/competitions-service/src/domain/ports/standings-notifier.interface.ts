@@ -1,5 +1,7 @@
 export interface StandingsUpdatedPayload {
-  stageId: string;
+  /** Stage recalculada. Ausente cuando la notificación es a nivel competición
+   *  (señal de "recálculo completo terminado"). */
+  stageId?: string;
   competitionId?: string;
   seasonId?: string;
 }

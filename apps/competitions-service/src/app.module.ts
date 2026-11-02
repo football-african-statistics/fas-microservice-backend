@@ -16,11 +16,13 @@ import { typeOrmAsyncConfig } from '@infrastructure/config/typeorm.config';
 import { CommandHandlers } from '@application/commands';
 import { QueryHandlers } from '@application/queries';
 import { StandingsService } from '@application/services/standings.service';
+import { PlayerStatsDerivationService } from '@application/services/player-stats-derivation.service';
 import { LeagueScheduleService } from '@application/services/league-schedule.service';
 import { CupBracketService } from '@application/services/cup-bracket.service';
 import { BracketAdvancementService } from '@application/services/bracket-advancement.service';
 import { HybridService } from '@application/services/hybrid.service';
 import { IngestionEventListener } from '@application/listeners/ingestion-event.listener';
+import { StatsRecalcWorker } from '@application/workers/stats-recalc.worker';
 import { STANDINGS_NOTIFIER } from '@domain/ports/standings-notifier.interface';
 import { StandingsNotifierGrpcAdapter } from '@infrastructure/adapters/standings-notifier.grpc.adapter';
 
@@ -42,6 +44,7 @@ import { StandingsNotifierGrpcAdapter } from '@infrastructure/adapters/standings
   ],
   providers: [
     StandingsService,
+    PlayerStatsDerivationService,
     LeagueScheduleService,
     CupBracketService,
     BracketAdvancementService,
@@ -51,6 +54,7 @@ import { StandingsNotifierGrpcAdapter } from '@infrastructure/adapters/standings
     ...CommandHandlers,
     ...QueryHandlers,
     IngestionEventListener,
+    StatsRecalcWorker,
   ],
 })
 export class AppModule {}

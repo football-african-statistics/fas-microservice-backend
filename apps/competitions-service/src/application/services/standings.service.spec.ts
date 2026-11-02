@@ -20,7 +20,10 @@ describe('StandingsService.recalculate', () => {
     savedByTeam = new Map();
     fixtureRepo = { find: jest.fn().mockResolvedValue([{ id: 'f-1' }]) };
     matchRepo = { find: jest.fn() };
-    stageRepo = { findOne: jest.fn().mockResolvedValue({ id: 'st-1', competitionId: 'c-1' }) };
+    stageRepo = {
+      findOne: jest.fn().mockResolvedValue({ id: 'st-1', competitionId: 'c-1' }),
+      find: jest.fn().mockResolvedValue([{ id: 'st-1' }, { id: 'st-2' }]),
+    };
     notifier = { notifyStandingsUpdated: jest.fn().mockResolvedValue(undefined) };
     standingRepo = {
       findOne: jest.fn(({ where }) => Promise.resolve(savedByTeam.get(where.teamId) ?? null)),
@@ -106,6 +109,23 @@ describe('StandingsService.recalculate', () => {
     expect(notifier.notifyStandingsUpdated).toHaveBeenCalledWith({
       stageId: 'st-1',
       competitionId: 'c-1',
+    });
+  });
+
+  describe('recalculateCompetition', () => {
+    it('recalculates every stage of the competition and returns the count', async () => {
+      // No finished matches needed; we only assert it iterates all stages.
+      matchRepo.find.mockResolvedValue([]);
+      fixtureRepo.find.mockResolvedValue([{ id: 'f-1' }]);
+
+      const spy = jest.spyOn(service, 'recalculate');
+      const count = await service.recalculateCompetition('c-1');
+
+      expect(stageRepo.find).toHaveBeenCalledWith({ where: { competitionId: 'c-1' } });
+      expect(spy).toHaveBeenCalledTimes(2);
+      expect(spy).toHaveBeenCalledWith('st-1');
+      expect(spy).toHaveBeenCalledWith('st-2');
+      expect(count).toBe(2);
     });
   });
 });

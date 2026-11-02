@@ -52,7 +52,7 @@ export class StandingsNotifierGrpcAdapter implements StandingsNotifier, OnModule
     if (!this.client) return;
 
     const request = {
-      stageId: payload.stageId,
+      stageId: payload.stageId || '',
       competitionId: payload.competitionId || '',
       seasonId: payload.seasonId || '',
     };

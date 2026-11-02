@@ -6,6 +6,8 @@ import { EventBusService, EVENTS, IngestionApprovedPayload, DomainEvent } from '
 import { CreateMatchCommand } from '@application/commands/match/create-match.command';
 import { CreateMatchEventCommand } from '@application/commands/match-event/create-match-event.command';
 import { AssignRefereeCommand } from '@application/commands/referee-assignment/assign-referee.command';
+import { StandingsService } from '@application/services/standings.service';
+import { PlayerStatsDerivationService } from '@application/services/player-stats-derivation.service';
 import { MatchOrmEntity } from '@infrastructure/persistence/postgres/entities/match.orm-entity';
 import { MatchLineupOrmEntity } from '@infrastructure/persistence/postgres/entities/match-lineup.orm-entity';
 import { SeasonOrmEntity } from '@infrastructure/persistence/postgres/entities/season.orm-entity';
@@ -49,7 +51,24 @@ export class IngestionEventListener implements OnModuleInit {
     private readonly stageRepo: Repository<StageOrmEntity>,
     @InjectRepository(FixtureOrmEntity)
     private readonly fixtureRepo: Repository<FixtureOrmEntity>,
+    private readonly standingsService: StandingsService,
+    private readonly playerStatsDerivation: PlayerStatsDerivationService,
   ) {}
+
+  /**
+   * Recalcula la tabla de posiciones de la stage a la que pertenece un fixture.
+   * El OCR crea matches directamente con CreateMatchCommand (que no recalcula),
+   * así que tras importar un acta con resultado disparamos el recálculo aquí
+   * para que las posiciones reflejen el partido recién importado (FP-55).
+   */
+  private async recalcForFixture(fixtureId: string): Promise<void> {
+    try {
+      const fixture = await this.fixtureRepo.findOne({ where: { id: fixtureId } });
+      if (fixture) await this.standingsService.recalculate(fixture.stageId);
+    } catch (err: any) {
+      this.logger.warn(`Standings recalc failed for fixture ${fixtureId}: ${err.message}`);
+    }
+  }
 
   onModuleInit() {
     this.eventBus.subscribe(EVENTS.INGESTION_APPROVED, (event) => this.handle(event));
@@ -194,6 +213,7 @@ export class IngestionEventListener implements OnModuleInit {
     if (references.matchId) {
       await this.createEvents(references.matchId, data, references);
       await this.createLineups(references.matchId, data, references);
+      await this.deriveStats(references.matchId);
       this.logger.log(`Reusing existing match ${references.matchId} (MATCH_SHEET)`);
       return references.matchId;
     }
@@ -224,8 +244,24 @@ export class IngestionEventListener implements OnModuleInit {
 
     await this.createEvents(match.id, data, references);
     await this.createLineups(match.id, data, references);
+    await this.deriveStats(match.id);
+    // El match se crea ya FINISHED (CreateMatchCommand no recalcula standings),
+    // así que al importar un acta con resultado recalculamos la tabla aquí.
+    if (this.hasScore(data)) await this.recalcForFixture(fixtureId);
     this.logger.log(`Created match ${match.id} from MATCH_SHEET`);
     return match.id;
+  }
+
+  /**
+   * Materializa player_match_statistic del match a partir de sus eventos y
+   * alineación recién importados. Tolerante a fallos: no debe romper la ingesta.
+   */
+  private async deriveStats(matchId: string): Promise<void> {
+    try {
+      await this.playerStatsDerivation.deriveForMatch(matchId);
+    } catch (err: any) {
+      this.logger.warn(`Player stats derivation failed for match ${matchId}: ${err.message}`);
+    }
   }
 
   /**

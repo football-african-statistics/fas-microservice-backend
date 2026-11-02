@@ -131,4 +131,22 @@ export class StandingsService {
       });
     }
   }
+
+  /**
+   * Recálculo bajo demanda de TODA una competición: recorre sus stages y
+   * recalcula cada una (FP-55). Pensado para corregir inconsistencias tras una
+   * importación masiva por OCR/Excel, donde los matches se crean ya FINISHED
+   * sin pasar por la transición que recalcula automáticamente. Cada stage emite
+   * su notificación realtime al terminar. Devuelve el nº de stages procesadas.
+   */
+  async recalculateCompetition(competitionId: string): Promise<number> {
+    const stages = await this.stageRepo.find({ where: { competitionId } });
+    for (const stage of stages) {
+      await this.recalculate(stage.id);
+    }
+    this.logger.log(
+      `Competition ${competitionId} standings recalculated across ${stages.length} stage(s)`,
+    );
+    return stages.length;
+  }
 }
