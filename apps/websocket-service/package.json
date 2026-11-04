@@ -25,6 +25,8 @@
     "graphql-redis-subscriptions": "^2.6.1",
     "graphql-type-json": "^0.3.2",
     "ioredis": "^5.11.1",
+    "jsonwebtoken": "9.0.3",
+    "jwks-rsa": "4.0.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.0"
   },
@@ -33,6 +35,7 @@
     "@nestjs/testing": "^11.1.28",
     "@swc/cli": "^0.8.1",
     "@swc/core": "^1.15.41",
+    "@types/jsonwebtoken": "9.0.10",
     "typescript": "~5.7.3"
   }
 }
