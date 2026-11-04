@@ -34,11 +34,12 @@ export class CreateCompetitionInput {
 
   @Field({
     nullable: true,
-    description: 'ISO 3166-1 alpha-3 country code (e.g. NGA); null for international',
+    description:
+      'ISO 3166-1 alpha-2 country code (e.g. NG), as in countries.isoCode; null for international',
   })
   @IsOptional()
   @IsString()
-  @Length(2, 3)
+  @Length(2, 2)
   countryCode?: string;
 
   @Field({ nullable: true })

@@ -37,11 +37,14 @@ export class CompetitionOrmEntity {
   })
   divisionLevel!: number;
 
+  // Longitud 3 a propósito: NO volver a 2. TypeORM synchronize recrea la
+  // columna (DROP + ADD) al cambiar la longitud y se pierden los datos.
   @Column({
     length: 3,
     name: 'country_code',
     nullable: true,
-    comment: 'ISO 3166-1 alpha-3 country code (e.g. NGA), or null for international',
+    comment:
+      'ISO 3166-1 alpha-2 (e.g. NG), same as geography countries.isoCode; null for international',
   })
   countryCode?: string;
 
