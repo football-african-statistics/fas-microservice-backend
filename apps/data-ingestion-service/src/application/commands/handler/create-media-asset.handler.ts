@@ -1,9 +1,13 @@
 import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
+import { BadRequestException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
-import { MediaService, MediaAssetStatus, kindFromContentType } from '@fas/shared';
+import { Not, Repository } from 'typeorm';
+import { MediaService, MediaAssetStatus, MediaAssetKind, kindFromContentType } from '@fas/shared';
 import { CreateMediaAssetCommand } from '../create-media-asset.command';
 import { MediaAssetOrmEntity } from '@infrastructure/persistence/postgres/entities/media-asset.orm-entity';
+
+/** Máximo de videos publicables por entidad (OBS-11). Configurable si hiciera falta. */
+const MAX_VIDEOS_PER_OWNER = 3;
 
 @CommandHandler(CreateMediaAssetCommand)
 export class CreateMediaAssetHandler implements ICommandHandler<CreateMediaAssetCommand> {
@@ -16,6 +20,24 @@ export class CreateMediaAssetHandler implements ICommandHandler<CreateMediaAsset
   async execute(command: CreateMediaAssetCommand) {
     const { input, uploadedBy } = command;
     const kind = kindFromContentType(input.contentType);
+
+    // Regla de negocio (OBS-11): máximo 3 videos por entidad. Se cuentan los
+    // videos no rechazados de la entidad; REJECTED libera cupo.
+    if (kind === MediaAssetKind.VIDEO) {
+      const videos = await this.repo.count({
+        where: {
+          ownerType: input.ownerType,
+          ownerId: input.ownerId,
+          kind: MediaAssetKind.VIDEO,
+          status: Not(MediaAssetStatus.REJECTED),
+        },
+      });
+      if (videos >= MAX_VIDEOS_PER_OWNER) {
+        throw new BadRequestException(
+          `Esta entidad ya tiene el máximo de ${MAX_VIDEOS_PER_OWNER} videos permitidos.`,
+        );
+      }
+    }
 
     const asset = this.repo.create({
       ownerType: input.ownerType,
