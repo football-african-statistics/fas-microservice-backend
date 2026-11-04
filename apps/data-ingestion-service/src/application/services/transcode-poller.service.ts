@@ -9,14 +9,14 @@ import { MediaAssetOrmEntity } from '@infrastructure/persistence/postgres/entiti
 import { MEDIA_STATUS_NOTIFIER, MediaStatusNotifier } from '@domain/ports';
 
 /**
- * Sincroniza el estado de transcodificación por polling: MediaConvert es
- * asíncrono y no notifica al terminar, así que cada intervalo este poller busca
- * los assets todavía en TRANSCODING, consulta el estado real del job en
- * MediaConvert y actualiza el asset a READY/FAILED cuando corresponde.
+ * Reconciliación de respaldo del estado de transcodificación (OBS-12). El
+ * camino principal es event-driven: MediaConvert → EventBridge → SQS →
+ * MediaConvertEventsWorker, que actualiza el asset al instante. Este poller
+ * corre con un intervalo largo (5 min) solo para recuperar assets cuyo evento
+ * se haya perdido (SQS/EventBridge son best-effort / "al menos una vez").
  *
- * Es la alternativa al event-driven (EventBridge→Lambda), que funciona en
- * cualquier entorno (local o desplegado) sin depender de que AWS alcance al
- * servicio. No-op si MediaConvert no está configurado.
+ * Funciona en cualquier entorno (local o desplegado) sin depender de la cola.
+ * No-op si MediaConvert no está configurado.
  */
 @Injectable()
 export class TranscodePollerService {
@@ -31,7 +31,8 @@ export class TranscodePollerService {
     private readonly notifier: MediaStatusNotifier,
   ) {}
 
-  @Interval('transcode-poll', 30_000)
+  // Respaldo de reconciliación: 5 min. El tiempo real lo da el worker de eventos.
+  @Interval('transcode-poll', 300_000)
   async poll(): Promise<void> {
     if (!this.transcodeService.isConfigured()) return;
     // Evita solapamiento si una pasada tarda más que el intervalo.

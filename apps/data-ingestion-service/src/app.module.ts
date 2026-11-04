@@ -10,11 +10,16 @@ import { SharedModule } from '@fas/shared';
 import { Entities } from '@infrastructure/persistence/postgres/entities';
 import { Resolvers } from '@interfaces/graphql/resolvers';
 import { CommandHandlers } from '@application/commands';
-import { OcrExtractionWorker } from '@application/workers';
+import {
+  OcrExtractionWorker,
+  MediaConvertEventsWorker,
+  AvScanEventsWorker,
+} from '@application/workers';
 import { DocumentQualityService } from '@application/services/document-quality.service';
 import { TranscodeService } from '@application/services/transcode.service';
 import { TranscodePollerService } from '@application/services/transcode-poller.service';
 import { AvScanPollerService } from '@application/services/av-scan-poller.service';
+import { AvResultService } from '@application/services/av-result.service';
 import {
   MineruAdapter,
   DocumentNotifierGrpcAdapter,
@@ -50,7 +55,10 @@ import { typeOrmAsyncConfig } from '@infrastructure/config/typeorm.config';
     TranscodeService,
     TranscodePollerService,
     AvScanPollerService,
+    AvResultService,
     OcrExtractionWorker,
+    MediaConvertEventsWorker,
+    AvScanEventsWorker,
     ...Resolvers,
     ...CommandHandlers,
   ],

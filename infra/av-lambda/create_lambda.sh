@@ -44,7 +44,7 @@ if ! aws lambda get-function --profile "$PROFILE" --region "$REGION" --function-
     --timeout 300 \
     --memory-size 3008 \
     --ephemeral-storage Size=2048 \
-    --environment "Variables={QUARANTINE_PREFIX=quarantine/,SKIP_PREFIXES=quarantine/,MAX_BYTES=0}" >/dev/null
+    --environment "Variables={QUARANTINE_PREFIX=quarantine/,SKIP_PREFIXES=quarantine/,MAX_BYTES=0,AV_EVENTS_QUEUE_URL=${AV_EVENTS_QUEUE_URL:-}}" >/dev/null
   echo "==> Función $FUNCTION creada."
   aws lambda wait function-active-v2 --profile "$PROFILE" --region "$REGION" --function-name "$FUNCTION"
 fi
@@ -69,3 +69,48 @@ aws s3api put-bucket-notification-configuration --profile "$PROFILE" --region "$
   --notification-configuration "{\"LambdaFunctionConfigurations\":[{\"LambdaFunctionArn\":\"${FUNCTION_ARN}\",\"Events\":[\"s3:ObjectCreated:*\"]}]}"
 
 echo "==> Listo. La Lambda $FUNCTION escanea cada objeto nuevo de s3://${BUCKET}."
+
+# ──────────────────────────────────────────────────────────────────────────────
+# 5. Provisioned Concurrency (OBS-14): mitiga el cold-start de ClamAV (carga de
+#    ~300 MB de firmas). Se publica una versión inmutable y un alias `torneo`;
+#    la provisioned concurrency se fija sobre el alias.
+#
+#    Coste: la provisioned concurrency se cobra mientras PROVISIONED_CONCURRENCY>0.
+#    Por eso el default es 0 (sin coste). Durante una ventana de torneo, súbela:
+#      PROVISIONED_CONCURRENCY=3 ./create_lambda.sh
+#    o directamente:
+#      aws lambda put-provisioned-concurrency-config --function-name fas-av-scanner \
+#        --qualifier torneo --provisioned-concurrent-executions 3
+#    y al terminar el torneo vuelve a 0 (o borra la config) para no pagar de más.
+# ──────────────────────────────────────────────────────────────────────────────
+ALIAS="${LAMBDA_ALIAS:-torneo}"
+PROVISIONED_CONCURRENCY="${PROVISIONED_CONCURRENCY:-0}"
+
+echo "==> Publicando versión de $FUNCTION para provisioned concurrency..."
+VERSION=$(aws lambda publish-version --profile "$PROFILE" --region "$REGION" \
+  --function-name "$FUNCTION" --query 'Version' --output text)
+echo "    versión publicada: $VERSION"
+
+if aws lambda get-alias --profile "$PROFILE" --region "$REGION" \
+     --function-name "$FUNCTION" --name "$ALIAS" >/dev/null 2>&1; then
+  aws lambda update-alias --profile "$PROFILE" --region "$REGION" \
+    --function-name "$FUNCTION" --name "$ALIAS" --function-version "$VERSION" >/dev/null
+else
+  aws lambda create-alias --profile "$PROFILE" --region "$REGION" \
+    --function-name "$FUNCTION" --name "$ALIAS" --function-version "$VERSION" >/dev/null
+fi
+echo "    alias '$ALIAS' -> versión $VERSION"
+
+if [ "$PROVISIONED_CONCURRENCY" -gt 0 ]; then
+  aws lambda put-provisioned-concurrency-config --profile "$PROFILE" --region "$REGION" \
+    --function-name "$FUNCTION" --qualifier "$ALIAS" \
+    --provisioned-concurrent-executions "$PROVISIONED_CONCURRENCY" >/dev/null
+  echo "    provisioned concurrency = $PROVISIONED_CONCURRENCY en el alias '$ALIAS'"
+else
+  # Sin coste: deja limpia la config si existía de una corrida anterior.
+  aws lambda delete-provisioned-concurrency-config --profile "$PROFILE" --region "$REGION" \
+    --function-name "$FUNCTION" --qualifier "$ALIAS" >/dev/null 2>&1 || true
+  echo "    provisioned concurrency = 0 (sin coste; súbela en ventanas de torneo)"
+fi
+
+echo "==> OBS-14 listo: versión inmutable + alias '$ALIAS' para provisioned concurrency."

@@ -18,6 +18,7 @@ Variables de entorno:
   SKIP_PREFIXES     Prefijos a ignorar, separados por coma (p.ej. "quarantine/,media/*/hls/").
 """
 
+import json
 import os
 import subprocess
 import urllib.parse
@@ -29,6 +30,29 @@ CLAMAV_DB_PATH = os.environ.get("CLAMAV_DB_PATH", "/var/lib/clamav")
 QUARANTINE_PREFIX = os.environ.get("QUARANTINE_PREFIX", "quarantine/")
 MAX_BYTES = int(os.environ.get("MAX_BYTES", "0"))
 SKIP_PREFIXES = [p.strip() for p in os.environ.get("SKIP_PREFIXES", "quarantine/").split(",") if p.strip()]
+
+# OBS-13 (event-driven): si AV_EVENTS_QUEUE_URL está definido, tras escanear se
+# publica el veredicto en esa cola SQS para que el backend reaccione al instante
+# (en vez de sondear la tag). Si no está, el backend sigue con su poller.
+AV_EVENTS_QUEUE_URL = os.environ.get("AV_EVENTS_QUEUE_URL", "")
+_sqs = boto3.client("sqs") if AV_EVENTS_QUEUE_URL else None
+
+
+def _publish_event(bucket: str, key: str, status: str, signature: str = "") -> None:
+    """Publica el resultado del escaneo en SQS. Best-effort: nunca rompe el escaneo."""
+    if not _sqs:
+        return
+    try:
+        body = {
+            "type": "av-scan-completed",
+            "bucket": bucket,
+            "key": key,
+            "avStatus": status,
+            "avSignature": signature,
+        }
+        _sqs.send_message(QueueUrl=AV_EVENTS_QUEUE_URL, MessageBody=json.dumps(body))
+    except Exception as e:  # noqa: BLE001
+        print(f"WARN no se pudo publicar evento AV para {key}: {e}")
 
 
 def _should_skip(key: str) -> bool:
@@ -114,10 +138,14 @@ def handler(event, _context):
                 _tag(bucket, key, "CLEAN")
                 print(f"CLEAN {key}")
                 results.append({"key": key, "status": "CLEAN"})
+                _publish_event(bucket, key, "CLEAN")
             else:
                 _quarantine(bucket, key)
                 print(f"INFECTED {key} -> {signature} (quarantined)")
                 results.append({"key": key, "status": "INFECTED", "signature": signature})
+                # Se publica la key ORIGINAL (el backend conoce el asset por ella;
+                # el objeto ya no existe ahí porque se movió a cuarentena).
+                _publish_event(bucket, key, "INFECTED", signature or "")
         except Exception as e:  # noqa: BLE001
             # No se pudo escanear: se marca ERROR para que el backend no publique.
             try:
@@ -126,6 +154,7 @@ def handler(event, _context):
                 pass
             print(f"ERROR {key}: {e}")
             results.append({"key": key, "status": "ERROR", "error": str(e)})
+            _publish_event(bucket, key, "ERROR")
         finally:
             if os.path.exists(local):
                 os.remove(local)
