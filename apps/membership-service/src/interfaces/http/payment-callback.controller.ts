@@ -38,11 +38,12 @@ export class PaymentCallbackController {
   async handleCallback(@Body() body: PayitCallbackBody) {
     this.logger.log(`Payment callback received: ${JSON.stringify(body)}`);
 
-    // Find payment by invoice number (stored as gatewayTxId initially)
+    // Find payment by our own invoice number (present from PENDING). Fall back
+    // to the gateway transaction id for idempotent retries once it's set.
     const payment = await this.paymentRepo.findOne({
       where: [
-        { gatewayTxId: body.invoiceNumber },
-        { gatewayTxId: body.transactionID || '' },
+        { invoiceNumber: body.invoiceNumber },
+        ...(body.transactionID ? [{ gatewayTxId: body.transactionID }] : []),
       ],
     });
 

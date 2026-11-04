@@ -17,8 +17,14 @@ export class SubscriptionPaymentType {
   @Field({ description: 'Payment gateway used' })
   paymentGateway!: string;
 
-  @Field({ description: 'External transaction ID from gateway' })
-  gatewayTxId!: string;
+  @Field({ description: 'Own invoice number (present from PENDING)' })
+  invoiceNumber!: string;
+
+  @Field({
+    nullable: true,
+    description: 'External transaction ID from gateway (set on confirmation)',
+  })
+  gatewayTxId?: string;
 
   @Field({ description: 'Payment status (SUCCESSFUL, FAILED, PENDING, REFUNDED)' })
   paymentStatus!: string;

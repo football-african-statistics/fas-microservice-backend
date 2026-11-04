@@ -15,6 +15,8 @@ export async function seedStadiums(ds: DataSource, cities: CityOrmEntity[]) {
           name: s.name,
           cityId: cityByName[s.cityName],
           capacity: s.capacity,
+          latitude: s.latitude,
+          longitude: s.longitude,
         })),
     ),
   );

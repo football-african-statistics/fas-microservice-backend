@@ -14,7 +14,7 @@ export class GetPaymentStatusHandler implements IQueryHandler<GetPaymentStatusQu
 
   async execute(query: GetPaymentStatusQuery) {
     const payment = await this.paymentRepo.findOne({
-      where: { gatewayTxId: query.invoiceNumber },
+      where: { invoiceNumber: query.invoiceNumber },
       relations: ['subscription'],
     });
 

@@ -38,10 +38,10 @@ export class CompetitionOrmEntity {
   divisionLevel!: number;
 
   @Column({
-    length: 2,
+    length: 3,
     name: 'country_code',
     nullable: true,
-    comment: 'ISO country or null for international',
+    comment: 'ISO 3166-1 alpha-3 country code (e.g. NGA), or null for international',
   })
   countryCode?: string;
 

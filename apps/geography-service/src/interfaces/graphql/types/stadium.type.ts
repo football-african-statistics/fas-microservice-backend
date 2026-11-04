@@ -1,4 +1,4 @@
-import { ObjectType, Field, ID, Int } from '@nestjs/graphql';
+import { ObjectType, Field, ID, Int, Float } from '@nestjs/graphql';
 import { CityType } from './city.type';
 
 @ObjectType({ description: 'Football stadium' })
@@ -14,6 +14,12 @@ export class StadiumType {
 
   @Field(() => Int, { nullable: true, description: 'Seating capacity' })
   capacity?: number;
+
+  @Field(() => Float, { nullable: true, description: 'Latitude in decimal degrees (WGS84)' })
+  latitude?: number;
+
+  @Field(() => Float, { nullable: true, description: 'Longitude in decimal degrees (WGS84)' })
+  longitude?: number;
 
   @Field({ description: 'URL-friendly slug' })
   slug!: string;

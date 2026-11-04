@@ -29,8 +29,21 @@ export class SubscriptionPaymentOrmEntity {
   @Column({ length: 50, name: 'payment_gateway' })
   paymentGateway!: string;
 
-  @Column({ length: 150, unique: true, name: 'gateway_tx_id' })
-  gatewayTxId!: string;
+  @Column({
+    length: 150,
+    unique: true,
+    name: 'invoice_number',
+    comment: 'Identificador propio de la factura. Presente desde el estado PENDING.',
+  })
+  invoiceNumber!: string;
+
+  @Column({
+    length: 150,
+    nullable: true,
+    name: 'gateway_tx_id',
+    comment: 'ID de transacción del gateway. Null hasta que el pago se confirma.',
+  })
+  gatewayTxId?: string;
 
   @Column({ length: 20, name: 'payment_status' })
   paymentStatus!: string;

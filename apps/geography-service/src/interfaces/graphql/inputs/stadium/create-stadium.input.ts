@@ -1,5 +1,15 @@
-import { InputType, Field, Int } from '@nestjs/graphql';
-import { IsString, IsUUID, IsOptional, IsInt, Min, Length, Validate } from 'class-validator';
+import { InputType, Field, Int, Float } from '@nestjs/graphql';
+import {
+  IsString,
+  IsUUID,
+  IsOptional,
+  IsInt,
+  IsNumber,
+  Min,
+  Max,
+  Length,
+  Validate,
+} from 'class-validator';
 import { IsUnique, ValueExistsValidator } from '@fas/helpers';
 import { StadiumOrmEntity } from '@infrastructure/persistence/postgres/entities/stadium.orm-entity';
 import { CityOrmEntity } from '@infrastructure/persistence/postgres/entities/city.orm-entity';
@@ -22,4 +32,18 @@ export class CreateStadiumInput {
   @IsInt()
   @Min(0)
   capacity?: number;
+
+  @Field(() => Float, { nullable: true, description: 'Latitude in decimal degrees (WGS84)' })
+  @IsOptional()
+  @IsNumber()
+  @Min(-90)
+  @Max(90)
+  latitude?: number;
+
+  @Field(() => Float, { nullable: true, description: 'Longitude in decimal degrees (WGS84)' })
+  @IsOptional()
+  @IsNumber()
+  @Min(-180)
+  @Max(180)
+  longitude?: number;
 }

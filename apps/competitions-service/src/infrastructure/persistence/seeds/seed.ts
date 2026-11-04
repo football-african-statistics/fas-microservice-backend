@@ -110,7 +110,7 @@ async function seed() {
     code: 'NPFL-2026',
     competitionType: 'LEAGUE',
     divisionLevel: 1,
-    countryCode: 'NG',
+    countryCode: 'NGA',
     federationId: SEED_IDS.federationId,
   } as never);
   await stageRepo.save({
@@ -150,7 +150,7 @@ async function seed() {
     code: 'NFACUP-2026',
     competitionType: 'CUP',
     divisionLevel: 1,
-    countryCode: 'NG',
+    countryCode: 'NGA',
     federationId: SEED_IDS.federationId,
   } as never);
   await stageRepo.save({

@@ -86,8 +86,20 @@ describe('PaymentCallbackController', () => {
   });
 
   it('should activate subscription on successful payment', async () => {
-    const payment = { id: 'pay-1', subscriptionId: 'sub-1', gatewayTxId: 'FAS1234567', paymentStatus: 'PENDING', amount: 500 };
-    const subscription = { id: 'sub-1', userId: 'user@test.com', planId: 'plan-1', status: 'PENDING_PAYMENT' };
+    const payment = {
+      id: 'pay-1',
+      subscriptionId: 'sub-1',
+      invoiceNumber: 'FAS1234567',
+      gatewayTxId: undefined,
+      paymentStatus: 'PENDING',
+      amount: 500,
+    };
+    const subscription = {
+      id: 'sub-1',
+      userId: 'user@test.com',
+      planId: 'plan-1',
+      status: 'PENDING_PAYMENT',
+    };
     const plan = { id: 'plan-1', name: 'Clubs', roleCode: 'CLUB_ADMIN' };
 
     paymentRepo.findOne.mockResolvedValue(payment);
@@ -104,8 +116,21 @@ describe('PaymentCallbackController', () => {
   });
 
   it('should send emails on successful payment', async () => {
-    const payment = { id: 'pay-1', subscriptionId: 'sub-1', gatewayTxId: 'FAS1234567', paymentStatus: 'PENDING', amount: 500, currency: 'EUR' };
-    const subscription = { id: 'sub-1', userId: 'user@test.com', planId: 'plan-1', status: 'PENDING_PAYMENT' };
+    const payment = {
+      id: 'pay-1',
+      subscriptionId: 'sub-1',
+      invoiceNumber: 'FAS1234567',
+      gatewayTxId: undefined,
+      paymentStatus: 'PENDING',
+      amount: 500,
+      currency: 'EUR',
+    };
+    const subscription = {
+      id: 'sub-1',
+      userId: 'user@test.com',
+      planId: 'plan-1',
+      status: 'PENDING_PAYMENT',
+    };
     const plan = { id: 'plan-1', name: 'Clubs', roleCode: 'CLUB_ADMIN' };
 
     paymentRepo.findOne.mockResolvedValue(payment);
@@ -114,12 +139,23 @@ describe('PaymentCallbackController', () => {
 
     await controller.handleCallback(successBody);
 
-    expect(emailService.sendPaymentConfirmation).toHaveBeenCalledWith('user@test.com', 'Clubs', 500, 'EUR');
+    expect(emailService.sendPaymentConfirmation).toHaveBeenCalledWith(
+      'user@test.com',
+      'Clubs',
+      500,
+      'EUR',
+    );
     expect(emailService.sendWelcome).toHaveBeenCalledWith('user@test.com', 'Clubs');
   });
 
   it('should mark payment as FAILED on failed callback', async () => {
-    const payment = { id: 'pay-1', subscriptionId: 'sub-1', gatewayTxId: 'FAS1234567', paymentStatus: 'PENDING' };
+    const payment = {
+      id: 'pay-1',
+      subscriptionId: 'sub-1',
+      invoiceNumber: 'FAS1234567',
+      gatewayTxId: undefined,
+      paymentStatus: 'PENDING',
+    };
     const subscription = { id: 'sub-1', userId: 'user@test.com', status: 'PENDING_PAYMENT' };
 
     paymentRepo.findOne.mockResolvedValue(payment);

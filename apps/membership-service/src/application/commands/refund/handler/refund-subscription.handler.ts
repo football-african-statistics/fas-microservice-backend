@@ -27,7 +27,8 @@ export class RefundSubscriptionHandler implements ICommandHandler<RefundSubscrip
 
     const subscription = await this.subscriptionRepo.findOne({ where: { id: subscriptionId } });
     if (!subscription) throw new NotFoundException('Subscription not found');
-    if (subscription.status !== 'ACTIVE') throw new BadRequestException('Only active subscriptions can be refunded');
+    if (subscription.status !== 'ACTIVE')
+      throw new BadRequestException('Only active subscriptions can be refunded');
 
     const payment = await this.paymentRepo.findOne({
       where: { subscriptionId, paymentStatus: 'COMPLETED' },
@@ -38,6 +39,11 @@ export class RefundSubscriptionHandler implements ICommandHandler<RefundSubscrip
     // Only card payments can be refunded
     if (payment.paymentGateway !== 'PAYIT_CARD') {
       throw new BadRequestException('Refunds are only supported for card payments');
+    }
+
+    // A completed payment must carry the gateway transaction id (set on callback).
+    if (!payment.gatewayTxId) {
+      throw new BadRequestException('Payment has no gateway transaction id to refund');
     }
 
     // Call Payit refund API

@@ -12,6 +12,16 @@ import {
 import slugify from 'slugify';
 import { CityOrmEntity } from './city.orm-entity';
 
+/**
+ * Postgres `numeric` se materializa como `string` en el driver. Este transformer
+ * lo convierte a `number` al leer (y deja pasar el number al escribir) para que
+ * el campo exponga un Float coherente en GraphQL.
+ */
+const numericTransformer = {
+  to: (value?: number | null) => value,
+  from: (value?: string | null) => (value === null || value === undefined ? value : Number(value)),
+};
+
 @Entity('stadiums')
 export class StadiumOrmEntity {
   @PrimaryGeneratedColumn('uuid', { name: 'stadium_id' })
@@ -29,6 +39,26 @@ export class StadiumOrmEntity {
 
   @Column({ nullable: true })
   capacity?: number;
+
+  @Column({
+    type: 'numeric',
+    precision: 9,
+    scale: 6,
+    nullable: true,
+    transformer: numericTransformer,
+    comment: 'Latitud en grados decimales (WGS84), rango [-90, 90]',
+  })
+  latitude?: number;
+
+  @Column({
+    type: 'numeric',
+    precision: 9,
+    scale: 6,
+    nullable: true,
+    transformer: numericTransformer,
+    comment: 'Longitud en grados decimales (WGS84), rango [-180, 180]',
+  })
+  longitude?: number;
 
   @Column({ type: 'text', nullable: true })
   slug!: string;
