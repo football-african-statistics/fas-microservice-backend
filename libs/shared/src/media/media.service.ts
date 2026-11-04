@@ -22,6 +22,25 @@ export interface UploadUrlResult {
   publicUrl: string;
 }
 
+/**
+ * TTL (segundos) de las URLs/cookies firmadas por tipo de recurso (OBS-15).
+ * Se diferencian a propósito: el manifest se refresca seguido y vive poco; los
+ * segmentos duran algo más para cubrir el buffer de reproducción; las imágenes
+ * aguantan más al ser estáticas. Ajustables por env sin redeploy.
+ */
+export const SIGNED_URL_TTL = {
+  /** Manifest HLS (.m3u8). */
+  manifest: 300,
+  /** Segmentos de video (.ts). */
+  segment: 600,
+  /** Imágenes y documentos (lectura estática). */
+  image: 3600,
+  /** Ticket de reproducción (cookies que cubren todo el prefijo HLS de un partido). */
+  playback: 7200,
+} as const;
+
+export type SignedResourceKind = keyof typeof SIGNED_URL_TTL;
+
 @Injectable()
 export class MediaService {
   private readonly logger = new Logger(MediaService.name);
@@ -34,6 +53,8 @@ export class MediaService {
   // CloudFront signed URL/cookie signing (for protected HLS video delivery).
   private readonly cfKeyPairId?: string;
   private readonly cfPrivateKey?: string;
+  /** TTL firmados por tipo de recurso; defaults de SIGNED_URL_TTL, override por env. */
+  private readonly ttl: Record<SignedResourceKind, number>;
 
   constructor(private readonly config: ConfigService) {
     this.region = this.config.get('AWS_REGION', 'eu-west-3');
@@ -44,6 +65,13 @@ export class MediaService {
     // The private key is PEM. Support a literal env with escaped newlines.
     const rawKey = this.config.get<string>('CLOUDFRONT_PRIVATE_KEY');
     this.cfPrivateKey = rawKey ? rawKey.replace(/\\n/g, '\n') : undefined;
+
+    this.ttl = {
+      manifest: this.config.get<number>('SIGNED_TTL_MANIFEST', SIGNED_URL_TTL.manifest),
+      segment: this.config.get<number>('SIGNED_TTL_SEGMENT', SIGNED_URL_TTL.segment),
+      image: this.config.get<number>('SIGNED_TTL_IMAGE', SIGNED_URL_TTL.image),
+      playback: this.config.get<number>('SIGNED_TTL_PLAYBACK', SIGNED_URL_TTL.playback),
+    };
 
     this.s3 = new S3Client({
       region: this.region,
@@ -106,9 +134,9 @@ export class MediaService {
   /**
    * Generate a presigned URL for reading a private file.
    * @param key - S3 key
-   * @param expiresIn - seconds (default 1 hour)
+   * @param expiresIn - seconds (default: TTL de imágenes/documentos, OBS-15)
    */
-  async getReadUrl(key: string, expiresIn = 3600): Promise<string> {
+  async getReadUrl(key: string, expiresIn = this.ttl.image): Promise<string> {
     const command = new GetObjectCommand({
       Bucket: this.bucket,
       Key: key,
@@ -268,6 +296,16 @@ export class MediaService {
 
   // ─── CloudFront protected delivery (HLS video) ──────────────────────────────
 
+  /** TTL (segundos) del ticket de reproducción de video HLS. */
+  get playbackTicketTtl(): number {
+    return this.ttl.playback;
+  }
+
+  /** TTL (segundos) de los segmentos .ts firmados. */
+  get segmentTtl(): number {
+    return this.ttl.segment;
+  }
+
   /** True si hay configuración suficiente para firmar con CloudFront. */
   canSignCloudFront(): boolean {
     return Boolean(this.cdnUrl && this.cfKeyPairId && this.cfPrivateKey);
@@ -295,7 +333,7 @@ export class MediaService {
    */
   getSignedCookies(
     resourcePathPattern: string,
-    expiresIn = 7200,
+    expiresIn = this.ttl.playback,
   ): Array<{ name: string; value: string }> {
     this.assertCfConfig();
     const base = this.cdnUrl!.replace(/\/$/, '');
@@ -329,7 +367,7 @@ export class MediaService {
    * thumbnail). Para HLS se suele usar junto con cookies: la URL del manifest
    * firmada + cookies que cubren los segmentos.
    */
-  getSignedCloudFrontUrl(key: string, expiresIn = 7200): string {
+  getSignedCloudFrontUrl(key: string, expiresIn = this.ttl.segment): string {
     this.assertCfConfig();
     const base = this.cdnUrl!.replace(/\/$/, '');
     const url = `${base}/${key.replace(/^\//, '')}`;
@@ -390,7 +428,7 @@ export class MediaService {
    */
   async buildSignedHlsPackage(
     playbackKey: string,
-    expiresIn = 7200,
+    expiresIn = this.ttl.segment,
   ): Promise<{ master: string; renditions: Array<{ content: string }> }> {
     this.assertCfConfig();
 

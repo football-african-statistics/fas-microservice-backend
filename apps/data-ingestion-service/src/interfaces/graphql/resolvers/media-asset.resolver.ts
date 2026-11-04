@@ -45,7 +45,6 @@ const DEFAULT_PLAYBACK_ROLES = [
   'SCOUT',
   'ACADEMY',
 ];
-const PLAYBACK_TICKET_TTL = 7200; // 2h — cubre un partido completo
 
 @ObjectType()
 class MediaAssetsResponse extends Paginated(MediaAssetType) {}
@@ -246,13 +245,11 @@ export class MediaAssetResolver {
         'La entrega protegida de video no está configurada en este entorno.',
       );
     }
-    const cookies = this.mediaService.getSignedCookies(
-      `${asset.playbackPrefix}/*`,
-      PLAYBACK_TICKET_TTL,
-    );
+    const ttl = this.mediaService.playbackTicketTtl;
+    const cookies = this.mediaService.getSignedCookies(`${asset.playbackPrefix}/*`, ttl);
     const manifestUrl = this.mediaService.getCdnUrl(asset.playbackKey!);
 
-    return { manifestUrl, cookies, expiresIn: PLAYBACK_TICKET_TTL };
+    return { manifestUrl, cookies, expiresIn: ttl };
   }
 
   /**
@@ -300,15 +297,14 @@ export class MediaAssetResolver {
         'La entrega protegida de video no está configurada en este entorno.',
       );
     }
-    const pkg = await this.mediaService.buildSignedHlsPackage(
-      asset.playbackKey,
-      PLAYBACK_TICKET_TTL,
-    );
+    // Los segmentos .ts se firman con el TTL de segmento (OBS-15).
+    const ttl = this.mediaService.segmentTtl;
+    const pkg = await this.mediaService.buildSignedHlsPackage(asset.playbackKey, ttl);
 
     return {
       master: pkg.master,
       renditions: pkg.renditions,
-      expiresIn: PLAYBACK_TICKET_TTL,
+      expiresIn: ttl,
     };
   }
 }
