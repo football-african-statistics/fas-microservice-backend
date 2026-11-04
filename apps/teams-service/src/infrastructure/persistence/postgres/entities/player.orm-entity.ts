@@ -7,6 +7,7 @@ import {
   ManyToOne,
   OneToMany,
   JoinColumn,
+  Index,
 } from 'typeorm';
 import type { Relation } from 'typeorm';
 import type { TeamOrmEntity } from './team.orm-entity';
@@ -14,6 +15,15 @@ import { PlayerInternationalCapOrmEntity } from './player-international-cap.orm-
 import { PlayerAchievementOrmEntity } from './player-achievement.orm-entity';
 import { PlayerAttributeScoreOrmEntity } from './player-attribute-score.orm-entity';
 
+/**
+ * Un dorsal no se repite dentro de un mismo equipo. Índice parcial: los
+ * jugadores sin equipo o sin dorsal no participan. El nombre lo usa
+ * application/commands/player/shirt-number.ts para traducir la violación.
+ */
+@Index('UQ_player_team_shirt_number', ['teamId', 'shirtNumber'], {
+  unique: true,
+  where: '"team_id" IS NOT NULL AND "shirt_number" IS NOT NULL',
+})
 @Entity('player')
 export class PlayerOrmEntity {
   @PrimaryGeneratedColumn('uuid', { name: 'player_id' })

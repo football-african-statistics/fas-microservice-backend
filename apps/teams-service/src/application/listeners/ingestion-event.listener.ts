@@ -10,6 +10,10 @@ import {
   MediaService,
 } from '@fas/shared';
 import { CreatePlayerCommand } from '@application/commands/player/create-player.command';
+import {
+  findShirtNumberHolder,
+  releaseShirtNumber,
+} from '@application/commands/player/shirt-number';
 import { CreateCoachCommand } from '@application/commands/coach/create-coach.command';
 import { CreateRefereeCommand } from '@application/commands/referee/create-referee.command';
 import { CreateRefereeEvaluationCommand } from '@application/commands/referee-evaluation/create-referee-evaluation.command';
@@ -129,7 +133,7 @@ export class IngestionEventListener implements OnModuleInit {
       nationality: this.nationality(data.nationality),
       position: this.playerRole(data.position),
       teamId,
-      shirtNumber: this.asNumber(data.shirtNumber),
+      shirtNumber: await this.cvShirtNumber(teamId, this.asNumber(data.shirtNumber)),
       heightCm: this.asNumber(data.heightCm),
       weightKg: this.asNumber(data.weightKg),
       preferredFoot: this.preferredFoot(data.preferredFoot),
@@ -188,8 +192,56 @@ export class IngestionEventListener implements OnModuleInit {
    */
   private async applyCurrentClub(playerId: string, teamId?: string): Promise<void> {
     if (!teamId) return;
-    await this.playerRepo.update({ id: playerId }, { teamId });
+    const player = await this.playerRepo.findOne({ where: { id: playerId } });
+    const patch: Partial<PlayerOrmEntity> = { teamId };
+    // Al cambiar de club, si su dorsal ya está ocupado en el destino lo pierde
+    // (un CV no es fuente autoritativa del dorsal del equipo).
+    if (
+      player &&
+      player.teamId !== teamId &&
+      (await findShirtNumberHolder(this.playerRepo, teamId, player.shirtNumber, playerId))
+    ) {
+      patch.shirtNumber = null as unknown as number;
+      this.logger.warn(
+        `Player ${playerId}: dorsal ${player.shirtNumber} ocupado en el club ${teamId}; se deja sin dorsal`,
+      );
+    }
+    await this.playerRepo.update({ id: playerId }, patch);
     this.logger.log(`Set current club ${teamId} on player ${playerId}`);
+  }
+
+  /**
+   * La planilla de equipo (SQUAD_LIST) es la fuente autoritativa del dorsal:
+   * si otro jugador del equipo lo tenía (p. ej. intercambio de números entre
+   * temporadas), lo pierde para que la importación no choque con el índice único.
+   */
+  private async claimSquadShirtNumber(
+    teamId?: string | null,
+    shirtNumber?: number | null,
+    playerId?: string,
+  ): Promise<void> {
+    if (!teamId || shirtNumber === null || shirtNumber === undefined) return;
+    const released = await releaseShirtNumber(this.playerRepo, teamId, shirtNumber, playerId);
+    if (released > 0) {
+      this.logger.warn(
+        `SQUAD_LIST: dorsal ${shirtNumber} reasignado en el equipo ${teamId}; ` +
+          `${released} jugador(es) quedaron sin dorsal`,
+      );
+    }
+  }
+
+  /**
+   * Dorsal para un jugador nuevo creado desde un CV: si ya está ocupado en el
+   * club, se crea sin dorsal en lugar de hacer fallar la ingesta.
+   */
+  private async cvShirtNumber(teamId?: string, shirtNumber?: number): Promise<number | undefined> {
+    if (await findShirtNumberHolder(this.playerRepo, teamId, shirtNumber)) {
+      this.logger.warn(
+        `PLAYER_CV: dorsal ${shirtNumber} ya ocupado en el club ${teamId}; se crea sin dorsal`,
+      );
+      return undefined;
+    }
+    return shirtNumber;
   }
 
   private isUuid(value?: string): value is string {
@@ -363,6 +415,22 @@ export class IngestionEventListener implements OnModuleInit {
         if (shirtNumber !== undefined) patch.shirtNumber = shirtNumber;
         if (position) patch.position = position;
         if (Object.keys(patch).length > 0) {
+          const targetTeam = patch.teamId ?? existing.teamId;
+          if (shirtNumber !== undefined) {
+            // La planilla indica el dorsal: lo reclama en el equipo.
+            await this.claimSquadShirtNumber(targetTeam, shirtNumber, existing.id);
+          } else if (
+            targetTeam !== existing.teamId &&
+            (await findShirtNumberHolder(
+              this.playerRepo,
+              targetTeam,
+              existing.shirtNumber,
+              existing.id,
+            ))
+          ) {
+            // Cambia de equipo sin dorsal en la planilla y el suyo está ocupado.
+            patch.shirtNumber = null as unknown as number;
+          }
           await this.playerRepo.update({ id: existing.id }, patch);
         }
         reused++;
@@ -378,6 +446,7 @@ export class IngestionEventListener implements OnModuleInit {
         teamId,
         shirtNumber,
       };
+      await this.claimSquadShirtNumber(teamId, shirtNumber);
       await this.commandBus.execute(new CreatePlayerCommand(input));
       created++;
     }
