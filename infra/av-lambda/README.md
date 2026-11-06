@@ -72,3 +72,58 @@ función — sin tocar la CDN de ClamAV ni la infra.
   bucket ya tenía otras notificaciones, fusiónalas a mano.
 - `MAX_BYTES` conviene si subes vídeos grandes y quieres acotar tiempo/memoria
   de la Lambda (escaneo de cabecera).
+
+## Ciclo de vida de los objetos en cuarentena (S3)
+
+Cuando ClamAV detecta una amenaza, el handler mueve el objeto al prefijo
+`quarantine/` (y etiqueta el original con `av-status=INFECTED` antes de
+retirarlo). Esos objetos infectados NO deben acumularse indefinidamente en el
+bucket. Se gobiernan con una **S3 Lifecycle rule** en el bucket de media
+(`fas-platform-media-<account-id>`):
+
+| Regla | Prefijo | Acción |
+|---|---|---|
+| `expire-quarantined-infected` | `quarantine/` | Expira (borra) los objetos a los **30 días**; versiones no actuales a los **7 días**. |
+| `abort-incomplete-multipart-uploads` | (todo el bucket) | Aborta subidas multipart incompletas a los **7 días** (higiene/coste). |
+
+Los 30 días dan margen para análisis forense o auditoría del incidente antes de
+purgar el archivo malicioso. Ajusta el plazo según tu política de retención.
+
+Aplicar / revisar la regla (idempotente):
+
+```bash
+# Ver la configuración actual
+aws s3api get-bucket-lifecycle-configuration \
+  --bucket fas-platform-media-<account-id> --profile fasdev --region eu-west-3
+
+# Aplicar (reemplaza TODA la configuración de lifecycle del bucket)
+aws s3api put-bucket-lifecycle-configuration \
+  --bucket fas-platform-media-<account-id> --profile fasdev --region eu-west-3 \
+  --lifecycle-configuration file://lifecycle.json
+```
+
+`lifecycle.json`:
+
+```json
+{
+  "Rules": [
+    {
+      "ID": "expire-quarantined-infected",
+      "Filter": { "Prefix": "quarantine/" },
+      "Status": "Enabled",
+      "Expiration": { "Days": 30 },
+      "NoncurrentVersionExpiration": { "NoncurrentDays": 7 }
+    },
+    {
+      "ID": "abort-incomplete-multipart-uploads",
+      "Filter": { "Prefix": "" },
+      "Status": "Enabled",
+      "AbortIncompleteMultipartUpload": { "DaysAfterInitiation": 7 }
+    }
+  ]
+}
+```
+
+> Nota: `put-bucket-lifecycle-configuration` **reemplaza** toda la configuración
+> de lifecycle del bucket. Si añades reglas nuevas, incluye también las
+> existentes en el mismo documento.

@@ -682,9 +682,12 @@ CREATE INDEX idx_categories_sorting ON subscription_categories(ui_sort_order ASC
 -- ===========================================================================
 
 -- 1. Crear Tabla Maestra de Usuarios
+-- La autenticación la gestiona AWS Cognito (user pool). Esta tabla es el espejo
+-- local del usuario: `cognito_sub` es el identificador estable del usuario en
+-- Cognito (el claim `sub`), usado para enlazar el perfil con la identidad.
 CREATE TABLE USERS (
     user_id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    auth_provider_id VARCHAR(128) NOT NULL UNIQUE,
+    cognito_sub VARCHAR(128) NOT NULL UNIQUE, -- AWS Cognito user "sub" (identidad)
     email VARCHAR(150) NOT NULL UNIQUE,
     first_name VARCHAR(75) NOT NULL,
     last_name VARCHAR(75) NOT NULL,
@@ -735,7 +738,8 @@ CREATE TABLE subscription_payments (
 -- ===========================================================================
 
 -- Optimiza los procesos de login del backend NestJS para validar accesos en microsegundos
-CREATE INDEX idx_users_auth_lookup ON USERS(auth_provider_id);
+-- (lookup por el sub de Cognito tras verificar el token del user pool).
+CREATE INDEX idx_users_auth_lookup ON USERS(cognito_sub);
 CREATE INDEX idx_user_subs_active ON user_subscriptions(user_id) WHERE status = 'ACTIVE';
 
 -- Optimiza consultas financieras de reporte anual e histórico de facturación del usuario
