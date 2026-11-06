@@ -13,6 +13,7 @@ const mockRedisInstance = {
   setex: jest.fn().mockResolvedValue('OK'),
   del: jest.fn().mockResolvedValue(1),
   keys: jest.fn().mockResolvedValue([]),
+  on: jest.fn(),
 };
 
 jest.mock('ioredis', () => {
@@ -67,11 +68,7 @@ describe('RbacService', () => {
     it('should query Postgres on cache miss and return permissions', async () => {
       roleRepo.findOne.mockResolvedValue({
         code: 'CLUB_ADMIN',
-        permissions: [
-          { code: 'players:read' },
-          { code: 'players:create' },
-          { code: 'teams:read' },
-        ],
+        permissions: [{ code: 'players:read' }, { code: 'players:create' }, { code: 'teams:read' }],
       });
 
       const result = await service.getPermissionsForRole('CLUB_ADMIN');
@@ -171,14 +168,23 @@ describe('RbacService', () => {
   });
 
   describe('invalidateRoleCache', () => {
-    it('should delete the Redis key for a role', async () => {
+    it('should delete the Redis key for a role when Redis is available', async () => {
+      // Simulate a successful connection (set by onModuleInit at runtime).
+      (service as any).redisAvailable = true;
       await service.invalidateRoleCache('CLUB_ADMIN');
       expect(mockRedisInstance.del).toHaveBeenCalledWith('rbac:role_permissions:CLUB_ADMIN');
+    });
+
+    it('should no-op when Redis is unavailable', async () => {
+      (service as any).redisAvailable = false;
+      await service.invalidateRoleCache('CLUB_ADMIN');
+      expect(mockRedisInstance.del).not.toHaveBeenCalled();
     });
   });
 
   describe('invalidateAllCache', () => {
-    it('should delete all RBAC keys from Redis', async () => {
+    it('should delete all RBAC keys from Redis when available', async () => {
+      (service as any).redisAvailable = true;
       mockRedisInstance.keys.mockResolvedValue([
         'rbac:role_permissions:CLUB_ADMIN',
         'rbac:role_permissions:PUBLIC',
@@ -191,6 +197,7 @@ describe('RbacService', () => {
     });
 
     it('should not call del when no keys exist', async () => {
+      (service as any).redisAvailable = true;
       mockRedisInstance.keys.mockResolvedValue([]);
       await service.invalidateAllCache();
       expect(mockRedisInstance.del).not.toHaveBeenCalled();

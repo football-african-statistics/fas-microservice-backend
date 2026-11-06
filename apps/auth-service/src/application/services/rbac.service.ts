@@ -14,6 +14,8 @@ const CACHE_PREFIX = 'rbac:role_permissions:';
 export class RbacService implements OnModuleInit {
   private redis: Redis;
 
+  private redisAvailable = false;
+
   constructor(
     @InjectRepository(RoleOrmEntity)
     private readonly roleRepo: Repository<RoleOrmEntity>,
@@ -21,18 +23,31 @@ export class RbacService implements OnModuleInit {
     private readonly userRoleRepo: Repository<UserRoleOrmEntity>,
     @InjectRepository(PermissionOrmEntity)
     private readonly permissionsRepository: Repository<PermissionOrmEntity>,
-    private readonly config: ConfigService
+    private readonly config: ConfigService,
   ) {
     this.redis = new Redis({
       host: config.get('redis.host', 'localhost'),
       port: config.get<number>('redis.port', 6379),
       lazyConnect: true,
+      maxRetriesPerRequest: 1,
+      connectTimeout: 3000,
+    });
+    // Never let an unhandled Redis 'error' event crash the process. RBAC
+    // degrades gracefully to Postgres when the cache is unavailable.
+    this.redis.on('error', () => {
+      this.redisAvailable = false;
     });
   }
 
   async onModuleInit() {
-    await this.redis.connect();
-    await this.warmupCache();
+    try {
+      await this.redis.connect();
+      this.redisAvailable = true;
+      await this.warmupCache();
+    } catch {
+      this.redisAvailable = false;
+      console.warn('[RbacService] Redis unavailable, serving permissions from Postgres only');
+    }
   }
 
   /**
@@ -44,16 +59,20 @@ export class RbacService implements OnModuleInit {
       relations: ['permissions'],
     });
 
-    for (const role of roles) {
-      const permissions = role.permissions.map((p) => p.code);
-      await this.redis.setex(
-        `${CACHE_PREFIX}${role.code}`,
-        CACHE_TTL,
-        JSON.stringify(permissions),
-      );
+    try {
+      for (const role of roles) {
+        const permissions = role.permissions.map((p) => p.code);
+        await this.redis.setex(
+          `${CACHE_PREFIX}${role.code}`,
+          CACHE_TTL,
+          JSON.stringify(permissions),
+        );
+      }
+      console.log(`[RbacService] Cache warmed: ${roles.length} roles loaded into Redis`);
+    } catch {
+      this.redisAvailable = false;
+      console.warn('[RbacService] Cache warmup skipped: Redis unavailable');
     }
-
-    console.log(`[RbacService] Cache warmed: ${roles.length} roles loaded into Redis`);
   }
 
   /**
@@ -66,10 +85,16 @@ export class RbacService implements OnModuleInit {
 
     const cacheKey = `${CACHE_PREFIX}${roleCode}`;
 
-    // Try Redis cache
-    const cached = await this.redis.get(cacheKey);
-    if (cached) {
-      return JSON.parse(cached);
+    // Try Redis cache (best-effort; fall through to Postgres on any failure)
+    if (this.redisAvailable) {
+      try {
+        const cached = await this.redis.get(cacheKey);
+        if (cached) {
+          return JSON.parse(cached);
+        }
+      } catch {
+        this.redisAvailable = false;
+      }
     }
 
     // Cache miss — query Postgres
@@ -82,8 +107,14 @@ export class RbacService implements OnModuleInit {
 
     const permissions = role.permissions.map((p) => p.code);
 
-    // Store in Redis with TTL
-    await this.redis.setex(cacheKey, CACHE_TTL, JSON.stringify(permissions));
+    // Store in Redis with TTL (best-effort)
+    if (this.redisAvailable) {
+      try {
+        await this.redis.setex(cacheKey, CACHE_TTL, JSON.stringify(permissions));
+      } catch {
+        this.redisAvailable = false;
+      }
+    }
 
     return permissions;
   }
@@ -154,16 +185,26 @@ export class RbacService implements OnModuleInit {
    * Invalidate cache for a role (call after admin edits role_permissions).
    */
   async invalidateRoleCache(roleCode: string): Promise<void> {
-    await this.redis.del(`${CACHE_PREFIX}${roleCode}`);
+    if (!this.redisAvailable) return;
+    try {
+      await this.redis.del(`${CACHE_PREFIX}${roleCode}`);
+    } catch {
+      this.redisAvailable = false;
+    }
   }
 
   /**
    * Invalidate all RBAC cache.
    */
   async invalidateAllCache(): Promise<void> {
-    const keys = await this.redis.keys(`${CACHE_PREFIX}*`);
-    if (keys.length > 0) {
-      await this.redis.del(...keys);
+    if (!this.redisAvailable) return;
+    try {
+      const keys = await this.redis.keys(`${CACHE_PREFIX}*`);
+      if (keys.length > 0) {
+        await this.redis.del(...keys);
+      }
+    } catch {
+      this.redisAvailable = false;
     }
   }
 }
