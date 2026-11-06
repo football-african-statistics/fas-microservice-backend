@@ -1,24 +1,23 @@
 import { registerEnumType } from '@nestjs/graphql';
 
 /**
- * Lifecycle / moderation status of a media asset.
- * PENDING  → recién registrado, aún no moderado (y a futuro, aún no escaneado por AV).
- * CLEAN    → escaneo antivirus OK (reservado para FP-76; hoy opcional).
- * INFECTED → el escaneo antivirus detectó amenaza (FP-76).
- * APPROVED → moderación manual aprobada (FP-64).
- * REJECTED → moderación manual rechazada (FP-64).
+ * Moderation status of a media asset (FP-64). Single responsibility: human
+ * moderation lifecycle only. The antivirus verdict lives in its own `avStatus`
+ * field (see AvStatus) and transcoding in `transcodeStatus` (MediaTranscodeStatus);
+ * those dimensions are orthogonal and must not be conflated here.
+ * PENDING  → registrado, pendiente de moderación.
+ * APPROVED → moderación manual aprobada.
+ * REJECTED → moderación manual rechazada.
  */
 export enum MediaAssetStatus {
   PENDING = 'PENDING',
-  CLEAN = 'CLEAN',
-  INFECTED = 'INFECTED',
   APPROVED = 'APPROVED',
   REJECTED = 'REJECTED',
 }
 
 registerEnumType(MediaAssetStatus, {
   name: 'MediaAssetStatus',
-  description: 'Estado de moderación / ciclo de vida de un asset multimedia',
+  description: 'Estado de moderación de un asset multimedia',
 });
 
 /**
