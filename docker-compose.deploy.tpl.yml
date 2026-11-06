@@ -45,6 +45,11 @@ services:
     environment:
       - NODE_ENV=${NODE_ENV}
       - PORT=3001
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+    depends_on:
+      redis:
+        condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:3001/graphql --post-data='{\"query\":\"{__typename}\"}' --header='Content-Type: application/json' || exit 1"]
       interval: 15s
