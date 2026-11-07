@@ -75,15 +75,17 @@ función — sin tocar la CDN de ClamAV ni la infra.
 
 ## Ciclo de vida de los objetos en cuarentena (S3)
 
-Cuando ClamAV detecta una amenaza, el handler mueve el objeto al prefijo
-`quarantine/` (y etiqueta el original con `av-status=INFECTED` antes de
-retirarlo). Esos objetos infectados NO deben acumularse indefinidamente en el
-bucket. Se gobiernan con una **S3 Lifecycle rule** en el bucket de media
+Cuando ClamAV detecta una amenaza, el handler **copia** el objeto a
+`quarantine/<key-original>`, etiqueta la copia con `av-status=INFECTED` (y la
+firma detectada) y **borra el original**. La Lambda ignora el prefijo
+`quarantine/` (`SKIP_PREFIXES`), así que no re-escanea lo ya aislado. Esos
+objetos infectados NO deben acumularse indefinidamente en el bucket. Se
+gobiernan con una **S3 Lifecycle rule** en el bucket de media
 (`fas-platform-media-<account-id>`):
 
 | Regla | Prefijo | Acción |
 |---|---|---|
-| `expire-quarantined-infected` | `quarantine/` | Expira (borra) los objetos a los **30 días**; versiones no actuales a los **7 días**. |
+| `expire-quarantined-infected` | `quarantine/` | Expira (borra) los objetos a los **30 días**. Incluye `NoncurrentVersionExpiration` de **7 días** como salvaguarda: el bucket hoy **no tiene versionado**, así que sólo aplicaría si se activa. |
 | `abort-incomplete-multipart-uploads` | (todo el bucket) | Aborta subidas multipart incompletas a los **7 días** (higiene/coste). |
 
 Los 30 días dan margen para análisis forense o auditoría del incidente antes de
