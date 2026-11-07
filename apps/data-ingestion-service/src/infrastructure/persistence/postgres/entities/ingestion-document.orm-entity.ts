@@ -52,7 +52,11 @@ export class IngestionDocumentOrmEntity {
   })
   avSignature?: string;
 
-  @Column({ name: 'uploaded_by', nullable: true, comment: 'Email or userId of uploader' })
+  @Column({
+    name: 'uploaded_by',
+    nullable: true,
+    comment: 'Uploader user id (Cognito sub, no FK: lives in auth-service)',
+  })
   uploadedBy?: string;
 
   @Column({ type: 'text', name: 'ocr_raw_text', nullable: true, comment: 'Markdown from MinerU' })
@@ -75,7 +79,11 @@ export class IngestionDocumentOrmEntity {
   @Column({ type: 'text', name: 'review_notes', nullable: true })
   reviewNotes?: string;
 
-  @Column({ name: 'reviewed_by', nullable: true })
+  @Column({
+    name: 'reviewed_by',
+    nullable: true,
+    comment: 'Reviewer user id (Cognito sub, no FK: lives in auth-service)',
+  })
   reviewedBy?: string;
 
   @Column({ type: 'timestamptz', name: 'reviewed_at', nullable: true })

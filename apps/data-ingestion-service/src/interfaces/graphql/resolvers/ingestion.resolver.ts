@@ -36,9 +36,12 @@ export class IngestionResolver {
   })
   async upload(
     @Args('ingestionUploadInput') ingestionUploadInput: IngestionUploadInput,
-    @CurrentUser() user: { id: string },
+    @CurrentUser() user: { sub: string },
   ) {
-    return this.commandBus.execute(new UploadDocumentCommand({ ...ingestionUploadInput }, user.id));
+    // The JWT payload exposes `sub` (Cognito user id); there is no `id` field.
+    return this.commandBus.execute(
+      new UploadDocumentCommand({ ...ingestionUploadInput }, user.sub),
+    );
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
@@ -62,9 +65,9 @@ export class IngestionResolver {
   })
   async review(
     @Args('input') input: ReviewDocumentInput,
-    @CurrentUser() user: { email: string },
+    @CurrentUser() user: { sub: string },
   ): Promise<boolean> {
-    await this.commandBus.execute(new ReviewDocumentCommand(input, user.email));
+    await this.commandBus.execute(new ReviewDocumentCommand(input, user.sub));
     return true;
   }
 

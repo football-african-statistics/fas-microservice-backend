@@ -128,9 +128,10 @@ export class MediaAssetResolver {
   })
   async mediaAssetCreate(
     @Args('input') input: CreateMediaAssetInput,
-    @CurrentUser() user: { email?: string; id?: string },
+    @CurrentUser() user: { sub?: string },
   ) {
-    return this.commandBus.execute(new CreateMediaAssetCommand(input, user?.email ?? user?.id));
+    // Audit field: stable user id (Cognito sub), never the email (it can change).
+    return this.commandBus.execute(new CreateMediaAssetCommand(input, user?.sub));
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
@@ -153,10 +154,10 @@ export class MediaAssetResolver {
   })
   async mediaAssetApprove(
     @Args('id', { type: () => ID }) id: string,
-    @CurrentUser() user: { email?: string; id?: string },
+    @CurrentUser() user: { sub?: string },
   ) {
     return this.commandBus.execute(
-      new ModerateMediaAssetCommand(id, MediaAssetStatus.APPROVED, user?.email ?? user?.id),
+      new ModerateMediaAssetCommand(id, MediaAssetStatus.APPROVED, user?.sub),
     );
   }
 
@@ -168,11 +169,11 @@ export class MediaAssetResolver {
   })
   async mediaAssetReject(
     @Args('id', { type: () => ID }) id: string,
-    @CurrentUser() user: { email?: string; id?: string },
+    @CurrentUser() user: { sub?: string },
     @Args('reason', { type: () => String, nullable: true }) reason?: string,
   ) {
     return this.commandBus.execute(
-      new ModerateMediaAssetCommand(id, MediaAssetStatus.REJECTED, user?.email ?? user?.id, reason),
+      new ModerateMediaAssetCommand(id, MediaAssetStatus.REJECTED, user?.sub, reason),
     );
   }
 

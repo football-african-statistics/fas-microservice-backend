@@ -63,10 +63,18 @@ export class MediaAssetOrmEntity {
   @Column({ length: 255, nullable: true, comment: 'Texto alternativo / descripción' })
   caption?: string;
 
-  @Column({ name: 'uploaded_by', nullable: true, comment: 'Email o userId del que subió' })
+  @Column({
+    name: 'uploaded_by',
+    nullable: true,
+    comment: 'ID del usuario que subió (Cognito sub, sin FK: vive en auth-service)',
+  })
   uploadedBy?: string;
 
-  @Column({ name: 'reviewed_by', nullable: true, comment: 'Email del moderador (FP-64)' })
+  @Column({
+    name: 'reviewed_by',
+    nullable: true,
+    comment: 'ID del moderador (Cognito sub, sin FK: vive en auth-service) (FP-64)',
+  })
   reviewedBy?: string;
 
   @Column({ type: 'timestamptz', name: 'reviewed_at', nullable: true })
