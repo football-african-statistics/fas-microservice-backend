@@ -21,12 +21,12 @@ import { TranscodePollerService } from '@application/services/transcode-poller.s
 import { AvScanPollerService } from '@application/services/av-scan-poller.service';
 import { AvResultService } from '@application/services/av-result.service';
 import {
-  MineruAdapter,
+  OcrProviderFactory,
   DocumentNotifierGrpcAdapter,
   MediaStatusNotifierGrpcAdapter,
   LlmExtractorProvider,
 } from '@infrastructure/adapters';
-import { OCR_PROVIDER, DOCUMENT_NOTIFIER, MEDIA_STATUS_NOTIFIER } from '@domain/ports';
+import { DOCUMENT_NOTIFIER, MEDIA_STATUS_NOTIFIER } from '@domain/ports';
 
 import appConfig from '@infrastructure/config/app.config';
 import { typeOrmAsyncConfig } from '@infrastructure/config/typeorm.config';
@@ -47,7 +47,7 @@ import { typeOrmAsyncConfig } from '@infrastructure/config/typeorm.config';
     SharedModule.forRoot(),
   ],
   providers: [
-    { provide: OCR_PROVIDER, useClass: MineruAdapter },
+    OcrProviderFactory,
     LlmExtractorProvider,
     { provide: DOCUMENT_NOTIFIER, useClass: DocumentNotifierGrpcAdapter },
     { provide: MEDIA_STATUS_NOTIFIER, useClass: MediaStatusNotifierGrpcAdapter },
