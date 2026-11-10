@@ -1,6 +1,4 @@
-export { MineruV1Adapter } from './mineru/mineru-v1.adapter';
-export { MineruLegacyAdapter } from './mineru/mineru-legacy.adapter';
-export { OcrProviderFactory } from './ocr-provider.factory';
+export { MineruAdapter } from './mineru/mineru.adapter';
 export { Phi4ExtractorAdapter } from './phi4-extractor.adapter';
 export { BedrockExtractorAdapter } from './bedrock-extractor.adapter';
 export { DocumentNotifierGrpcAdapter } from './document-notifier.grpc.adapter';

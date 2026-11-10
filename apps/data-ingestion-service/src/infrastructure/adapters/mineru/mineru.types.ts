@@ -1,9 +1,8 @@
 /**
- * Response shapes of the MinerU servers we talk to. Only the fields we read are
- * declared; everything is optional because we validate at the boundary.
+ * Response shapes of the MinerU v1 API (`mineru-kit api-server`, MinerU >= 4.x).
+ * Only the fields we read are declared; everything is optional because we
+ * validate at the boundary.
  */
-
-// ─── v1 API (`mineru-kit api-server`, MinerU >= 4.x) ───
 
 export type MineruV1TaskStatus =
   | 'waiting-file'
@@ -37,16 +36,4 @@ export interface MineruV1Task {
   status?: MineruV1TaskStatus;
   files?: MineruV1File[];
   error?: MineruV1Error | null;
-}
-
-// ─── legacy API (`mineru-api`) ───
-
-export interface MineruLegacyTask {
-  task_id?: string;
-  status?: 'pending' | 'processing' | 'completed' | 'failed';
-  error?: string;
-}
-
-export interface MineruLegacyResult {
-  results?: Record<string, { md_content?: string; images?: Record<string, string> }>;
 }

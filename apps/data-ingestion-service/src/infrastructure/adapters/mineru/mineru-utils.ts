@@ -1,7 +1,7 @@
 import { ConfigService } from '@nestjs/config';
 import { OcrImage } from '@domain/ports/ocr-provider.interface';
 
-/** Settings shared by both MinerU adapters, read once from the environment. */
+/** MinerU connection settings, read once from the environment. */
 export interface MineruConnection {
   baseUrl: string;
   headers: Record<string, string>;

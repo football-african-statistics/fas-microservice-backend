@@ -1,4 +1,4 @@
-import { Logger } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import axios from 'axios';
 import { OcrProvider, OcrResult, OcrImage } from '@domain/ports/ocr-provider.interface';
@@ -32,8 +32,9 @@ const IMAGE_ENTRY = /(^|\/)images\/[^/]+$/i;
  *   4. GET  /v1/files/{file}/content            -> ZIP (markdown.md + images/)
  * Quality is chosen per request with MINERU_TIER; when unset the server picks.
  */
-export class MineruV1Adapter implements OcrProvider {
-  private readonly logger = new Logger(MineruV1Adapter.name);
+@Injectable()
+export class MineruAdapter implements OcrProvider {
+  private readonly logger = new Logger(MineruAdapter.name);
   private readonly conn: MineruConnection;
   private readonly tier?: MineruTier;
 
