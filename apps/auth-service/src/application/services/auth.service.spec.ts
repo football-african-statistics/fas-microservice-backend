@@ -16,6 +16,7 @@ describe('AuthService', () => {
       signUp: jest.fn(),
       confirmSignUp: jest.fn(),
       signIn: jest.fn(),
+      refreshTokens: jest.fn(),
       forgotPassword: jest.fn(),
       confirmForgotPassword: jest.fn(),
       verifyMfa: jest.fn(),
@@ -53,7 +54,12 @@ describe('AuthService', () => {
   describe('signUp', () => {
     it('should create user with valid role', async () => {
       authProvider.signUp.mockResolvedValue({ userSub: 'sub-123', confirmed: false });
-      userRepository.create.mockResolvedValue({ id: 'uuid', cognitoSub: 'sub-123', email: 'test@test.com', roles: ['CLUB_ADMIN'] });
+      userRepository.create.mockResolvedValue({
+        id: 'uuid',
+        cognitoSub: 'sub-123',
+        email: 'test@test.com',
+        roles: ['CLUB_ADMIN'],
+      });
 
       const result = await service.signUp({
         email: 'test@test.com',
@@ -63,7 +69,9 @@ describe('AuthService', () => {
 
       expect(result.userSub).toBe('sub-123');
       expect(authProvider.signUp).toHaveBeenCalled();
-      expect(userRepository.create).toHaveBeenCalledWith('sub-123', 'test@test.com', ['CLUB_ADMIN']);
+      expect(userRepository.create).toHaveBeenCalledWith('sub-123', 'test@test.com', [
+        'CLUB_ADMIN',
+      ]);
     });
 
     it('should throw BadRequestException for invalid role', async () => {
@@ -101,6 +109,20 @@ describe('AuthService', () => {
       rbacService.getAllPermissions.mockResolvedValue(mockPerms);
       const result = await service.getPermissions();
       expect(result).toEqual(mockPerms);
+    });
+  });
+
+  describe('refreshTokens', () => {
+    it('should delegate refreshTokens to authProvider', async () => {
+      const mockTokens = {
+        accessToken: 'new-acc',
+        idToken: 'new-id',
+        refreshToken: 'ref-token',
+      };
+      authProvider.refreshTokens.mockResolvedValue(mockTokens);
+      const result = await service.refreshTokens('ref-token', 'user@example.com');
+      expect(result).toEqual(mockTokens);
+      expect(authProvider.refreshTokens).toHaveBeenCalledWith('ref-token', 'user@example.com');
     });
   });
 });

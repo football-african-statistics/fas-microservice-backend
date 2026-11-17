@@ -109,6 +109,36 @@ export class CognitoAdapter implements AuthProvider {
     };
   }
 
+  async refreshTokens(refreshToken: string, username: string): Promise<AuthTokens> {
+    try {
+      const result = await this.client.send(
+        new InitiateAuthCommand({
+          ClientId: this.clientId,
+          AuthFlow: AuthFlowType.REFRESH_TOKEN_AUTH,
+          AuthParameters: {
+            REFRESH_TOKEN: refreshToken,
+            SECRET_HASH: this.secretHash(username),
+          },
+        }),
+      );
+
+      if (!result.AuthenticationResult) {
+        throw new UnauthorizedException('Failed to refresh tokens');
+      }
+
+      return {
+        accessToken: result.AuthenticationResult.AccessToken!,
+        idToken: result.AuthenticationResult.IdToken!,
+        refreshToken: result.AuthenticationResult.RefreshToken || refreshToken,
+      };
+    } catch (error: any) {
+      if (error instanceof UnauthorizedException) {
+        throw error;
+      }
+      throw new UnauthorizedException(error?.message || 'Invalid or expired refresh token');
+    }
+  }
+
   async forgotPassword(email: string): Promise<{ delivered: boolean }> {
     await this.client.send(
       new ForgotPasswordCommand({

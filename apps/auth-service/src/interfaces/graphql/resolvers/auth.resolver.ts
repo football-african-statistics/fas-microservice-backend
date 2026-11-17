@@ -14,6 +14,7 @@ import {
 import { SignUpInput } from '../inputs/signup.input';
 import { ConfirmSignUpInput } from '../inputs/confirm-signup.input';
 import { SignInInput } from '../inputs/signin.input';
+import { RefreshTokenInput } from '../inputs/refresh-token.input';
 import { ForgotPasswordInput } from '../inputs/forgot-password.input';
 import { ForgotPasswordConfirmInput } from '../inputs/confirm-forgot-password.input';
 import { VerifyMfaInput } from '../inputs/verify-mfa.input';
@@ -43,6 +44,14 @@ export class AuthResolver {
   @Mutation(() => SignInResponse, { name: 'signIn' })
   signIn(@Args('input') input: SignInInput): Promise<SignInResponse> {
     return this.authService.signIn(input);
+  }
+
+  @Mutation(() => AuthTokensResponse, {
+    name: 'refreshToken',
+    description: 'Exchange a valid Cognito refresh token for fresh access and id tokens.',
+  })
+  refreshToken(@Args('input') input: RefreshTokenInput): Promise<AuthTokensResponse> {
+    return this.authService.refreshTokens(input.refreshToken, input.email);
   }
 
   @Mutation(() => ConfirmResponse, { name: 'forgotPassword' })

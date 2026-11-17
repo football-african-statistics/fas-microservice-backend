@@ -10,6 +10,7 @@ export interface AuthProvider {
   signUp(credentials: SignUpCredentials): Promise<SignUpResult>;
   confirmSignUp(email: string, code: string): Promise<{ confirmed: boolean }>;
   signIn(credentials: SignInCredentials): Promise<SignInResult>;
+  refreshTokens(refreshToken: string, username: string): Promise<AuthTokens>;
   forgotPassword(email: string): Promise<{ delivered: boolean }>;
   confirmForgotPassword(
     email: string,

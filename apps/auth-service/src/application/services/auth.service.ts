@@ -35,6 +35,10 @@ export class AuthService {
     return this.authProvider.signIn(credentials);
   }
 
+  refreshTokens(refreshToken: string, username: string) {
+    return this.authProvider.refreshTokens(refreshToken, username);
+  }
+
   forgotPassword(email: string) {
     return this.authProvider.forgotPassword(email);
   }
