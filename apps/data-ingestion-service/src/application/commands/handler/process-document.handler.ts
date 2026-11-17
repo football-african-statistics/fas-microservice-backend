@@ -42,10 +42,12 @@ export class ProcessDocumentHandler implements ICommandHandler<ProcessDocumentCo
     // Enqueue job. 5 intentos con backoff exponencial: cubre el caso de carrera
     // en que el veredicto AV pase a CLEAN justo tras encolar (defensa en
     // profundidad del worker reintentando mientras el escaneo termina).
+    // jobId = id del documento: deduplica si llegan varios eventos CLEAN (el
+    // auto-proceso event-driven + un reintento manual + el poller de respaldo).
     await this.queue.add(
       'process',
       { documentId: doc.id },
-      { attempts: 5, backoff: { type: 'exponential', delay: 5000 } },
+      { jobId: doc.id, attempts: 5, backoff: { type: 'exponential', delay: 5000 } },
     );
 
     return { documentId: doc.id, status: 'QUEUED' };

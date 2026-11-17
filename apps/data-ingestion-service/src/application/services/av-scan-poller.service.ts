@@ -5,6 +5,8 @@ import { Repository } from 'typeorm';
 import { MediaService, AvStatus } from '@fas/shared';
 import { AvResultService } from './av-result.service';
 import { MediaAssetOrmEntity } from '@infrastructure/persistence/postgres/entities/media-asset.orm-entity';
+import { IngestionDocumentOrmEntity } from '@infrastructure/persistence/postgres/entities/ingestion-document.orm-entity';
+import { DocumentStatus } from '@domain/enums';
 
 /**
  * Reconciliación de respaldo del veredicto antivirus (OBS-13). El camino
@@ -24,6 +26,8 @@ export class AvScanPollerService {
   constructor(
     @InjectRepository(MediaAssetOrmEntity)
     private readonly repo: Repository<MediaAssetOrmEntity>,
+    @InjectRepository(IngestionDocumentOrmEntity)
+    private readonly docRepo: Repository<IngestionDocumentOrmEntity>,
     private readonly mediaService: MediaService,
     private readonly avResult: AvResultService,
   ) {}
@@ -42,6 +46,22 @@ export class AvScanPollerService {
         await this.resolveOne(asset).catch((err) =>
           this.logger.warn(`AV poll failed for asset ${asset.id}: ${err.message}`),
         );
+      }
+
+      // Documentos de ingesta (OCR) aún sin procesar: si se perdió el evento
+      // SQS del antivirus, reconciliamos releyendo sus etiquetas y arrancando
+      // el OCR si ya están limpios. `reconcileDocument` es idempotente y solo
+      // actúa sobre documentos en UPLOADED.
+      const docs = await this.docRepo.find({
+        where: { status: DocumentStatus.UPLOADED },
+        take: 50,
+      });
+      for (const doc of docs) {
+        await this.avResult
+          .reconcileDocument(doc)
+          .catch((err) =>
+            this.logger.warn(`AV poll failed for document ${doc.id}: ${err.message}`),
+          );
       }
     } finally {
       this.running = false;

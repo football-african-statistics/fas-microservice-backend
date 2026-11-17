@@ -1,12 +1,14 @@
 import { Injectable, Logger, Inject } from '@nestjs/common';
+import { CommandBus } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { AvStatus, MediaAssetKind, MediaTranscodeStatus } from '@fas/shared';
+import { AvStatus, MediaAssetKind, MediaService, MediaTranscodeStatus } from '@fas/shared';
 import { TranscodeService } from './transcode.service';
 import { MediaAssetOrmEntity } from '@infrastructure/persistence/postgres/entities/media-asset.orm-entity';
 import { IngestionDocumentOrmEntity } from '@infrastructure/persistence/postgres/entities/ingestion-document.orm-entity';
 import { DocumentStatus } from '@domain/enums';
 import { MEDIA_STATUS_NOTIFIER, MediaStatusNotifier } from '@domain/ports';
+import { ProcessDocumentCommand } from '@application/commands/process-document.command';
 
 /**
  * Lógica única de aplicación del veredicto antivirus a un media asset, usada
@@ -25,9 +27,11 @@ export class AvResultService {
     private readonly repo: Repository<MediaAssetOrmEntity>,
     @InjectRepository(IngestionDocumentOrmEntity)
     private readonly docRepo: Repository<IngestionDocumentOrmEntity>,
+    private readonly mediaService: MediaService,
     private readonly transcodeService: TranscodeService,
     @Inject(MEDIA_STATUS_NOTIFIER)
     private readonly notifier: MediaStatusNotifier,
+    private readonly commandBus: CommandBus,
   ) {}
 
   /** Aplica CLEAN/INFECTED/ERROR a un asset ya cargado. */
@@ -55,57 +59,120 @@ export class AvResultService {
     signature?: string,
   ): Promise<boolean> {
     const asset = await this.repo.findOne({ where: { s3Key } });
-    if (!asset) {
-      // No es un media asset: puede ser un documento de ingesta (OCR).
-      if (await this.applyToDocument(s3Key, status, signature)) return true;
-      this.logger.warn(`Evento AV para key ${s3Key} sin asset ni documento asociado; se descarta`);
-      return false;
+    if (asset) {
+      await this.apply(asset, status, signature);
+      return true;
     }
-    await this.apply(asset, status, signature);
-    return true;
+    // No es un media asset: puede ser un documento de ingesta (OCR).
+    const doc = await this.findDocumentByAnyKey(s3Key);
+    if (doc) {
+      await this.reconcileDocument(doc);
+      return true;
+    }
+    this.logger.warn(`Evento AV para key ${s3Key} sin asset ni documento asociado; se descarta`);
+    return false;
   }
 
   /**
-   * Refleja el veredicto antivirus en el documento de ingesta cuyo archivo
-   * principal es `s3Key`, para que la UI deje de mostrar "Scanning" sin que el
-   * usuario tenga que reintentar. Es solo informativo: ProcessDocumentHandler
-   * vuelve a verificar la etiqueta de S3 antes de encolar el OCR.
-   * - INFECTED: se rechaza el documento (igual que al detectarlo al procesar).
-   * - CLEAN: solo si el documento es de un único archivo; en multi-página se
-   *   deja PENDING porque el resto de archivos se verifica al procesar.
+   * Localiza el documento de ingesta al que pertenece una key S3: por su archivo
+   * principal (`s3Key`) o por ser una página adicional (multi-página), que vive
+   * dentro de `extractedData.additionalFiles`. Así los eventos de las páginas 2+
+   * también reconcilian el documento.
    */
-  private async applyToDocument(
-    s3Key: string,
-    status: 'CLEAN' | 'INFECTED' | 'ERROR',
-    signature?: string,
-  ): Promise<boolean> {
-    const doc = await this.docRepo.findOne({ where: { s3Key } });
-    if (!doc) return false;
+  private async findDocumentByAnyKey(key: string): Promise<IngestionDocumentOrmEntity | null> {
+    const main = await this.docRepo.findOne({ where: { s3Key: key } });
+    if (main) return main;
+    return this.docRepo
+      .createQueryBuilder('doc')
+      .where(`doc.extracted_data -> 'additionalFiles' @> :arr::jsonb`, {
+        arr: JSON.stringify([key]),
+      })
+      .getOne();
+  }
 
-    if (status === 'INFECTED') {
-      if (doc.avStatus === AvStatus.INFECTED) return true;
-      doc.avStatus = AvStatus.INFECTED;
-      doc.avScannedAt = new Date();
-      doc.avSignature = signature;
-      doc.status = DocumentStatus.REJECTED;
-      doc.errorMessage = 'Amenaza detectada por el antivirus.';
-      await this.docRepo.save(doc);
-      this.logger.warn(`Documento ${doc.id} rechazado por antivirus (${signature ?? 'unknown'})`);
-    } else if (status === 'CLEAN') {
-      const multi = ((doc.extractedData?.additionalFiles as string[]) ?? []).length > 0;
-      if (!multi && doc.avStatus !== AvStatus.CLEAN) {
-        doc.avStatus = AvStatus.CLEAN;
-        doc.avScannedAt = new Date();
-        await this.docRepo.save(doc);
-        this.logger.log(`Documento ${doc.id} AV CLEAN`);
+  /**
+   * Relee las etiquetas AV de TODOS los archivos del documento y aplica el
+   * veredicto combinado. Si todos están limpios y el documento sigue en
+   * `UPLOADED`, dispara el procesamiento OCR automáticamente (el usuario ya no
+   * tiene que pulsar "Process"). Idempotente y tolerante a etiquetas ausentes:
+   * si algún archivo aún no está escaneado, deja el documento en `PENDING` y se
+   * reintenta con el siguiente evento (o con el poller de respaldo).
+   * - INFECTED (o cuarentena): rechaza el documento.
+   * - ERROR: marca el escaneo como erróneo y no procesa.
+   * - CLEAN en todos: marca CLEAN y encola el OCR (ProcessDocumentCommand).
+   */
+  async reconcileDocument(doc: IngestionDocumentOrmEntity): Promise<void> {
+    // Ya procesado o en curso: nada que hacer.
+    if (doc.status !== DocumentStatus.UPLOADED) return;
+
+    const keys = [doc.s3Key, ...((doc.extractedData?.additionalFiles as string[]) ?? [])];
+
+    for (const key of keys) {
+      let status: string | undefined;
+      try {
+        const tags = await this.mediaService.getObjectTags(key);
+        status = tags['av-status'];
+      } catch (err: any) {
+        // Objeto ausente (movido a cuarentena por la Lambda) → infectado.
+        if (err?.name === 'NoSuchKey' || err?.$metadata?.httpStatusCode === 404) {
+          await this.reject(doc, 'El archivo fue puesto en cuarentena por el antivirus.');
+          return;
+        }
+        throw err;
       }
-    } else if (doc.avStatus !== AvStatus.ERROR) {
-      doc.avStatus = AvStatus.ERROR;
-      doc.avScannedAt = new Date();
-      await this.docRepo.save(doc);
-      this.logger.warn(`Documento ${doc.id} AV scan ERROR`);
+
+      if (status === 'INFECTED') {
+        await this.reject(doc, 'Amenaza detectada por el antivirus.');
+        return;
+      }
+      if (status === 'ERROR') {
+        if (doc.avStatus !== AvStatus.ERROR) {
+          doc.avStatus = AvStatus.ERROR;
+          doc.avScannedAt = new Date();
+          await this.docRepo.save(doc);
+          this.logger.warn(`Documento ${doc.id} AV scan ERROR`);
+        }
+        return;
+      }
+      if (status !== 'CLEAN') {
+        // Aún escaneándose: dejar PENDING y esperar al siguiente evento.
+        if (doc.avStatus !== AvStatus.PENDING) {
+          doc.avStatus = AvStatus.PENDING;
+          await this.docRepo.save(doc);
+        }
+        return;
+      }
     }
-    return true;
+
+    // Todos los archivos CLEAN: persistir y arrancar el OCR automáticamente.
+    doc.avStatus = AvStatus.CLEAN;
+    doc.avScannedAt = new Date();
+    await this.docRepo.save(doc);
+    this.logger.log(`Documento ${doc.id} AV CLEAN → auto-procesando`);
+
+    try {
+      await this.commandBus.execute(new ProcessDocumentCommand(doc.id));
+    } catch (err: any) {
+      // ProcessDocumentHandler revalida las etiquetas; una carrera aquí es
+      // benigna: el siguiente evento o el poller reintentará.
+      this.logger.warn(`Auto-proceso diferido para documento ${doc.id}: ${err.message}`);
+    }
+  }
+
+  /** Marca un documento de ingesta como rechazado por el antivirus. */
+  private async reject(
+    doc: IngestionDocumentOrmEntity,
+    reason: string,
+    signature?: string,
+  ): Promise<void> {
+    if (doc.avStatus === AvStatus.INFECTED && doc.status === DocumentStatus.REJECTED) return;
+    doc.status = DocumentStatus.REJECTED;
+    doc.errorMessage = reason;
+    doc.avStatus = AvStatus.INFECTED;
+    doc.avScannedAt = new Date();
+    doc.avSignature = signature;
+    await this.docRepo.save(doc);
+    this.logger.warn(`Documento ${doc.id} rechazado por antivirus: ${reason}`);
   }
 
   private async markClean(asset: MediaAssetOrmEntity): Promise<void> {
