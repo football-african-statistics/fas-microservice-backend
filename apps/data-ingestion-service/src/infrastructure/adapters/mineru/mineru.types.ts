@@ -15,7 +15,8 @@ export type MineruV1TaskStatus =
 
 export type MineruV1FileStatus = Exclude<MineruV1TaskStatus, 'partial'>;
 
-export type MineruTier = 'flash' | 'basic' | 'standard' | 'advanced';
+/** Tiers aceptados por MinerU 4.x (`GET /v1/tiers`). */
+export type MineruTier = 'flash' | 'basic' | 'standard';
 
 export interface MineruV1Error {
   code?: string;

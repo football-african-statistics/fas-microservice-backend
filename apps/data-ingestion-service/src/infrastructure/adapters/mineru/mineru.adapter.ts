@@ -40,7 +40,33 @@ export class MineruAdapter implements OcrProvider {
 
   constructor(config: ConfigService) {
     this.conn = mineruConnection(config);
-    this.tier = (config.get<string>('MINERU_TIER') || undefined) as MineruTier | undefined;
+    this.tier = this.normalizeTier(config.get<string>('MINERU_TIER'));
+  }
+
+  /**
+   * MinerU 4.1.x solo ofrece `flash`, `basic` y `standard` (GET /v1/tiers).
+   * Versiones anteriores usaban `advanced`/`fast`: los mapeamos en vez de
+   * enviar un tier inválido, que la API rechaza con 400 "Tier is not available".
+   * Un valor desconocido se omite para que el servidor elija el suyo.
+   */
+  private normalizeTier(raw?: string): MineruTier | undefined {
+    if (!raw) return undefined;
+    const value = raw.trim().toLowerCase();
+    const legacy: Record<string, MineruTier> = {
+      advanced: 'standard',
+      fast: 'flash',
+      high: 'standard',
+      lite: 'basic',
+    };
+    const resolved = legacy[value] ?? value;
+    if (resolved === 'flash' || resolved === 'basic' || resolved === 'standard') {
+      if (resolved !== value) {
+        this.logger.warn(`MINERU_TIER='${value}' ya no existe; usando '${resolved}'`);
+      }
+      return resolved;
+    }
+    this.logger.warn(`MINERU_TIER='${value}' desconocido; se usa el tier por defecto del servidor`);
+    return undefined;
   }
 
   async submitTask(fileBuffer: Buffer, filename: string, contentType: string): Promise<string> {
