@@ -28,6 +28,7 @@ import { PlayerAttributeOrmEntity } from '@infrastructure/persistence/postgres/e
 import { PlayerAttributeScoreOrmEntity } from '@infrastructure/persistence/postgres/entities/player-attribute-score.orm-entity';
 import { CoachOrmEntity } from '@infrastructure/persistence/postgres/entities/coach.orm-entity';
 import { RefereeOrmEntity } from '@infrastructure/persistence/postgres/entities/referee.orm-entity';
+import { parseProfileImageCrop } from './profile-image-crop';
 
 type PlayerRole = 'GOALKEEPER' | 'DEFENDER' | 'MIDFIELDER' | 'FORWARD';
 
@@ -146,13 +147,38 @@ export class IngestionEventListener implements OnModuleInit {
   }
 
   /**
-   * Copies the admin-selected profile image to a permanent location
-   * (players/<playerId>/…) and stores its key on the player. The chosen key
-   * comes in `data.profileImageKey` and must be one of the extracted
-   * `imageKeys`. Copying decouples the player image from the ingestion document,
-   * so deleting the document later does not break the player's photo.
+   * Pone la foto de perfil del jugador en una ubicación permanente
+   * (players/<playerId>/…) y guarda su key en el jugador.
+   *
+   * Si el admin recortó la foto en el review (`data.profileImageCrop`, data URL
+   * JPEG), se sube ese buffer. Si no, se mantiene el comportamiento anterior:
+   * copiar la clave S3 elegida en `data.profileImageKey`, que debe estar entre
+   * las `imageKeys` extraídas. Ambos caminos desacoplan la foto del documento
+   * de ingesta, para que borrarlo no rompa la imagen del jugador.
    */
   private async applyProfileImage(playerId: string, data: Record<string, any>): Promise<void> {
+    const crop = parseProfileImageCrop(data.profileImageCrop);
+    if (crop) {
+      try {
+        const { key } = await this.mediaService.upload(
+          `players/${playerId}`,
+          'avatar.jpg',
+          crop.buffer,
+          crop.contentType,
+        );
+        await this.playerRepo.update({ id: playerId }, { imageKey: key });
+        this.logger.log(`Set cropped profile image ${key} on player ${playerId}`);
+      } catch (err: any) {
+        this.logger.error(
+          `Failed to upload cropped profile image for player ${playerId}: ${err.message}`,
+        );
+      }
+      return;
+    }
+    if (data.profileImageCrop) {
+      this.logger.warn(`Ignoring invalid profileImageCrop for player ${playerId}`);
+    }
+
     const chosen = this.asString(data.profileImageKey);
     if (!chosen) return;
 
