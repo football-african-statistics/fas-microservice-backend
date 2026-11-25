@@ -1,9 +1,17 @@
-import { Resolver, Query, Mutation, Args, ID } from '@nestjs/graphql';
+import { Resolver, Query, Mutation, Args, ID, ObjectType } from '@nestjs/graphql';
 import { CommandBus } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { UseGuards, Logger } from '@nestjs/common';
-import { JwtAuthGuard, RolesGuard, Roles, CurrentUser, MediaService } from '@fas/shared';
+import {
+  JwtAuthGuard,
+  RolesGuard,
+  Roles,
+  CurrentUser,
+  MediaService,
+  Paginated,
+  buildPaginationMeta,
+} from '@fas/shared';
 
 import { UploadDocumentCommand } from '@application/commands/upload-document.command';
 import { ProcessDocumentCommand } from '@application/commands/process-document.command';
@@ -12,9 +20,13 @@ import { IngestionDocumentOrmEntity } from '@infrastructure/persistence/postgres
 import { UploadResult } from '@interfaces/graphql/types/upload-result.type';
 import { IngestionDocument } from '@interfaces/graphql/types/ingestion-document.type';
 import { ReviewDocumentInput } from '@interfaces/graphql/inputs';
-import { DocumentStatus, DocumentType } from '@domain/enums';
+
 import { IngestionUploadInput } from '@interfaces/graphql/inputs/ingestion-upload.input';
 import { IngestionProcessInput } from '@interfaces/graphql/inputs/process-document.input';
+import { IngestionDocumentsArgs } from '@interfaces/graphql/inputs';
+
+@ObjectType()
+class IngestionDocumentsResponse extends Paginated(IngestionDocument) {}
 
 @Resolver()
 export class IngestionResolver {
@@ -80,44 +92,50 @@ export class IngestionResolver {
   })
   async getDocument(@Args('id', { type: () => ID }) id: string) {
     const doc = await this.docRepo.findOne({ where: { id } });
-    return doc ? this.withSignedImageUrls(doc) : null;
+    return doc ? this.withSignedUrls(doc) : null;
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('SUPER_ADMIN', 'CLUB_ADMIN')
-  @Query(() => [IngestionDocument], {
+  @Query(() => IngestionDocumentsResponse, {
     name: 'ingestionDocuments',
-    description: 'List documents by status.',
+    description: 'Paginated list of documents, optionally filtered by status.',
   })
-  async listDocuments(
-    @Args('status', { type: () => DocumentStatus, nullable: true }) status?: DocumentStatus,
-  ) {
+  async listDocuments(@Args() args: IngestionDocumentsArgs) {
+    const { status, page, limit } = args;
     const where = status ? { status } : {};
-    const docs = await this.docRepo.find({ where, order: { createdAt: 'DESC' }, take: 50 });
-    return Promise.all(docs.map((d) => this.withSignedImageUrls(d)));
+    const [docs, total] = await this.docRepo.findAndCount({
+      where,
+      order: { createdAt: 'DESC' },
+      skip: (page - 1) * limit,
+      take: limit,
+    });
+    const items = await Promise.all(docs.map((d) => this.withSignedUrls(d)));
+    return { items, meta: buildPaginationMeta(total, page, limit) };
   }
 
   /**
-   * Generate short-lived presigned URLs for the document's image keys on the
-   * fly. The bucket is private, so persisted URLs would return 403 — signed
-   * URLs are generated per-query and expire (default 1h), never stored.
+   * Generate short-lived presigned URLs on the fly: the original uploaded file
+   * and the extracted images live in a private bucket, so persisted URLs would
+   * return 403. Signed URLs are generated per-query (default 1h) and never stored.
    */
-  private async withSignedImageUrls(
-    doc: IngestionDocumentOrmEntity,
-  ): Promise<IngestionDocumentOrmEntity> {
+  private async withSignedUrls(doc: IngestionDocumentOrmEntity): Promise<IngestionDocument> {
+    const originalUrl = await this.mediaService.getReadUrl(doc.s3Key, 3600).catch(() => null);
+
     const data = doc.extractedData;
-    if (!data) return doc;
+    let extractedData = data;
+    if (data) {
+      const keys: string[] = Array.isArray(data.imageKeys) ? data.imageKeys : [];
+      if (keys.length > 0) {
+        const imageUrls = await Promise.all(
+          keys.map((key) => this.mediaService.getReadUrl(key, 3600).catch(() => null)),
+        );
+        extractedData = { ...data, imageUrls: imageUrls.filter(Boolean) };
+      }
+    }
 
-    const keys: string[] = Array.isArray(data.imageKeys) ? data.imageKeys : [];
-    if (keys.length === 0) return doc;
-
-    const imageUrls = await Promise.all(
-      keys.map((key) => this.mediaService.getReadUrl(key, 3600).catch(() => null)),
-    );
-
-    // Return a shallow copy with signed URLs added (do NOT persist these).
-    doc.extractedData = { ...data, imageUrls: imageUrls.filter(Boolean) };
-    return doc;
+    // Return a copy with signed URLs added (do NOT persist these).
+    return { ...doc, originalUrl: originalUrl ?? undefined, extractedData };
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
