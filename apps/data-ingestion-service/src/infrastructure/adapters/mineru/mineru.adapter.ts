@@ -44,26 +44,22 @@ export class MineruAdapter implements OcrProvider {
   }
 
   /**
-   * MinerU 4.1.x solo ofrece `flash`, `basic` y `standard` (GET /v1/tiers).
-   * Versiones anteriores usaban `advanced`/`fast`: los mapeamos en vez de
-   * enviar un tier inválido, que la API rechaza con 400 "Tier is not available".
-   * Un valor desconocido se omite para que el servidor elija el suyo.
+   * Respeta el tier configurado (p. ej. `advanced`, que usa el VLM y captura
+   * mejor el texto pequeño de los CV). Solo se degrada a `standard` si la API
+   * rechaza el tier —normalmente porque el VLM está caído—, y avisa en el log.
+   * Alias antiguos: `fast`→`flash`, `high`→`standard`, `lite`→`basic`.
    */
   private normalizeTier(raw?: string): MineruTier | undefined {
     if (!raw) return undefined;
     const value = raw.trim().toLowerCase();
-    const legacy: Record<string, MineruTier> = {
-      advanced: 'standard',
+    const alias: Record<string, MineruTier> = {
       fast: 'flash',
       high: 'standard',
       lite: 'basic',
     };
-    const resolved = legacy[value] ?? value;
-    if (resolved === 'flash' || resolved === 'basic' || resolved === 'standard') {
-      if (resolved !== value) {
-        this.logger.warn(`MINERU_TIER='${value}' ya no existe; usando '${resolved}'`);
-      }
-      return resolved;
+    const resolved = alias[value] ?? value;
+    if (['flash', 'basic', 'standard', 'advanced'].includes(resolved)) {
+      return resolved as MineruTier;
     }
     this.logger.warn(`MINERU_TIER='${value}' desconocido; se usa el tier por defecto del servidor`);
     return undefined;
@@ -114,16 +110,42 @@ export class MineruAdapter implements OcrProvider {
   // ─── HTTP ───
 
   private async createTask(filename: string, bytes: number): Promise<MineruV1Task> {
-    const { data } = await axios.post<MineruV1Task>(
-      `${this.conn.baseUrl}/v1/tasks`,
-      {
-        files: [{ file_name: toSafeFileName(filename), bytes }],
-        output_formats: ['default'],
-        ...(this.tier ? { tier: this.tier } : {}),
-      },
-      { headers: { ...this.conn.headers, 'Content-Type': 'application/json' }, timeout: 30000 },
-    );
-    return data;
+    const body = {
+      files: [{ file_name: toSafeFileName(filename), bytes }],
+      output_formats: ['default'],
+      ...(this.tier ? { tier: this.tier } : {}),
+    };
+    const config = {
+      headers: { ...this.conn.headers, 'Content-Type': 'application/json' },
+      timeout: 30000,
+    };
+    try {
+      const { data } = await axios.post<MineruV1Task>(
+        `${this.conn.baseUrl}/v1/tasks`,
+        body,
+        config,
+      );
+      return data;
+    } catch (err: any) {
+      // `advanced` depende del VLM: si está caído, la API responde 400. En ese
+      // caso degradamos SOLO esta tarea a `standard` para no perder el pipeline,
+      // pero dejamos constancia para que se vea que la calidad será menor.
+      const unavailableTier =
+        err?.response?.status === 400 &&
+        /tier/i.test(err?.response?.data?.message ?? '') &&
+        !!this.tier;
+      if (!unavailableTier) throw err;
+      this.logger.warn(
+        `MinerU rechazó el tier '${this.tier}' (VLM no disponible); usando 'standard' ` +
+          'para esta tarea. El texto pequeño puede perderse hasta que el VLM vuelva.',
+      );
+      const { data } = await axios.post<MineruV1Task>(
+        `${this.conn.baseUrl}/v1/tasks`,
+        { ...body, tier: 'standard' },
+        config,
+      );
+      return data;
+    }
   }
 
   /**

@@ -15,8 +15,11 @@ export type MineruV1TaskStatus =
 
 export type MineruV1FileStatus = Exclude<MineruV1TaskStatus, 'partial'>;
 
-/** Tiers aceptados por MinerU 4.x (`GET /v1/tiers`). */
-export type MineruTier = 'flash' | 'basic' | 'standard';
+/**
+ * Tiers de MinerU 4.x. `advanced` usa el VLM (llama.cpp) y da mejor calidad en
+ * fotos/documentos escaneados; solo está disponible cuando ese servicio corre.
+ */
+export type MineruTier = 'flash' | 'basic' | 'standard' | 'advanced';
 
 export interface MineruV1Error {
   code?: string;
