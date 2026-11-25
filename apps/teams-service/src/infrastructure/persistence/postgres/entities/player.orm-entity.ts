@@ -78,6 +78,12 @@ export class PlayerOrmEntity {
   @Column({ length: 512, nullable: true, name: 'image_key' })
   imageKey?: string;
 
+  @Column({ length: 150, nullable: true, name: 'email' })
+  email?: string;
+
+  @Column({ length: 20, nullable: true, name: 'phone' })
+  phone?: string;
+
   @Column({
     type: 'int',
     nullable: true,

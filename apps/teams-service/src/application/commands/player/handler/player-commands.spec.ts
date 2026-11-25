@@ -44,6 +44,19 @@ describe('Player command handlers', () => {
     expect(res.isCaptain).toBe(true);
   });
 
+  it('create persists email and phone', async () => {
+    const input = {
+      firstName: 'Sadio',
+      lastName: 'Mané',
+      email: 'sadio@example.com',
+      phone: '+237612345678',
+    };
+    const res = await create.execute(new CreatePlayerCommand(input as any));
+    expect(repo.create).toHaveBeenCalledWith(input);
+    expect(res.email).toBe('sadio@example.com');
+    expect(res.phone).toBe('+237612345678');
+  });
+
   it('update preloads and saves', async () => {
     repo.preload.mockResolvedValue({ id: 'p-1', firstName: 'X' });
     const res = await update.execute(new UpdatePlayerCommand({ id: 'p-1', firstName: 'X' } as any));

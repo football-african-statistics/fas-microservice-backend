@@ -1,5 +1,16 @@
 import { InputType, Field, Int } from '@nestjs/graphql';
-import { IsString, IsUUID, IsOptional, IsInt, IsBoolean, Length, Min, Max } from 'class-validator';
+import {
+  IsString,
+  IsUUID,
+  IsOptional,
+  IsInt,
+  IsBoolean,
+  Length,
+  Min,
+  Max,
+  IsEmail,
+  Matches,
+} from 'class-validator';
 
 @InputType()
 export class CreatePlayerInput {
@@ -68,4 +79,17 @@ export class CreatePlayerInput {
   @IsOptional()
   @IsBoolean()
   isCaptain?: boolean;
+
+  @Field({ nullable: true, description: 'Contact email address extracted from the player CV' })
+  @IsOptional()
+  @IsEmail()
+  @Length(1, 150)
+  email?: string;
+
+  @Field({ nullable: true, description: 'Contact phone number extracted from the player CV' })
+  @IsOptional()
+  @IsString()
+  @Matches(/^\+?[0-9 ().-]{6,20}$/, { message: 'phone must be a valid phone number' })
+  @Length(1, 20)
+  phone?: string;
 }

@@ -948,6 +948,12 @@ ALTER TABLE PLAYER ADD COLUMN IF NOT EXISTS is_captain BOOLEAN NOT NULL DEFAULT 
 COMMENT ON COLUMN PLAYER.market_value IS 'Valor de mercado estimado en EUR';
 COMMENT ON COLUMN PLAYER.is_captain IS 'Capitán de la selección nacional';
 
+-- Contacto extraído del CV del jugador (FP-481 / ingesta OCR)
+ALTER TABLE PLAYER ADD COLUMN IF NOT EXISTS email VARCHAR(150);
+ALTER TABLE PLAYER ADD COLUMN IF NOT EXISTS phone VARCHAR(20);
+COMMENT ON COLUMN PLAYER.email IS 'Correo de contacto extraído del CV del jugador';
+COMMENT ON COLUMN PLAYER.phone IS 'Teléfono de contacto extraído del CV del jugador';
+
 ALTER TABLE TEAMS ADD COLUMN IF NOT EXISTS fifa_ranking INT;
 COMMENT ON COLUMN TEAMS.fifa_ranking IS 'Posición en el ranking FIFA de la selección';
 

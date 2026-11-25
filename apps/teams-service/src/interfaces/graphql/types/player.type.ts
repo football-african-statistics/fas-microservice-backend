@@ -46,6 +46,12 @@ export class PlayerType {
   })
   imageUrl?: string;
 
+  @Field({ nullable: true, description: 'Contact email address (from CV)' })
+  email?: string;
+
+  @Field({ nullable: true, description: 'Contact phone number (from CV)' })
+  phone?: string;
+
   @Field(() => Int, { nullable: true, description: 'Estimated market value in EUR' })
   marketValue?: number;
 

@@ -109,6 +109,7 @@ export class IngestionEventListener implements OnModuleInit {
     // 1. Admin chose to reuse an existing player.
     if (references.playerId) {
       await this.applyCurrentClub(references.playerId, teamId);
+      await this.applyPlayerContact(references.playerId, data);
       await this.applyProfileImage(references.playerId, data);
       await this.persistPlayerCareer(references.playerId, data, references);
       this.logger.log(`Reusing existing PLAYER ${references.playerId} (PLAYER_CV)`);
@@ -121,6 +122,7 @@ export class IngestionEventListener implements OnModuleInit {
     });
     if (existing) {
       await this.applyCurrentClub(existing.id, teamId);
+      await this.applyPlayerContact(existing.id, data);
       await this.applyProfileImage(existing.id, data);
       await this.persistPlayerCareer(existing.id, data, references);
       this.logger.log(`Reusing existing PLAYER ${existing.id} found by name`);
@@ -138,6 +140,8 @@ export class IngestionEventListener implements OnModuleInit {
       heightCm: this.asNumber(data.heightCm),
       weightKg: this.asNumber(data.weightKg),
       preferredFoot: this.preferredFoot(data.preferredFoot),
+      email: this.asString(data.email),
+      phone: this.asString(data.phone),
     };
     const entity = await this.commandBus.execute(new CreatePlayerCommand(input));
     await this.applyProfileImage(entity.id, data);
@@ -234,6 +238,18 @@ export class IngestionEventListener implements OnModuleInit {
     }
     await this.playerRepo.update({ id: playerId }, patch);
     this.logger.log(`Set current club ${teamId} on player ${playerId}`);
+  }
+
+  /** Keeps contact details in sync on every PLAYER_CV approval path. */
+  private async applyPlayerContact(playerId: string, data: Record<string, any>): Promise<void> {
+    const patch: Partial<PlayerOrmEntity> = {};
+    const email = this.asString(data.email);
+    const phone = this.asString(data.phone);
+    if (email) patch.email = email;
+    if (phone) patch.phone = phone;
+    if (Object.keys(patch).length === 0) return;
+    await this.playerRepo.update({ id: playerId }, patch);
+    this.logger.log(`Set contact details on player ${playerId}`);
   }
 
   /**

@@ -27,6 +27,7 @@ Fields:
 - placeOfBirth (string or null)
 - languages (array of strings)
 - email (string or null)
+- phone (string or null — prefer E.164, e.g. +237612345678)
 
 RULES:
 - In "HOLETE Koffi Benjamin": HOLETE is the SURNAME (lastName), "Koffi Benjamin" is the FIRSTNAME (firstName)
@@ -35,6 +36,7 @@ RULES:
 - If no explicit "current club" label, the last/most recent club in career history is the current one
 - shirtNumber: ONLY set it if a jersey/squad number is explicitly labelled, e.g. "Numéro : 10", "N° 9", "Dossard 7", "Maillot 11", "Shirt/Jersey number 4". It must be an integer 1-99.
 - Do NOT confuse shirtNumber with height (1.78), weight (70), age, or a year (2024). If no explicit jersey number label exists, set shirtNumber to null.
+- phone: extract the phone/mobile number from labels like "Tél", "Tel", "GSM", "Mobile", "Contact"; keep the country code; if several numbers exist prefer the mobile one; set null when absent.
 
 Document:
 ${text}
