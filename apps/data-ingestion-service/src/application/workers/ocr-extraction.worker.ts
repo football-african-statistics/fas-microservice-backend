@@ -129,43 +129,57 @@ export class OcrExtractionWorker implements OnModuleInit {
         });
       }
 
-      // 3. Submit all files to MinerU and concatenate results
+      // 3. Plain-text documents (e.g. Signal text messages exported as .txt)
+      // need no OCR: use the bytes directly as markdown. Images/PDFs go to MinerU.
+      const isPlainText = doc.contentType.startsWith('text/plain');
       let combinedMarkdown = '';
       let allImages: OcrImage[] = [];
       let mainTaskId = '';
 
-      for (const file of allBuffers) {
-        const taskId = await this.ocrProvider.submitTask(
-          file.buffer,
-          file.filename,
-          file.contentType,
-        );
-        if (!mainTaskId) mainTaskId = taskId;
-
+      if (isPlainText) {
+        combinedMarkdown = allBuffers.map((f) => f.buffer.toString('utf-8')).join('\n\n---\n\n');
+        this.logger.log(`Document ${documentId} is plain text; skipping MinerU`);
         await this.notifier.notifyProgress({
           documentId,
           documentType: doc.documentType,
-          status: DocumentProgressStatus.OCR_SUBMITTED,
-          message: `OCR in queue (${allBuffers.indexOf(file) + 1}/${allBuffers.length})`,
+          status: DocumentProgressStatus.OCR_COMPLETED,
+          message: 'Text document (no OCR needed)',
+          ocrRawText: combinedMarkdown,
         });
+      } else {
+        for (const file of allBuffers) {
+          const taskId = await this.ocrProvider.submitTask(
+            file.buffer,
+            file.filename,
+            file.contentType,
+          );
+          if (!mainTaskId) mainTaskId = taskId;
 
-        // Poll until complete
-        let result = await this.ocrProvider.getTaskStatus(taskId);
-        let attempts = 0;
-        while (result.status !== 'completed' && result.status !== 'failed' && attempts < 60) {
-          await this.delay(5000);
-          result = await this.ocrProvider.getTaskStatus(taskId);
-          attempts++;
-        }
+          await this.notifier.notifyProgress({
+            documentId,
+            documentType: doc.documentType,
+            status: DocumentProgressStatus.OCR_SUBMITTED,
+            message: `OCR in queue (${allBuffers.indexOf(file) + 1}/${allBuffers.length})`,
+          });
 
-        if (result.status === 'failed') {
-          throw new Error(`MinerU failed on file ${file.filename}: ${result.error}`);
-        }
+          // Poll until complete
+          let result = await this.ocrProvider.getTaskStatus(taskId);
+          let attempts = 0;
+          while (result.status !== 'completed' && result.status !== 'failed' && attempts < 60) {
+            await this.delay(5000);
+            result = await this.ocrProvider.getTaskStatus(taskId);
+            attempts++;
+          }
 
-        const fileResult = await this.ocrProvider.getTaskResult(taskId);
-        combinedMarkdown += (fileResult.markdownContent || '') + '\n\n---\n\n';
-        if (fileResult.images) {
-          allImages = [...allImages, ...fileResult.images];
+          if (result.status === 'failed') {
+            throw new Error(`MinerU failed on file ${file.filename}: ${result.error}`);
+          }
+
+          const fileResult = await this.ocrProvider.getTaskResult(taskId);
+          combinedMarkdown += (fileResult.markdownContent || '') + '\n\n---\n\n';
+          if (fileResult.images) {
+            allImages = [...allImages, ...fileResult.images];
+          }
         }
       }
 
