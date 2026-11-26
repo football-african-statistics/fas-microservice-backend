@@ -129,9 +129,10 @@ export class OcrExtractionWorker implements OnModuleInit {
         });
       }
 
-      // 3. Plain-text documents (e.g. Signal text messages exported as .txt)
-      // need no OCR: use the bytes directly as markdown. Images/PDFs go to MinerU.
-      const isPlainText = doc.contentType.startsWith('text/plain');
+      // 3. Plain-text documents (.txt/.md/.csv, e.g. Signal text messages)
+      // need no OCR: use the bytes directly as markdown. Images/PDFs/Office
+      // documents go to MinerU, which detects the format from the filename.
+      const isPlainText = doc.contentType.startsWith('text/');
       let combinedMarkdown = '';
       let allImages: OcrImage[] = [];
       let mainTaskId = '';
