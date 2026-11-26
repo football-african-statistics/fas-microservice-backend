@@ -1,7 +1,7 @@
 import { Resolver, Query, Mutation, Args, ID, ObjectType } from '@nestjs/graphql';
 import { CommandBus } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Repository, FindOptionsWhere, Raw } from 'typeorm';
 import { UseGuards, Logger } from '@nestjs/common';
 import {
   JwtAuthGuard,
@@ -102,12 +102,19 @@ export class IngestionResolver {
     description: 'Paginated list of documents, optionally filtered by status.',
   })
   async listDocuments(@Args() args: IngestionDocumentsArgs) {
-    const { status } = args;
+    const { status, documentType, search } = args;
     // Through the federated gateway these scalars can arrive as strings;
     // TypeORM requires real numbers for skip/take.
     const page = Math.max(1, Number(args.page) || 1);
     const limit = Math.min(100, Math.max(1, Number(args.limit) || 25));
-    const where = status ? { status } : {};
+    const where: FindOptionsWhere<IngestionDocumentOrmEntity> = {};
+    if (status) where.status = status;
+    if (documentType) where.documentType = documentType;
+    if (search?.trim()) {
+      where.originalFilename = Raw((alias) => `LOWER(${alias}) LIKE LOWER(:search)`, {
+        search: `%${search.trim()}%`,
+      });
+    }
     const [docs, total] = await this.docRepo.findAndCount({
       where,
       order: { createdAt: 'DESC' },
