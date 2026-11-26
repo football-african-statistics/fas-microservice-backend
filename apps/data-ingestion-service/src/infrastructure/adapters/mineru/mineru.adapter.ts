@@ -4,7 +4,7 @@ import axios from 'axios';
 import { OcrProvider, OcrResult, OcrImage } from '@domain/ports/ocr-provider.interface';
 import {
   MineruConnection,
-  mineruConnection,
+  mineruConnections,
   parseImageDescriptions,
   toOcrImage,
 } from './mineru-utils';
@@ -35,12 +35,23 @@ const IMAGE_ENTRY = /(^|\/)images\/[^/]+$/i;
 @Injectable()
 export class MineruAdapter implements OcrProvider {
   private readonly logger = new Logger(MineruAdapter.name);
-  private readonly conn: MineruConnection;
+  private readonly conns: MineruConnection[];
   private readonly tier?: MineruTier;
+  private nextIndex = 0;
 
   constructor(config: ConfigService) {
-    this.conn = mineruConnection(config);
+    this.conns = mineruConnections(config);
     this.tier = this.normalizeTier(config.get<string>('MINERU_TIER'));
+    this.logger.log(
+      `MinerU endpoints (${this.conns.length}): ${this.conns.map((c) => c.baseUrl).join(', ')}`,
+    );
+  }
+
+  /** Round-robin sobre los endpoints disponibles. */
+  private get conn(): MineruConnection {
+    const c = this.conns[this.nextIndex % this.conns.length];
+    this.nextIndex = (this.nextIndex + 1) % this.conns.length;
+    return c;
   }
 
   /**
@@ -65,41 +76,80 @@ export class MineruAdapter implements OcrProvider {
     return undefined;
   }
 
+  /** Endpoint elegido para cada tarea (sticky): submit/poll/download van al mismo. */
+  private readonly taskConns = new Map<string, MineruConnection>();
+
+  /** Prueba los endpoints en orden round-robin; devuelve el primero que responde. */
+  private async submitWithFallback(
+    filename: string,
+    bytes: number,
+  ): Promise<{ task: MineruV1Task; conn: MineruConnection }> {
+    let lastErr: any;
+    for (let i = 0; i < this.conns.length; i++) {
+      const conn = this.conns[(this.nextIndex + i) % this.conns.length];
+      try {
+        const task = await this.createTask(conn, filename, bytes);
+        this.nextIndex = (this.nextIndex + i + 1) % this.conns.length;
+        return { task, conn };
+      } catch (err: any) {
+        lastErr = err;
+        this.logger.warn(
+          `MinerU endpoint ${conn.baseUrl} rechazó la tarea (${err.message}); probando otro`,
+        );
+      }
+    }
+    throw lastErr;
+  }
+
+  private connFor(taskId: string): MineruConnection {
+    return this.taskConns.get(taskId) ?? this.conns[0];
+  }
+
   async submitTask(fileBuffer: Buffer, filename: string, contentType: string): Promise<string> {
     this.logger.log(
       `Submitting to MinerU v1: ${filename} (${contentType}, tier: ${this.tier ?? 'server default'})`,
     );
-    const task = await this.createTask(filename, fileBuffer.length);
+    const { task, conn } = await this.submitWithFallback(filename, fileBuffer.length);
     const taskId = task.task_id;
     const file = task.files?.[0];
     if (!taskId || !file?.file_id) {
       throw new Error(`MinerU v1 returned no task/file id: ${JSON.stringify(task).slice(0, 300)}`);
     }
-    await this.uploadFile(taskId, file, fileBuffer);
-    this.logger.log(`MinerU v1 task submitted: ${taskId}`);
+    this.taskConns.set(taskId, conn);
+    try {
+      await this.uploadFile(conn, taskId, file, fileBuffer);
+    } catch (err: any) {
+      this.taskConns.delete(taskId);
+      throw err;
+    }
+    this.logger.log(`MinerU v1 task submitted: ${taskId} -> ${conn.baseUrl}`);
     return taskId;
   }
 
   async getTaskStatus(taskId: string): Promise<OcrResult> {
-    const task = await this.getTask(taskId);
+    const conn = this.connFor(taskId);
+    const task = await this.getTask(conn, taskId);
     const file = task.files?.[0];
-    // A "partial" task whose (only) file failed is a failure for us.
     const status =
       file?.status === 'failed' ? 'failed' : (STATUS_MAP[task.status ?? 'pending'] ?? 'pending');
-    this.logger.log(`MinerU v1 task ${taskId}: ${task.status} (file: ${file?.status ?? '-'})`);
+    this.logger.log(
+      `MinerU v1 task ${taskId}: ${task.status} (file: ${file?.status ?? '-'}) @ ${conn.baseUrl}`,
+    );
     return { taskId, status, error: file?.error?.message ?? task.error?.message };
   }
 
   async getTaskResult(taskId: string): Promise<OcrResult> {
-    const task = await this.getTask(taskId);
+    const conn = this.connFor(taskId);
+    const task = await this.getTask(conn, taskId);
     const file = task.files?.find((f) => f.status === 'completed');
     if (!file?.file_id) {
       throw new Error(`MinerU v1 task ${taskId} has no completed file`);
     }
 
-    const entries = readZip(await this.downloadResult(file.file_id));
+    const entries = readZip(await this.downloadResult(conn, file.file_id));
     const markdownContent = this.extractMarkdown(entries);
     const images = this.extractImages(entries, markdownContent);
+    this.taskConns.delete(taskId);
 
     this.logger.log(
       `MinerU v1 result ${taskId}: markdown ${markdownContent.length} chars, ${images.length} images`,
@@ -109,38 +159,36 @@ export class MineruAdapter implements OcrProvider {
 
   // ─── HTTP ───
 
-  private async createTask(filename: string, bytes: number): Promise<MineruV1Task> {
+  private async createTask(
+    conn: MineruConnection,
+    filename: string,
+    bytes: number,
+  ): Promise<MineruV1Task> {
     const body = {
       files: [{ file_name: toSafeFileName(filename), bytes }],
       output_formats: ['default'],
       ...(this.tier ? { tier: this.tier } : {}),
     };
     const config = {
-      headers: { ...this.conn.headers, 'Content-Type': 'application/json' },
+      headers: { ...conn.headers, 'Content-Type': 'application/json' },
       timeout: 30000,
     };
     try {
-      const { data } = await axios.post<MineruV1Task>(
-        `${this.conn.baseUrl}/v1/tasks`,
-        body,
-        config,
-      );
+      const { data } = await axios.post<MineruV1Task>(`${conn.baseUrl}/v1/tasks`, body, config);
       return data;
     } catch (err: any) {
       // `advanced` depende del VLM: si está caído, la API responde 400. En ese
-      // caso degradamos SOLO esta tarea a `standard` para no perder el pipeline,
-      // pero dejamos constancia para que se vea que la calidad será menor.
+      // caso degradamos SOLO esta tarea a `standard` para no perder el pipeline.
       const unavailableTier =
         err?.response?.status === 400 &&
         /tier/i.test(err?.response?.data?.message ?? '') &&
         !!this.tier;
       if (!unavailableTier) throw err;
       this.logger.warn(
-        `MinerU rechazó el tier '${this.tier}' (VLM no disponible); usando 'standard' ` +
-          'para esta tarea. El texto pequeño puede perderse hasta que el VLM vuelva.',
+        `MinerU rechazó el tier '${this.tier}' en ${conn.baseUrl}; usando 'standard' para esta tarea`,
       );
       const { data } = await axios.post<MineruV1Task>(
-        `${this.conn.baseUrl}/v1/tasks`,
+        `${conn.baseUrl}/v1/tasks`,
         { ...body, tier: 'standard' },
         config,
       );
@@ -153,10 +201,15 @@ export class MineruAdapter implements OcrProvider {
    * builds that link from its own bind host (e.g. localhost), which may be
    * unreachable from here (ngrok tunnel, docker network).
    */
-  private async uploadFile(taskId: string, file: MineruV1File, bytes: Buffer): Promise<void> {
-    await axios.put(`${this.conn.baseUrl}/v1/tasks/${taskId}/uploads/${file.file_id}`, bytes, {
+  private async uploadFile(
+    conn: MineruConnection,
+    taskId: string,
+    file: MineruV1File,
+    bytes: Buffer,
+  ): Promise<void> {
+    await axios.put(`${conn.baseUrl}/v1/tasks/${taskId}/uploads/${file.file_id}`, bytes, {
       headers: {
-        ...this.conn.headers,
+        ...conn.headers,
         'Content-Type': 'application/octet-stream',
         ...(file.upload?.headers ?? {}),
       },
@@ -166,20 +219,21 @@ export class MineruAdapter implements OcrProvider {
     });
   }
 
-  private async getTask(taskId: string): Promise<MineruV1Task> {
-    const { data } = await axios.get<MineruV1Task>(`${this.conn.baseUrl}/v1/tasks/${taskId}`, {
-      headers: this.conn.headers,
+  private async getTask(conn: MineruConnection, taskId: string): Promise<MineruV1Task> {
+    const { data } = await axios.get<MineruV1Task>(`${conn.baseUrl}/v1/tasks/${taskId}`, {
+      headers: conn.headers,
       timeout: 10000,
     });
     return data;
   }
 
   /** Same base-URL rebuild as uploadFile, for `result_url`. */
-  private async downloadResult(fileId: string): Promise<Buffer> {
-    const { data } = await axios.get<ArrayBuffer>(
-      `${this.conn.baseUrl}/v1/files/${fileId}/content`,
-      { headers: this.conn.headers, responseType: 'arraybuffer', timeout: 60000 },
-    );
+  private async downloadResult(conn: MineruConnection, fileId: string): Promise<Buffer> {
+    const { data } = await axios.get<ArrayBuffer>(`${conn.baseUrl}/v1/files/${fileId}/content`, {
+      headers: conn.headers,
+      responseType: 'arraybuffer',
+      timeout: 60000,
+    });
     return Buffer.from(data);
   }
 

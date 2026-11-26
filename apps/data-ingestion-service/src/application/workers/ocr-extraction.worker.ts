@@ -41,7 +41,7 @@ export class OcrExtractionWorker implements OnModuleInit {
 
     this.worker = new Worker('ocr-extraction', (job) => this.process(job), {
       connection: { host: redisHost, port: redisPort },
-      concurrency: 1,
+      concurrency: 2,
     });
 
     this.worker.on('failed', (job, err) => {

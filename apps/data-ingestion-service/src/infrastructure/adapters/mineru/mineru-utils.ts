@@ -7,17 +7,40 @@ export interface MineruConnection {
   headers: Record<string, string>;
 }
 
-export function mineruConnection(config: ConfigService): MineruConnection {
-  const baseUrl = config.get<string>('MINERU_URL', 'http://localhost:8000').replace(/\/+$/, '');
-  const apiKey = config.get<string>('MINERU_API_KEY');
+function makeConnection(baseUrl: string, apiKey?: string): MineruConnection {
   return {
-    baseUrl,
+    baseUrl: baseUrl.replace(/\/+$/, ''),
     headers: {
       // Harmless elsewhere; avoids ngrok's HTML interstitial when tunnelling.
       'ngrok-skip-browser-warning': 'true',
       ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {}),
     },
   };
+}
+
+/** Single endpoint (legacy). */
+export function mineruConnection(config: ConfigService): MineruConnection {
+  return makeConnection(
+    config.get<string>('MINERU_URL', 'http://localhost:8000'),
+    config.get<string>('MINERU_API_KEY'),
+  );
+}
+
+/**
+ * Multiple endpoints for parallel OCR. Set MINERU_URLS to a comma-separated
+ * list (e.g. `https://tunnel,http://localhost:8000`). Falls back to the
+ * legacy MINERU_URL when unset.
+ */
+export function mineruConnections(config: ConfigService): MineruConnection[] {
+  const raw = config.get<string>('MINERU_URLS')?.trim();
+  const urls = raw
+    ? raw
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean)
+    : [config.get<string>('MINERU_URL', 'http://localhost:8000')];
+  const apiKey = config.get<string>('MINERU_API_KEY');
+  return urls.map((url) => makeConnection(url, apiKey));
 }
 
 export function imageContentType(name: string): string {
