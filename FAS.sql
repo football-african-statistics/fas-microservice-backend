@@ -1017,3 +1017,9 @@ ALTER TABLE referee_performance_ratings ADD COLUMN IF NOT EXISTS updated_at TIME
 CREATE INDEX IF NOT EXISTS idx_referee_ratings_history ON referee_performance_ratings(referee_id);
 -- Evaluaciones confidenciales: solo comité técnico (se refuerza además en el resolver).
 ALTER TABLE referee_performance_ratings ENABLE ROW LEVEL SECURITY;
+
+-- ---------------------------------------------------------------------------
+-- 12. Ingesta OCR — vinculación a entidades y salto de antivirus en carga masiva
+-- ---------------------------------------------------------------------------
+ALTER TABLE ingestion_documents ADD COLUMN IF NOT EXISTS target_entity_label TEXT;
+ALTER TABLE ingestion_documents ADD COLUMN IF NOT EXISTS skip_av BOOLEAN NOT NULL DEFAULT FALSE;

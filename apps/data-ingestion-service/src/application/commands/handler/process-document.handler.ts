@@ -61,6 +61,12 @@ export class ProcessDocumentHandler implements ICommandHandler<ProcessDocumentCo
    * caso se trata como no-limpio para no procesar contenido sin escanear.
    */
   private async assertClean(doc: IngestionDocumentOrmEntity): Promise<void> {
+    // Bulk imports from a ClamAV-excluded prefix have no AV verdict to check.
+    if (doc.skipAv) {
+      doc.avStatus = AvStatus.CLEAN;
+      await this.repo.save(doc);
+      return;
+    }
     const keys = [doc.s3Key, ...((doc.extractedData?.additionalFiles as string[]) ?? [])];
 
     for (const key of keys) {

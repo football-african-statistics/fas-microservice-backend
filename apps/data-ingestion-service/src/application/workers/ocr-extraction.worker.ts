@@ -15,6 +15,8 @@ export interface OcrJobData {
   documentId: string;
   /** Re-run only the LLM step with the current documentType (no MinerU). */
   skipOcr?: boolean;
+  /** Bulk import with no AV verdict: skip the AV gate (doc.skipAv is authoritative). */
+  skipAv?: boolean;
 }
 
 @Injectable()
@@ -52,6 +54,9 @@ export class OcrExtractionWorker implements OnModuleInit {
   private async checkAntivirus(
     doc: IngestionDocumentOrmEntity,
   ): Promise<'CLEAN' | 'INFECTED' | 'PENDING'> {
+    // Bulk imports uploaded to a ClamAV-excluded prefix carry skipAv=true:
+    // no AV event/tag exists, so bypass the gate instead of retrying forever.
+    if (doc.skipAv) return 'CLEAN';
     const keys = [doc.s3Key, ...((doc.extractedData?.additionalFiles as string[]) ?? [])];
     for (const key of keys) {
       let status: string | undefined;

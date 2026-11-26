@@ -41,6 +41,10 @@ export class IngestionDocumentOrmEntity {
   @Column({ type: 'enum', enum: AvStatus, default: AvStatus.PENDING, name: 'av_status' })
   avStatus!: AvStatus;
 
+  /** Bulk-imported docs whose S3 prefix is excluded from ClamAV; skip the AV gate. */
+  @Column({ type: 'boolean', default: false, name: 'skip_av' })
+  skipAv!: boolean;
+
   @Column({ type: 'timestamptz', name: 'av_scanned_at', nullable: true })
   avScannedAt?: Date;
 

@@ -105,6 +105,20 @@ export class AvResultService {
     // Ya procesado o en curso: nada que hacer.
     if (doc.status !== DocumentStatus.UPLOADED) return;
 
+    // Bulk imports sin AV: no hay tag que esperar, disparamos el OCR directo.
+    if (doc.skipAv) {
+      doc.avStatus = AvStatus.CLEAN;
+      doc.avScannedAt = new Date();
+      await this.docRepo.save(doc);
+      this.logger.log(`Documento ${doc.id} (skipAv) → auto-procesando sin AV`);
+      try {
+        await this.commandBus.execute(new ProcessDocumentCommand(doc.id));
+      } catch (err: any) {
+        this.logger.warn(`Auto-proceso diferido para ${doc.id}: ${err.message}`);
+      }
+      return;
+    }
+
     const keys = [doc.s3Key, ...((doc.extractedData?.additionalFiles as string[]) ?? [])];
 
     for (const key of keys) {

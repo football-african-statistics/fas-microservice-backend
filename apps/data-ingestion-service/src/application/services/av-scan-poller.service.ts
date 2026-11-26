@@ -32,6 +32,23 @@ export class AvScanPollerService {
     private readonly avResult: AvResultService,
   ) {}
 
+  /**
+   * Bulk imports with skipAv have no AV event to trigger them: pick them up
+   * quickly so they start the OCR pipeline without waiting 5 minutes.
+   */
+  @Interval('skip-av-poll', 10_000)
+  async pollSkipAv(): Promise<void> {
+    const docs = await this.docRepo.find({
+      where: { status: DocumentStatus.UPLOADED, skipAv: true },
+      take: 50,
+    });
+    for (const doc of docs) {
+      await this.avResult
+        .reconcileDocument(doc)
+        .catch((err) => this.logger.warn(`skipAv poll failed for ${doc.id}: ${err.message}`));
+    }
+  }
+
   // Respaldo de reconciliación: 5 min. El tiempo real lo da el worker de eventos.
   @Interval('av-scan-poll', 300_000)
   async poll(): Promise<void> {
