@@ -102,7 +102,11 @@ export class IngestionResolver {
     description: 'Paginated list of documents, optionally filtered by status.',
   })
   async listDocuments(@Args() args: IngestionDocumentsArgs) {
-    const { status, page, limit } = args;
+    const { status } = args;
+    // Through the federated gateway these scalars can arrive as strings;
+    // TypeORM requires real numbers for skip/take.
+    const page = Math.max(1, Number(args.page) || 1);
+    const limit = Math.min(100, Math.max(1, Number(args.limit) || 25));
     const where = status ? { status } : {};
     const [docs, total] = await this.docRepo.findAndCount({
       where,
