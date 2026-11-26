@@ -1,8 +1,9 @@
 import { ArgsType, Field, Int } from '@nestjs/graphql';
 import { DocumentStatus, DocumentType } from '@domain/enums';
+import { PaginationArgs } from '@fas/shared';
 
 @ArgsType()
-export class IngestionDocumentsArgs {
+export class IngestionDocumentsArgs extends PaginationArgs {
   @Field(() => DocumentStatus, { nullable: true })
   status?: DocumentStatus;
 
@@ -12,10 +13,4 @@ export class IngestionDocumentsArgs {
   /** Case-insensitive substring on the original filename. */
   @Field({ nullable: true })
   search?: string;
-
-  @Field(() => Int, { defaultValue: 1 })
-  page = 1;
-
-  @Field(() => Int, { defaultValue: 25 })
-  limit = 25;
 }

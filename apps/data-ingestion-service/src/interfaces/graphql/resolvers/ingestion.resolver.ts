@@ -1,4 +1,4 @@
-import { Resolver, Query, Mutation, Args, ID, ObjectType } from '@nestjs/graphql';
+import { Resolver, Query, Mutation, Args, ID, ObjectType, Int } from '@nestjs/graphql';
 import { CommandBus } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, FindOptionsWhere, Raw } from 'typeorm';
@@ -21,6 +21,7 @@ import { IngestionDocumentOrmEntity } from '@infrastructure/persistence/postgres
 import { UploadResult } from '@interfaces/graphql/types/upload-result.type';
 import { IngestionDocument } from '@interfaces/graphql/types/ingestion-document.type';
 import { ReviewDocumentInput, ReclassifyDocumentInput } from '@interfaces/graphql/inputs';
+import { DocumentStatus, DocumentType } from '@domain/enums';
 
 import { IngestionUploadInput } from '@interfaces/graphql/inputs/ingestion-upload.input';
 import { IngestionProcessInput } from '@interfaces/graphql/inputs/process-document.input';
@@ -115,12 +116,17 @@ export class IngestionResolver {
     name: 'ingestionDocuments',
     description: 'Paginated list of documents, optionally filtered by status.',
   })
-  async listDocuments(@Args() args: IngestionDocumentsArgs) {
-    const { status, documentType, search } = args;
+  async listDocuments(
+    @Args('status', { type: () => DocumentStatus, nullable: true }) status?: DocumentStatus,
+    @Args('documentType', { type: () => DocumentType, nullable: true }) documentType?: DocumentType,
+    @Args('search', { nullable: true }) search?: string,
+    @Args('page', { type: () => Int, nullable: true }) pageArg?: number,
+    @Args('limit', { type: () => Int, nullable: true }) limitArg?: number,
+  ) {
     // Through the federated gateway these scalars can arrive as strings;
     // TypeORM requires real numbers for skip/take.
-    const page = Math.max(1, Number(args.page) || 1);
-    const limit = Math.min(100, Math.max(1, Number(args.limit) || 25));
+    const page = Math.max(1, Number(pageArg) || 1);
+    const limit = Math.min(100, Math.max(1, Number(limitArg) || 25));
     const where: FindOptionsWhere<IngestionDocumentOrmEntity> = {};
     if (status) where.status = status;
     if (documentType) where.documentType = documentType;
