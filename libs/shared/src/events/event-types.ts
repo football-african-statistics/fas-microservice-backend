@@ -3,6 +3,7 @@ export const EVENTS = {
   SUBSCRIPTION_EXPIRED: 'subscription.expired',
   SUBSCRIPTION_REFUNDED: 'subscription.refunded',
   INGESTION_APPROVED: 'ingestion.approved',
+  INGESTION_ENTITY_CREATED: 'ingestion.entity-created',
 
   // Sports domain events (emitted by competitions-service) that other services
   // react to — e.g. news-service auto-drafts an article from them.
@@ -40,6 +41,13 @@ export interface IngestionApprovedPayload {
   extractedData: Record<string, any>;
   resolvedReferences: Record<string, string>;
   reviewedBy: string;
+}
+
+/** Emitted by the target service after creating the entity for an approved document. */
+export interface IngestionEntityCreatedPayload {
+  documentId: string;
+  entityType: string;
+  entityId: string;
 }
 
 export interface SubscriptionActivatedPayload {

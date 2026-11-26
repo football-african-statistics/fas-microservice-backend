@@ -99,6 +99,14 @@ export class IngestionDocumentOrmEntity {
   })
   targetEntityId?: string;
 
+  @Column({
+    type: 'text',
+    name: 'target_entity_label',
+    nullable: true,
+    comment: 'Human-readable label of the linked entity (player/match/referee name)',
+  })
+  targetEntityLabel?: string;
+
   @CreateDateColumn()
   createdAt!: Date;
 

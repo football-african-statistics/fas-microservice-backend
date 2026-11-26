@@ -13,6 +13,8 @@ import { DocumentQualityService } from '@application/services/document-quality.s
 
 export interface OcrJobData {
   documentId: string;
+  /** Re-run only the LLM step with the current documentType (no MinerU). */
+  skipOcr?: boolean;
 }
 
 @Injectable()
@@ -69,9 +71,19 @@ export class OcrExtractionWorker implements OnModuleInit {
   }
 
   private async process(job: Job<OcrJobData>) {
-    const { documentId } = job.data;
+    const { documentId, skipOcr } = job.data;
     const doc = await this.docRepo.findOne({ where: { id: documentId } });
     if (!doc) return;
+
+    // Re-extraction after the admin changed the document type in REVIEW:
+    // the OCR text is already in DB and the AV verdict is unchanged.
+    if (skipOcr) {
+      if (!doc.ocrRawText) {
+        throw new Error(`Cannot re-extract document ${documentId}: no OCR text stored`);
+      }
+      await this.extractAndFinalize(doc, documentId);
+      return;
+    }
 
     const guard = await this.checkAntivirus(doc);
     if (guard === 'INFECTED') {
@@ -274,84 +286,7 @@ export class OcrExtractionWorker implements OnModuleInit {
 
       this.logger.log(`OCR completed for document ${documentId}, extracting with LLM...`);
 
-      await this.notifier.notifyProgress({
-        documentId,
-        documentType: doc.documentType,
-        status: DocumentProgressStatus.LLM_PROCESSING,
-        message: 'Retrieving information',
-      });
-
-      // 6. Extract structured data with LLM
-      doc.status = DocumentStatus.LLM_PROCESSING;
-      await this.docRepo.save(doc);
-      let extractedData: Record<string, any> = {};
-      if (doc.documentType === DocumentType.PLAYER_CV) {
-        const extraction = await this.llmExtractor.extractPlayerData(doc.ocrRawText);
-        extractedData = extraction.data;
-      } else if (doc.documentType === DocumentType.MATCH_SHEET) {
-        const extraction = await this.llmExtractor.extractMatchSheetData(doc.ocrRawText);
-        extractedData = extraction.data;
-      } else if (doc.documentType === DocumentType.SQUAD_LIST) {
-        const extraction = await this.llmExtractor.extractSquadListData(doc.ocrRawText);
-        extractedData = extraction.data;
-      } else if (doc.documentType === DocumentType.TRANSFER_DOC) {
-        const extraction = await this.llmExtractor.extractTransferData(doc.ocrRawText);
-        extractedData = extraction.data;
-      } else if (doc.documentType === DocumentType.COACH_PROFILE) {
-        const extraction = await this.llmExtractor.extractCoachData(doc.ocrRawText);
-        extractedData = extraction.data;
-      } else if (doc.documentType === DocumentType.REFEREE_PROFILE) {
-        const extraction = await this.llmExtractor.extractRefereeData(doc.ocrRawText);
-        extractedData = extraction.data;
-      } else if (doc.documentType === DocumentType.REFEREE_APPOINTMENT) {
-        const extraction = await this.llmExtractor.extractRefereeAppointmentsData(doc.ocrRawText);
-        extractedData = extraction.data;
-      } else if (doc.documentType === DocumentType.REFEREE_LIST) {
-        const extraction = await this.llmExtractor.extractRefereeListData(doc.ocrRawText);
-        extractedData = extraction.data;
-      } else if (doc.documentType === DocumentType.REFEREE_EVALUATION) {
-        const extraction = await this.llmExtractor.extractRefereeEvaluationData(doc.ocrRawText);
-        extractedData = extraction.data;
-      } else {
-        const extraction = await this.llmExtractor.extractPlayerData(doc.ocrRawText);
-        extractedData = extraction.data;
-      }
-
-      // 7. Save extracted data and move to REVIEW
-      // Normalize: if LLM returns a single-element array, unwrap it
-      if (Array.isArray(extractedData) && extractedData.length === 1) {
-        extractedData = extractedData[0];
-      }
-      if (imageKeys.length > 0) {
-        if (Array.isArray(extractedData)) {
-          extractedData = { items: extractedData, imageKeys };
-        } else {
-          extractedData.imageKeys = imageKeys;
-        }
-      }
-      doc.extractedData = extractedData;
-      doc.status = DocumentStatus.REVIEW;
-      await this.docRepo.save(doc);
-
-      // Generate short-lived presigned URLs for the real-time notification only
-      // (never persisted — bucket is private, static URLs return 403).
-      const notifyData: Record<string, any> = { ...extractedData };
-      if (imageKeys.length > 0) {
-        const signed = await Promise.all(
-          imageKeys.map((key) => this.mediaService.getReadUrl(key, 3600).catch(() => null)),
-        );
-        notifyData.imageUrls = signed.filter(Boolean);
-      }
-
-      await this.notifier.notifyProgress({
-        documentId,
-        documentType: doc.documentType,
-        status: DocumentProgressStatus.READY_FOR_REVIEW,
-        message: 'Document ready to review',
-        extractedData: notifyData,
-      });
-
-      this.logger.log(`Document ${documentId} ready for review`);
+      await this.extractAndFinalize(doc, documentId, imageKeys);
     } catch (error: any) {
       doc.status = DocumentStatus.EXTRACTED;
       doc.errorMessage = error.message;
@@ -368,6 +303,93 @@ export class OcrExtractionWorker implements OnModuleInit {
 
       this.logger.error(`Processing failed for ${documentId}: ${error.message}`);
     }
+  }
+
+  /**
+   * Runs the LLM extraction for the document's CURRENT type and moves it to
+   * REVIEW. Shared by the normal OCR flow and by re-extraction after the admin
+   * changes the type in the review panel (`skipOcr` job).
+   */
+  private async extractAndFinalize(
+    doc: IngestionDocumentOrmEntity,
+    documentId: string,
+    imageKeys: string[] = [],
+  ): Promise<void> {
+    await this.notifier.notifyProgress({
+      documentId,
+      documentType: doc.documentType,
+      status: DocumentProgressStatus.LLM_PROCESSING,
+      message: 'Retrieving information',
+    });
+
+    doc.status = DocumentStatus.LLM_PROCESSING;
+    await this.docRepo.save(doc);
+
+    const text = doc.ocrRawText ?? '';
+    let extractedData: Record<string, any> = {};
+    switch (doc.documentType) {
+      case DocumentType.PLAYER_CV:
+        extractedData = (await this.llmExtractor.extractPlayerData(text)).data;
+        break;
+      case DocumentType.MATCH_SHEET:
+        extractedData = (await this.llmExtractor.extractMatchSheetData(text)).data;
+        break;
+      case DocumentType.SQUAD_LIST:
+        extractedData = (await this.llmExtractor.extractSquadListData(text)).data;
+        break;
+      case DocumentType.TRANSFER_DOC:
+        extractedData = (await this.llmExtractor.extractTransferData(text)).data;
+        break;
+      case DocumentType.COACH_PROFILE:
+        extractedData = (await this.llmExtractor.extractCoachData(text)).data;
+        break;
+      case DocumentType.REFEREE_PROFILE:
+        extractedData = (await this.llmExtractor.extractRefereeData(text)).data;
+        break;
+      case DocumentType.REFEREE_APPOINTMENT:
+        extractedData = (await this.llmExtractor.extractRefereeAppointmentsData(text)).data;
+        break;
+      case DocumentType.REFEREE_LIST:
+        extractedData = (await this.llmExtractor.extractRefereeListData(text)).data;
+        break;
+      case DocumentType.REFEREE_EVALUATION:
+        extractedData = (await this.llmExtractor.extractRefereeEvaluationData(text)).data;
+        break;
+      default:
+        extractedData = (await this.llmExtractor.extractPlayerData(text)).data;
+    }
+
+    if (Array.isArray(extractedData) && extractedData.length === 1) {
+      extractedData = extractedData[0];
+    }
+    if (imageKeys.length > 0) {
+      if (Array.isArray(extractedData)) {
+        extractedData = { items: extractedData, imageKeys };
+      } else {
+        extractedData.imageKeys = imageKeys;
+      }
+    }
+    doc.extractedData = extractedData;
+    doc.status = DocumentStatus.REVIEW;
+    await this.docRepo.save(doc);
+
+    const notifyData: Record<string, any> = { ...extractedData };
+    if (imageKeys.length > 0) {
+      const signed = await Promise.all(
+        imageKeys.map((key) => this.mediaService.getReadUrl(key, 3600).catch(() => null)),
+      );
+      notifyData.imageUrls = signed.filter(Boolean);
+    }
+
+    await this.notifier.notifyProgress({
+      documentId,
+      documentType: doc.documentType,
+      status: DocumentProgressStatus.READY_FOR_REVIEW,
+      message: 'Document ready to review',
+      extractedData: notifyData,
+    });
+
+    this.logger.log(`Document ${documentId} ready for review (type ${doc.documentType})`);
   }
 
   private delay(ms: number): Promise<void> {

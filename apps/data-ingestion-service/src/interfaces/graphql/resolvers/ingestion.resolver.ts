@@ -16,10 +16,11 @@ import {
 import { UploadDocumentCommand } from '@application/commands/upload-document.command';
 import { ProcessDocumentCommand } from '@application/commands/process-document.command';
 import { ReviewDocumentCommand } from '@application/commands/review-document.command';
+import { ReclassifyDocumentCommand } from '@application/commands/reclassify-document.command';
 import { IngestionDocumentOrmEntity } from '@infrastructure/persistence/postgres/entities/ingestion-document.orm-entity';
 import { UploadResult } from '@interfaces/graphql/types/upload-result.type';
 import { IngestionDocument } from '@interfaces/graphql/types/ingestion-document.type';
-import { ReviewDocumentInput } from '@interfaces/graphql/inputs';
+import { ReviewDocumentInput, ReclassifyDocumentInput } from '@interfaces/graphql/inputs';
 
 import { IngestionUploadInput } from '@interfaces/graphql/inputs/ingestion-upload.input';
 import { IngestionProcessInput } from '@interfaces/graphql/inputs/process-document.input';
@@ -66,6 +67,19 @@ export class IngestionResolver {
     @Args('ingestionProcessInput') ingestionProcessInput: IngestionProcessInput,
   ): Promise<boolean> {
     await this.commandBus.execute(new ProcessDocumentCommand(ingestionProcessInput.documentId));
+    return true;
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('SUPER_ADMIN', 'CLUB_ADMIN')
+  @Mutation(() => Boolean, {
+    name: 'ingestionReclassify',
+    description: 'Change the document type in REVIEW and re-run the LLM with the new prompt.',
+  })
+  async reclassify(@Args('input') input: ReclassifyDocumentInput): Promise<boolean> {
+    await this.commandBus.execute(
+      new ReclassifyDocumentCommand(input.documentId, input.documentType),
+    );
     return true;
   }
 

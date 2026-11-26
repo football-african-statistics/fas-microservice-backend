@@ -66,18 +66,19 @@ export class IngestionEventListener implements OnModuleInit {
     const { documentType, extractedData, resolvedReferences } = payload;
 
     try {
+      let entityId: string | undefined;
       switch (documentType) {
         case 'PLAYER_CV':
-          await this.upsertPlayer(extractedData, resolvedReferences);
+          entityId = await this.upsertPlayer(extractedData, resolvedReferences);
           break;
         case 'SQUAD_LIST':
           await this.createSquadPlayers(extractedData, resolvedReferences);
           break;
         case 'COACH_PROFILE':
-          await this.upsertCoach(extractedData, resolvedReferences);
+          entityId = await this.upsertCoach(extractedData, resolvedReferences);
           break;
         case 'REFEREE_PROFILE':
-          await this.upsertReferee(extractedData, resolvedReferences);
+          entityId = await this.upsertReferee(extractedData, resolvedReferences);
           break;
         case 'REFEREE_LIST':
           await this.createRefereeList(extractedData, resolvedReferences);
@@ -89,6 +90,16 @@ export class IngestionEventListener implements OnModuleInit {
           this.logger.warn(
             `Unhandled ingestion.approved for documentType "${documentType}" (may require another service)`,
           );
+      }
+      if (entityId) {
+        await this.eventBus.publish(
+          EVENTS.INGESTION_ENTITY_CREATED,
+          { documentId: payload.documentId, entityType: documentType, entityId },
+          'teams-service',
+        );
+        this.logger.log(
+          `Published ingestion.entity-created: document ${payload.documentId} -> ${documentType}/${entityId}`,
+        );
       }
     } catch (err: any) {
       this.logger.error(

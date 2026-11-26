@@ -19,6 +19,13 @@ export class IngestionDocument {
   @Field({ nullable: true }) errorMessage?: string;
   @Field({ nullable: true }) reviewedBy?: string;
   @Field({ nullable: true }) reviewNotes?: string;
+  @Field({
+    nullable: true,
+    description: 'ID of the entity created when this document was approved',
+  })
+  targetEntityId?: string;
+  @Field({ nullable: true, description: 'Display label of the linked entity' })
+  targetEntityLabel?: string;
   @Field() createdAt!: Date;
   @Field() updatedAt!: Date;
 }

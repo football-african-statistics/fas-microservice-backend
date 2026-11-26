@@ -37,6 +37,12 @@ export class ReviewDocumentHandler implements ICommandHandler<ReviewDocumentComm
       doc.extractedData = correctedData;
     }
 
+    // Best-effort label from the extracted data, so the list can show which
+    // entity this document produced before the downstream event arrives.
+    if (decision === 'APPROVED') {
+      doc.targetEntityLabel = this.entityLabel(doc.documentType, doc.extractedData);
+    }
+
     await this.repo.save(doc);
 
     // If APPROVED, resolve references and publish event so the target service
@@ -48,6 +54,32 @@ export class ReviewDocumentHandler implements ICommandHandler<ReviewDocumentComm
     }
 
     return doc;
+  }
+
+  private entityLabel(
+    type: DocumentType,
+    data: Record<string, any> | undefined,
+  ): string | undefined {
+    if (!data) return undefined;
+    const first = (key: string) => (Array.isArray(data[key]) ? data[key][0] : data[key]);
+    switch (type) {
+      case DocumentType.PLAYER_CV:
+      case DocumentType.COACH_PROFILE:
+      case DocumentType.REFEREE_PROFILE:
+        return [data.firstName, data.lastName].filter(Boolean).join(' ').trim() || undefined;
+      case DocumentType.MATCH_SHEET: {
+        const m = first('matches') ?? data;
+        return m?.homeTeam && m?.awayTeam ? `${m.homeTeam} vs ${m.awayTeam}` : undefined;
+      }
+      case DocumentType.SQUAD_LIST:
+        return data.teamName ?? first('teams')?.teamName ?? undefined;
+      case DocumentType.REFEREE_LIST:
+        return `List (${Array.isArray(data.referees) ? data.referees.length : 0} referees)`;
+      case DocumentType.REFEREE_EVALUATION:
+        return data.competition ?? undefined;
+      default:
+        return undefined;
+    }
   }
 
   /** Document types that have a downstream listener creating the real entity. */

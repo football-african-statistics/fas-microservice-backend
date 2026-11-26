@@ -20,6 +20,7 @@ import { TranscodeService } from '@application/services/transcode.service';
 import { TranscodePollerService } from '@application/services/transcode-poller.service';
 import { AvScanPollerService } from '@application/services/av-scan-poller.service';
 import { AvResultService } from '@application/services/av-result.service';
+import { IngestionEntityCreatedListener } from '@application/listeners/ingestion-entity-created.listener';
 import {
   MineruAdapter,
   DocumentNotifierGrpcAdapter,
@@ -56,6 +57,7 @@ import { typeOrmAsyncConfig } from '@infrastructure/config/typeorm.config';
     TranscodePollerService,
     AvScanPollerService,
     AvResultService,
+    IngestionEntityCreatedListener,
     OcrExtractionWorker,
     MediaConvertEventsWorker,
     AvScanEventsWorker,
