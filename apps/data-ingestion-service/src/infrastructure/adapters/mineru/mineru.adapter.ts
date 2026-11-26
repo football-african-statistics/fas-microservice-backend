@@ -85,11 +85,14 @@ export class MineruAdapter implements OcrProvider {
     bytes: number,
   ): Promise<{ task: MineruV1Task; conn: MineruConnection }> {
     let lastErr: any;
+    // Reserve the slot BEFORE awaiting: with 2 workers, the await inside
+    // createTask would otherwise let both pick the same index (race).
+    const start = this.nextIndex;
+    this.nextIndex = (this.nextIndex + 1) % this.conns.length;
     for (let i = 0; i < this.conns.length; i++) {
-      const conn = this.conns[(this.nextIndex + i) % this.conns.length];
+      const conn = this.conns[(start + i) % this.conns.length];
       try {
         const task = await this.createTask(conn, filename, bytes);
-        this.nextIndex = (this.nextIndex + i + 1) % this.conns.length;
         return { task, conn };
       } catch (err: any) {
         lastErr = err;
