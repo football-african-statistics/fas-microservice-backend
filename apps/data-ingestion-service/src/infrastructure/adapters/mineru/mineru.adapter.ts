@@ -109,10 +109,10 @@ export class MineruAdapter implements OcrProvider {
   }
 
   async submitTask(fileBuffer: Buffer, filename: string, contentType: string): Promise<string> {
-    this.logger.log(
-      `Submitting to MinerU v1: ${filename} (${contentType}, tier: ${this.tier ?? 'server default'})`,
-    );
     const { task, conn } = await this.submitWithFallback(filename, fileBuffer.length);
+    this.logger.log(
+      `Submitting to MinerU v1: ${filename} (${contentType}, tier: ${conn.tier ?? this.tier ?? 'server default'}, endpoint: ${conn.baseUrl})`,
+    );
     const taskId = task.task_id;
     const file = task.files?.[0];
     if (!taskId || !file?.file_id) {
