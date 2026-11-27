@@ -5,9 +5,11 @@ import { OcrImage } from '@domain/ports/ocr-provider.interface';
 export interface MineruConnection {
   baseUrl: string;
   headers: Record<string, string>;
+  /** Optional per-endpoint tier override (e.g. advanced on GPU, standard on weaker GPU). */
+  tier?: string;
 }
 
-function makeConnection(baseUrl: string, apiKey?: string): MineruConnection {
+function makeConnection(baseUrl: string, apiKey?: string, tier?: string): MineruConnection {
   return {
     baseUrl: baseUrl.replace(/\/+$/, ''),
     headers: {
@@ -15,6 +17,7 @@ function makeConnection(baseUrl: string, apiKey?: string): MineruConnection {
       'ngrok-skip-browser-warning': 'true',
       ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {}),
     },
+    tier,
   };
 }
 
@@ -27,20 +30,28 @@ export function mineruConnection(config: ConfigService): MineruConnection {
 }
 
 /**
- * Multiple endpoints for parallel OCR. Set MINERU_URLS to a comma-separated
- * list (e.g. `https://tunnel,http://localhost:8000`). Falls back to the
- * legacy MINERU_URL when unset.
+ * Multiple endpoints for parallel OCR. Each entry may carry a tier override:
+ *   MINERU_URLS=https://tunnel:advanced,http://localhost:8000:standard
+ * The URL may contain `://`, so only split off a tier after the last `/`.
  */
 export function mineruConnections(config: ConfigService): MineruConnection[] {
   const raw = config.get<string>('MINERU_URLS')?.trim();
-  const urls = raw
+  const entries = raw
     ? raw
         .split(',')
         .map((s) => s.trim())
         .filter(Boolean)
     : [config.get<string>('MINERU_URL', 'http://localhost:8000')];
   const apiKey = config.get<string>('MINERU_API_KEY');
-  return urls.map((url) => makeConnection(url, apiKey));
+  return entries.map((entry) => {
+    const lastSlash = entry.lastIndexOf('/');
+    const lastColon = entry.lastIndexOf(':');
+    // A tier suffix is only a `:word` AFTER the host's last slash.
+    const hasTier = lastColon > lastSlash && /^[a-z]+$/i.test(entry.slice(lastColon + 1));
+    const url = hasTier ? entry.slice(0, lastColon) : entry;
+    const tier = hasTier ? entry.slice(lastColon + 1) : undefined;
+    return makeConnection(url, apiKey, tier);
+  });
 }
 
 export function imageContentType(name: string): string {

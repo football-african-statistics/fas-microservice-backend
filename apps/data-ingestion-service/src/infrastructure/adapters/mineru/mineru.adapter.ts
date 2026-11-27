@@ -43,7 +43,7 @@ export class MineruAdapter implements OcrProvider {
     this.conns = mineruConnections(config);
     this.tier = this.normalizeTier(config.get<string>('MINERU_TIER'));
     this.logger.log(
-      `MinerU endpoints (${this.conns.length}): ${this.conns.map((c) => c.baseUrl).join(', ')}`,
+      `MinerU endpoints (${this.conns.length}): ${this.conns.map((c) => `${c.baseUrl}(tier:${c.tier ?? this.tier ?? 'default'})`).join(', ')}`,
     );
   }
 
@@ -167,10 +167,11 @@ export class MineruAdapter implements OcrProvider {
     filename: string,
     bytes: number,
   ): Promise<MineruV1Task> {
+    const tier = conn.tier ?? this.tier;
     const body = {
       files: [{ file_name: toSafeFileName(filename), bytes }],
       output_formats: ['default'],
-      ...(this.tier ? { tier: this.tier } : {}),
+      ...(tier ? { tier } : {}),
     };
     const config = {
       headers: { ...conn.headers, 'Content-Type': 'application/json' },
@@ -183,12 +184,10 @@ export class MineruAdapter implements OcrProvider {
       // `advanced` depende del VLM: si está caído, la API responde 400. En ese
       // caso degradamos SOLO esta tarea a `standard` para no perder el pipeline.
       const unavailableTier =
-        err?.response?.status === 400 &&
-        /tier/i.test(err?.response?.data?.message ?? '') &&
-        !!this.tier;
+        err?.response?.status === 400 && /tier/i.test(err?.response?.data?.message ?? '') && !!tier;
       if (!unavailableTier) throw err;
       this.logger.warn(
-        `MinerU rechazó el tier '${this.tier}' en ${conn.baseUrl}; usando 'standard' para esta tarea`,
+        `MinerU rechazó el tier '${tier}' en ${conn.baseUrl}; usando 'standard' para esta tarea`,
       );
       const { data } = await axios.post<MineruV1Task>(
         `${conn.baseUrl}/v1/tasks`,
