@@ -341,6 +341,35 @@ ${text}
 JSON:`;
 }
 
+// ─── UNCLASSIFIED images/documents (1 call) ─────────────────────────────────
+export function buildUnclassifiedPrompt(text: string): string {
+  return `You are a football data extraction assistant. The document type is unknown. Read the text below and return ONLY valid JSON (no explanation, no markdown fences) describing whatever football-related data it contains.
+
+Shape:
+{
+  "documentTypeGuess": "PLAYER_CV" | "MATCH_SHEET" | "SQUAD_LIST" | "REFEREE_APPOINTMENT" | "REFEREE_EVALUATION" | "REFEREE_LIST" | "COACH_PROFILE" | "REFEREE_PROFILE" | "TRANSFER_DOC" | "UNCLASSIFIED",
+  "firstName": string or null,
+  "lastName": string or null,
+  "dateOfBirth": "YYYY-MM-DD" or null,
+  "nationality": string or null,
+  "position": string or null,
+  "clubs": array of {name, years} or [],
+  "match": {homeTeam, awayTeam, date, score} or null,
+  "officials": array of {role, name} or [],
+  "summary": short string describing the document, or null
+}
+
+RULES:
+- If the text has no readable football data (just a photo with no structured text), set documentTypeGuess to UNCLASSIFIED and all fields null/empty.
+- Convert French/Portuguese month names to numeric ISO dates.
+- Never invent names, teams or dates. Use null when absent.
+
+Document:
+${text}
+
+JSON:`;
+}
+
 // ─── REFEREE_APPOINTMENT (1 call) ────────────────────────────────────────────
 
 export function buildRefereeAppointmentsPrompt(text: string): string {

@@ -360,8 +360,18 @@ export class OcrExtractionWorker implements OnModuleInit {
       case DocumentType.REFEREE_EVALUATION:
         extractedData = (await this.llmExtractor.extractRefereeEvaluationData(text)).data;
         break;
+      case DocumentType.UNCLASSIFIED:
+        extractedData = (await this.llmExtractor.extractUnclassifiedData(text)).data;
+        // If the LLM guessed a concrete type, adopt it so the review shows the right form.
+        if (
+          extractedData?.documentTypeGuess &&
+          Object.values(DocumentType).includes(extractedData.documentTypeGuess)
+        ) {
+          doc.documentType = extractedData.documentTypeGuess;
+        }
+        break;
       default:
-        extractedData = (await this.llmExtractor.extractPlayerData(text)).data;
+        extractedData = (await this.llmExtractor.extractUnclassifiedData(text)).data;
     }
 
     if (Array.isArray(extractedData) && extractedData.length === 1) {

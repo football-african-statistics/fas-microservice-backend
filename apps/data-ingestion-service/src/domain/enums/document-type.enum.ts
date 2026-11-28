@@ -10,6 +10,8 @@ export enum DocumentType {
   REFEREE_APPOINTMENT = 'REFEREE_APPOINTMENT',
   REFEREE_LIST = 'REFEREE_LIST',
   REFEREE_EVALUATION = 'REFEREE_EVALUATION',
+  /** Image/document whose type could not be inferred from its name; LLM decides. */
+  UNCLASSIFIED = 'UNCLASSIFIED',
 }
 
 registerEnumType(DocumentType, {

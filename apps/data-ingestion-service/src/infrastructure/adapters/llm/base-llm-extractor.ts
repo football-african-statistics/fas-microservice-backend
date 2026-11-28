@@ -16,6 +16,7 @@ import {
   buildRefereeAppointmentsPrompt,
   buildRefereeListPrompt,
   buildRefereeEvaluationPrompt,
+  buildUnclassifiedPrompt,
 } from './extraction-prompts';
 import { cleanMarkdownForLlm, parseLlmJson, saveDebugPrompt } from './llm-utils';
 
@@ -96,6 +97,12 @@ export abstract class BaseLlmExtractor implements LlmExtractor {
   // ── REFEREE_EVALUATION: single call (assessor report, per-official scores) ──
   async extractRefereeEvaluationData(markdownText: string): Promise<ExtractionResult> {
     const data = await this.run(buildRefereeEvaluationPrompt(markdownText));
+    return { data };
+  }
+
+  // ── UNCLASSIFIED: single generic call for images/docs of unknown type ──
+  async extractUnclassifiedData(markdownText: string): Promise<ExtractionResult> {
+    const data = await this.run(buildUnclassifiedPrompt(markdownText));
     return { data };
   }
 
