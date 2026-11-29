@@ -165,8 +165,25 @@ export class IngestionResolver {
       }
     }
 
+    // Additional pages of a multi-file upload (images grouped by send timestamp).
+    const additionalKeys: string[] = Array.isArray(doc.extractedData?.additionalFiles)
+      ? doc.extractedData.additionalFiles
+      : [];
+    const additionalFileUrls = additionalKeys.length
+      ? (
+          await Promise.all(
+            additionalKeys.map((key) => this.mediaService.getReadUrl(key, 3600).catch(() => null)),
+          )
+        ).filter(Boolean)
+      : undefined;
+
     // Return a copy with signed URLs added (do NOT persist these).
-    return { ...doc, originalUrl: originalUrl ?? undefined, extractedData };
+    return {
+      ...doc,
+      originalUrl: originalUrl ?? undefined,
+      additionalFileUrls: additionalFileUrls as string[] | undefined,
+      extractedData,
+    };
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)

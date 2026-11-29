@@ -14,6 +14,11 @@ export class IngestionDocument {
   @Field({ nullable: true }) avSignature?: string;
   @Field({ nullable: true, description: 'Short-lived presigned URL of the original uploaded file' })
   originalUrl?: string;
+  @Field(() => [String], {
+    nullable: true,
+    description: 'Short-lived presigned URLs of the additional pages (multi-file uploads)',
+  })
+  additionalFileUrls?: string[];
   @Field({ nullable: true }) ocrRawText?: string;
   @Field(() => GraphQLJSON, { nullable: true }) extractedData?: Record<string, any>;
   @Field({ nullable: true }) errorMessage?: string;
