@@ -189,16 +189,24 @@ export class OcrExtractionWorker implements OnModuleInit {
           ocrRawText: combinedMarkdown,
         });
       } else {
-        // Reparto por igual entre Textract y las GPUs (MinerU), sin mirar el tipo.
-        // El hash del documentId hace que cada documento siempre use el mismo
-        // proveedor, aunque se reintente. OCR_TEXTRACT_SHARE=0.5 → mitad y mitad.
+        // Reparto entre Textract y las GPUs segun disponibilidad, sin mirar el
+        // tipo. Si solo responde 1 endpoint MinerU, su cuota se reduce a la
+        // mitad; si no responde ninguno, todo va a Textract.
         const textractEnabled = this.config.get('OCR_TEXTRACT_ENABLED', 'true') !== 'false';
         const share = Number(this.config.get('OCR_TEXTRACT_SHARE', 0.5));
+        let healthyGpus = 2;
+        try {
+          const probe = (this.ocrProvider as any).availableCount;
+          if (typeof probe === 'function') healthyGpus = await probe.call(this.ocrProvider);
+        } catch {
+          healthyGpus = 0;
+        }
+        const gpuPerMille = Math.round(share * 1000 * Math.min(1, healthyGpus / 2));
         const hash = [...job.data.documentId].reduce(
           (acc, ch) => (acc * 31 + ch.charCodeAt(0)) >>> 0,
           7,
         );
-        const useTextract = textractEnabled && hash % 1000 < Math.round(share * 1000);
+        const useTextract = textractEnabled && hash % 1000 >= gpuPerMille;
 
         for (const file of allBuffers) {
           const runOcr = async (provider: OcrProvider) => {

@@ -38,6 +38,7 @@ export class MineruAdapter implements OcrProvider {
   private readonly conns: MineruConnection[];
   private readonly tier?: MineruTier;
   private nextIndex = 0;
+  private healthCache = { at: 0, count: 0 };
 
   constructor(config: ConfigService) {
     this.conns = mineruConnections(config);
@@ -45,6 +46,24 @@ export class MineruAdapter implements OcrProvider {
     this.logger.log(
       `MinerU endpoints (${this.conns.length}): ${this.conns.map((c) => `${c.baseUrl}(tier:${c.tier ?? this.tier ?? 'default'})`).join(', ')}`,
     );
+  }
+
+  /** Numero de endpoints MinerU que responden (cache 15 s). */
+  async availableCount(): Promise<number> {
+    if (Date.now() - this.healthCache.at < 15_000) return this.healthCache.count;
+    const results = await Promise.all(
+      this.conns.map((c) =>
+        axios
+          .get(`${c.baseUrl}/v1/tiers`, { headers: c.headers, timeout: 3000 })
+          .then(() => 1)
+          .catch(() => 0),
+      ),
+    );
+    this.healthCache = {
+      at: Date.now(),
+      count: results.reduce((sum, n) => sum + n, 0),
+    };
+    return this.healthCache.count;
   }
 
   /** Round-robin sobre los endpoints disponibles. */
