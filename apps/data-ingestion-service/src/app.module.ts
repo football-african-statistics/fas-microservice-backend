@@ -23,11 +23,17 @@ import { AvResultService } from '@application/services/av-result.service';
 import { IngestionEntityCreatedListener } from '@application/listeners/ingestion-entity-created.listener';
 import {
   MineruAdapter,
+  TextractOcrAdapter,
   DocumentNotifierGrpcAdapter,
   MediaStatusNotifierGrpcAdapter,
   LlmExtractorProvider,
 } from '@infrastructure/adapters';
-import { OCR_PROVIDER, DOCUMENT_NOTIFIER, MEDIA_STATUS_NOTIFIER } from '@domain/ports';
+import {
+  OCR_PROVIDER,
+  TEXTRACT_OCR_PROVIDER,
+  DOCUMENT_NOTIFIER,
+  MEDIA_STATUS_NOTIFIER,
+} from '@domain/ports';
 
 import appConfig from '@infrastructure/config/app.config';
 import { typeOrmAsyncConfig } from '@infrastructure/config/typeorm.config';
@@ -49,6 +55,7 @@ import { typeOrmAsyncConfig } from '@infrastructure/config/typeorm.config';
   ],
   providers: [
     { provide: OCR_PROVIDER, useClass: MineruAdapter },
+    { provide: TEXTRACT_OCR_PROVIDER, useClass: TextractOcrAdapter },
     LlmExtractorProvider,
     { provide: DOCUMENT_NOTIFIER, useClass: DocumentNotifierGrpcAdapter },
     { provide: MEDIA_STATUS_NOTIFIER, useClass: MediaStatusNotifierGrpcAdapter },

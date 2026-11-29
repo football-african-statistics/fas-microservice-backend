@@ -3,7 +3,12 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { ConfigService } from '@nestjs/config';
 import { Worker, Job } from 'bullmq';
-import { OcrProvider, OcrImage, OCR_PROVIDER } from '@domain/ports/ocr-provider.interface';
+import {
+  OcrProvider,
+  OcrImage,
+  OCR_PROVIDER,
+  TEXTRACT_OCR_PROVIDER,
+} from '@domain/ports/ocr-provider.interface';
 import { LlmExtractor, LLM_EXTRACTOR } from '@domain/ports/llm-extractor.interface';
 import { DocumentNotifier, DOCUMENT_NOTIFIER } from '@domain/ports/document-notifier.interface';
 import { MediaService, AvStatus } from '@fas/shared';
@@ -26,6 +31,7 @@ export class OcrExtractionWorker implements OnModuleInit {
 
   constructor(
     @Inject(OCR_PROVIDER) private readonly ocrProvider: OcrProvider,
+    @Inject(TEXTRACT_OCR_PROVIDER) private readonly textractProvider: OcrProvider,
     @Inject(LLM_EXTRACTOR) private readonly llmExtractor: LlmExtractor,
     @Inject(DOCUMENT_NOTIFIER) private readonly notifier: DocumentNotifier,
     private readonly mediaService: MediaService,
@@ -183,35 +189,43 @@ export class OcrExtractionWorker implements OnModuleInit {
           ocrRawText: combinedMarkdown,
         });
       } else {
+        // Textract para TODOS los tipos de documento; MinerU se usa solo como
+        // fallback si Textract falla (o si se desactiva por OCR_TEXTRACT_ENABLED).
+        const useTextract = this.config.get('OCR_TEXTRACT_ENABLED', 'true') !== 'false';
+
         for (const file of allBuffers) {
-          const taskId = await this.ocrProvider.submitTask(
-            file.buffer,
-            file.filename,
-            file.contentType,
-          );
-          if (!mainTaskId) mainTaskId = taskId;
+          const runOcr = async (provider: OcrProvider) => {
+            const taskId = await provider.submitTask(file.buffer, file.filename, file.contentType);
+            if (!mainTaskId) mainTaskId = taskId;
 
-          await this.notifier.notifyProgress({
-            documentId,
-            documentType: doc.documentType,
-            status: DocumentProgressStatus.OCR_SUBMITTED,
-            message: `OCR in queue (${allBuffers.indexOf(file) + 1}/${allBuffers.length})`,
-          });
+            await this.notifier.notifyProgress({
+              documentId,
+              documentType: doc.documentType,
+              status: DocumentProgressStatus.OCR_SUBMITTED,
+              message: `OCR in queue (${allBuffers.indexOf(file) + 1}/${allBuffers.length})`,
+            });
 
-          // Poll until complete
-          let result = await this.ocrProvider.getTaskStatus(taskId);
-          let attempts = 0;
-          while (result.status !== 'completed' && result.status !== 'failed' && attempts < 60) {
-            await this.delay(5000);
-            result = await this.ocrProvider.getTaskStatus(taskId);
-            attempts++;
+            let result = await provider.getTaskStatus(taskId);
+            let attempts = 0;
+            while (result.status !== 'completed' && result.status !== 'failed' && attempts < 90) {
+              await this.delay(5000);
+              result = await provider.getTaskStatus(taskId);
+              attempts++;
+            }
+            if (result.status === 'failed') {
+              throw new Error(`OCR failed on file ${file.filename}: ${result.error}`);
+            }
+            return provider.getTaskResult(taskId);
+          };
+
+          let fileResult;
+          try {
+            fileResult = await runOcr(useTextract ? this.textractProvider : this.ocrProvider);
+          } catch (err: any) {
+            if (!useTextract) throw err;
+            this.logger.warn(`Textract fallo para ${file.filename}, usando MinerU: ${err.message}`);
+            fileResult = await runOcr(this.ocrProvider);
           }
-
-          if (result.status === 'failed') {
-            throw new Error(`MinerU failed on file ${file.filename}: ${result.error}`);
-          }
-
-          const fileResult = await this.ocrProvider.getTaskResult(taskId);
           combinedMarkdown += (fileResult.markdownContent || '') + '\n\n---\n\n';
           if (fileResult.images) {
             allImages = [...allImages, ...fileResult.images];
