@@ -116,9 +116,17 @@ export class OcrExtractionWorker implements OnModuleInit {
       // 1. Update status to PROCESSING, clear previous errors
       doc.status = DocumentStatus.PROCESSING;
       doc.errorMessage = undefined;
-      // Preserve additionalFiles metadata before clearing extractedData
-      const additionalFiles: string[] = doc.extractedData?.additionalFiles || [];
-      doc.extractedData = undefined;
+      // Conservar las paginas extra y la entidad sugerida: el modal de archivos
+      // y la vinculacion de entidad dependen de estos datos tras el OCR.
+      const previous = doc.extractedData || {};
+      const additionalFiles: string[] = Array.isArray(previous.additionalFiles)
+        ? previous.additionalFiles
+        : [];
+      const detectedEntity = previous.detectedEntity;
+      doc.extractedData = {
+        ...(additionalFiles.length ? { additionalFiles } : {}),
+        ...(detectedEntity ? { detectedEntity } : {}),
+      };
       await this.docRepo.save(doc);
 
       await this.notifier.notifyProgress({
@@ -391,7 +399,16 @@ export class OcrExtractionWorker implements OnModuleInit {
         extractedData.imageKeys = imageKeys;
       }
     }
-    doc.extractedData = extractedData;
+    // El LLM devuelve sus propios datos: conservar ademas las paginas y la
+    // entidad que vinieron de la pre-clasificacion del cargador.
+    const pre = doc.extractedData as Record<string, any> | null;
+    const preserved: Record<string, any> = {};
+    if (pre && Array.isArray(pre.additionalFiles) && pre.additionalFiles.length) {
+      preserved.additionalFiles = pre.additionalFiles;
+    }
+    if (pre?.detectedEntity) preserved.detectedEntity = pre.detectedEntity;
+    const finalData = Array.isArray(extractedData) ? { items: extractedData } : extractedData;
+    doc.extractedData = { ...preserved, ...finalData };
     doc.status = DocumentStatus.REVIEW;
     await this.docRepo.save(doc);
 
