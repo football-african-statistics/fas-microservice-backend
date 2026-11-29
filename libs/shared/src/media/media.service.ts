@@ -123,7 +123,8 @@ export class MediaService {
       ContentType: contentType,
     });
 
-    const uploadUrl = await getSignedUrl(this.s3, command, { expiresIn });
+    // Cast por duplicidad de @smithy/types entre clientes AWS del workspace.
+    const uploadUrl = await getSignedUrl(this.s3 as any, command as any, { expiresIn });
     const publicUrl = this.getPublicUrl(key);
 
     this.logger.debug(`Upload URL generated: ${key}`);
@@ -142,7 +143,7 @@ export class MediaService {
       Key: key,
     });
 
-    return getSignedUrl(this.s3, command, { expiresIn });
+    return getSignedUrl(this.s3 as any, command as any, { expiresIn });
   }
 
   /**
