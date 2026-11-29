@@ -177,6 +177,7 @@ export class OcrExtractionWorker implements OnModuleInit {
       let combinedMarkdown = '';
       let allImages: OcrImage[] = [];
       let mainTaskId = '';
+      let useTextract = false;
 
       if (isPlainText) {
         combinedMarkdown = allBuffers.map((f) => f.buffer.toString('utf-8')).join('\n\n---\n\n');
@@ -206,7 +207,7 @@ export class OcrExtractionWorker implements OnModuleInit {
           (acc, ch) => (acc * 31 + ch.charCodeAt(0)) >>> 0,
           7,
         );
-        const useTextract = textractEnabled && hash % 1000 >= gpuPerMille;
+        useTextract = textractEnabled && hash % 1000 >= gpuPerMille;
 
         for (const file of allBuffers) {
           const runOcr = async (provider: OcrProvider) => {
@@ -246,6 +247,18 @@ export class OcrExtractionWorker implements OnModuleInit {
             allImages = [...allImages, ...fileResult.images];
           }
         }
+      }
+
+      // Los CV/perfiles necesitan fotos para el recortador. Si el OCR lo hizo
+      // Textract (que no devuelve imagenes), pedir solo las fotos a MinerU en
+      // una segunda pasada ligera; el texto ya extraido no se toca.
+      if (
+        useTextract &&
+        allImages.length === 0 &&
+        (doc.documentType === DocumentType.PLAYER_CV ||
+          doc.documentType === DocumentType.COACH_PROFILE)
+      ) {
+        allImages = await this.extractPhotosFromMinerU(allBuffers);
       }
 
       doc.mineruTaskId = mainTaskId;
@@ -461,6 +474,41 @@ export class OcrExtractionWorker implements OnModuleInit {
     });
 
     this.logger.log(`Document ${documentId} ready for review (type ${doc.documentType})`);
+  }
+
+  /**
+   * Segunda pasada sobre los archivos originales para obtener solo las fotos
+   * que Textract no devuelve. El texto de MinerU se ignora.
+   */
+  private async extractPhotosFromMinerU(
+    files: { buffer: Buffer; filename: string; contentType: string }[],
+  ): Promise<OcrImage[]> {
+    const images: OcrImage[] = [];
+    for (const file of files) {
+      try {
+        const taskId = await this.ocrProvider.submitTask(
+          file.buffer,
+          file.filename,
+          file.contentType,
+        );
+        let result = await this.ocrProvider.getTaskStatus(taskId);
+        let attempts = 0;
+        while (result.status !== 'completed' && result.status !== 'failed' && attempts < 60) {
+          await this.delay(5000);
+          result = await this.ocrProvider.getTaskStatus(taskId);
+          attempts++;
+        }
+        if (result.status === 'completed') {
+          const final = await this.ocrProvider.getTaskResult(taskId);
+          if (final.images) images.push(...final.images);
+        } else {
+          this.logger.warn(`MinerU foto no completada para ${file.filename}: ${result.error}`);
+        }
+      } catch (err: any) {
+        this.logger.warn(`No se pudieron extraer fotos de ${file.filename}: ${err.message}`);
+      }
+    }
+    return images;
   }
 
   private delay(ms: number): Promise<void> {
