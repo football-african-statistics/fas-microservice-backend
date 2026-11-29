@@ -41,8 +41,11 @@ export class OcrExtractionWorker implements OnModuleInit {
 
     this.worker = new Worker('ocr-extraction', (job) => this.process(job), {
       connection: { host: redisHost, port: redisPort },
-      /* 2 = una GPU por job (RTX por tunel + GTX local, round-robin en MINERU_URLS). */
+      /* 4 jobs (2 por endpoint MinerU) con backoff en Bedrock. */
       concurrency: Number(this.config.get('OCR_WORKER_CONCURRENCY', 2)),
+      /* Un reinicio del servicio no debe fallar los jobs que estaban en curso. */
+      stalledInterval: 120_000,
+      maxStalledCount: 3,
     });
 
     this.worker.on('failed', (job, err) => {
