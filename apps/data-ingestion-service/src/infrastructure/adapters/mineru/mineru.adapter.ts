@@ -143,8 +143,13 @@ export class MineruAdapter implements OcrProvider {
 
   async getTaskResult(taskId: string): Promise<OcrResult> {
     const conn = this.connFor(taskId);
-    const task = await this.getTask(conn, taskId);
-    const file = task.files?.find((f) => f.status === 'completed');
+    let file = (await this.getTask(conn, taskId)).files?.find((f) => f.status === 'completed');
+    // El task puede marcar "completed" antes de que el fichero lo esté.
+    // Esperar unos segundos evita falsos "no completed file".
+    for (let attempt = 0; !file && attempt < 12; attempt++) {
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+      file = (await this.getTask(conn, taskId)).files?.find((f) => f.status === 'completed');
+    }
     if (!file?.file_id) {
       throw new Error(`MinerU v1 task ${taskId} has no completed file`);
     }
