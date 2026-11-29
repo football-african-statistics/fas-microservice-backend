@@ -56,7 +56,7 @@ export class BedrockExtractorAdapter extends BaseLlmExtractor {
         const transient =
           err?.name === 'ThrottlingException' ||
           err?.$metadata?.httpStatusCode === 429 ||
-          /Throttl|Too many requests|Connect timeout|Read timeout|EndpointConnectionError|ServiceUnavailable/i.test(
+          /Throttl|Too many requests|Connect timeout|Read timeout|EndpointConnectionError|ServiceUnavailable|pending stream has been canceled|ECONNRESET|socket hang up|Connection reset/i.test(
             msg,
           );
         if (!transient || attempt >= 5) throw err;

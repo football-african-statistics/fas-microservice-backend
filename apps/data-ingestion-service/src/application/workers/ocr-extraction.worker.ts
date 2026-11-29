@@ -436,6 +436,11 @@ export class OcrExtractionWorker implements OnModuleInit {
     if (Array.isArray(extractedData) && extractedData.length === 1) {
       extractedData = extractedData[0];
     }
+    // El adaptador LLM devuelve {} cuando la llamada falla: no debe pasar a
+    // REVIEW como si estuviera bien extraido.
+    if (!extractedData || Object.keys(extractedData).length === 0) {
+      throw new Error('Extraccion LLM vacia; se reprocesara el documento');
+    }
     if (imageKeys.length > 0) {
       if (Array.isArray(extractedData)) {
         extractedData = { items: extractedData, imageKeys };
