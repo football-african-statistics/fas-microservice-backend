@@ -189,9 +189,16 @@ export class OcrExtractionWorker implements OnModuleInit {
           ocrRawText: combinedMarkdown,
         });
       } else {
-        // Textract para TODOS los tipos de documento; MinerU se usa solo como
-        // fallback si Textract falla (o si se desactiva por OCR_TEXTRACT_ENABLED).
-        const useTextract = this.config.get('OCR_TEXTRACT_ENABLED', 'true') !== 'false';
+        // Reparto por igual entre Textract y las GPUs (MinerU), sin mirar el tipo.
+        // El hash del documentId hace que cada documento siempre use el mismo
+        // proveedor, aunque se reintente. OCR_TEXTRACT_SHARE=0.5 → mitad y mitad.
+        const textractEnabled = this.config.get('OCR_TEXTRACT_ENABLED', 'true') !== 'false';
+        const share = Number(this.config.get('OCR_TEXTRACT_SHARE', 0.5));
+        const hash = [...job.data.documentId].reduce(
+          (acc, ch) => (acc * 31 + ch.charCodeAt(0)) >>> 0,
+          7,
+        );
+        const useTextract = textractEnabled && hash % 1000 < Math.round(share * 1000);
 
         for (const file of allBuffers) {
           const runOcr = async (provider: OcrProvider) => {
