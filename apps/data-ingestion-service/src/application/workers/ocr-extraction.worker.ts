@@ -137,12 +137,18 @@ export class OcrExtractionWorker implements OnModuleInit {
       const allBuffers: { buffer: Buffer; filename: string; contentType: string }[] = [
         { buffer: fileBuffer, filename: doc.originalFilename, contentType: doc.contentType },
       ];
+      // MinerU detecta el formato por la extension del filename: el sufijo de
+      // pagina va ANTES de la extension (None_page2.jpeg, no None.jpeg_page2).
+      const original = doc.originalFilename || 'document';
+      const dot = original.lastIndexOf('.');
+      const base = dot > 0 ? original.slice(0, dot) : original;
+      const ext = dot > 0 ? original.slice(dot) : '';
       for (let i = 0; i < additionalFiles.length; i++) {
         const url = await this.mediaService.getReadUrl(additionalFiles[i]);
         const res = await fetch(url);
         allBuffers.push({
           buffer: Buffer.from(await res.arrayBuffer()),
-          filename: `${doc.originalFilename}_page${i + 2}`,
+          filename: `${base}_page${i + 2}${ext}`,
           contentType: doc.contentType,
         });
       }
