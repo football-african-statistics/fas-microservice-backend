@@ -152,8 +152,15 @@ export class MineruAdapter implements OcrProvider {
     const conn = this.connFor(taskId);
     const task = await this.getTask(conn, taskId);
     const file = task.files?.[0];
+    const fileReady = task.files?.some((f) => f.status === 'completed');
+    // El task puede marcar "completed" antes de que el fichero este listo.
+    // Seguir en "processing" hace que el worker siga sondeando hasta que lo este.
     const status =
-      file?.status === 'failed' ? 'failed' : (STATUS_MAP[task.status ?? 'pending'] ?? 'pending');
+      file?.status === 'failed'
+        ? 'failed'
+        : task.status === 'completed' && !fileReady
+          ? 'processing'
+          : (STATUS_MAP[task.status ?? 'pending'] ?? 'pending');
     this.logger.log(
       `MinerU v1 task ${taskId}: ${task.status} (file: ${file?.status ?? '-'}) @ ${conn.baseUrl}`,
     );
