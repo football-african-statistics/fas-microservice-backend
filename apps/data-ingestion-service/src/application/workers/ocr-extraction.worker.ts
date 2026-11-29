@@ -147,8 +147,7 @@ export class OcrExtractionWorker implements OnModuleInit {
 
       // 2. Download file(s) from S3
       const fileUrl = await this.mediaService.getReadUrl(doc.s3Key);
-      const response = await fetch(fileUrl);
-      const fileBuffer = Buffer.from(await response.arrayBuffer());
+      const fileBuffer = await this.fetchWithRetry(fileUrl);
 
       // Check for additional files (multi-page uploads)
       const allBuffers: { buffer: Buffer; filename: string; contentType: string }[] = [
@@ -162,9 +161,9 @@ export class OcrExtractionWorker implements OnModuleInit {
       const ext = dot > 0 ? original.slice(dot) : '';
       for (let i = 0; i < additionalFiles.length; i++) {
         const url = await this.mediaService.getReadUrl(additionalFiles[i]);
-        const res = await fetch(url);
+        const extraBuffer = await this.fetchWithRetry(url);
         allBuffers.push({
-          buffer: Buffer.from(await res.arrayBuffer()),
+          buffer: extraBuffer,
           filename: `${base}_page${i + 2}${ext}`,
           contentType: doc.contentType,
         });
@@ -509,6 +508,23 @@ export class OcrExtractionWorker implements OnModuleInit {
       }
     }
     return images;
+  }
+
+  /** Descarga de S3 con reintentos: fetch falla a veces con 16 jobs en paralelo. */
+  private async fetchWithRetry(url: string): Promise<Buffer> {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        return Buffer.from(await response.arrayBuffer());
+      } catch (err: any) {
+        if (attempt >= 4) throw err;
+        this.logger.warn(
+          ` fetch S3 reintentado (${attempt + 1}/5): ${String(err?.message ?? err).slice(0, 70)}`,
+        );
+        await this.delay(1000 * 2 ** attempt + Math.random() * 500);
+      }
+    }
   }
 
   private delay(ms: number): Promise<void> {
