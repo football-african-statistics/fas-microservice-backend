@@ -44,7 +44,29 @@ export class BedrockExtractorAdapter extends BaseLlmExtractor {
       inferenceConfig: { maxTokens: 8192, temperature: 0.1 },
     });
 
-    const response = await this.client.send(command);
+    // Con varios workers en paralelo la cuota de Bedrock puede agotarse.
+    // Reintentar solo errores transitorios con backoff exponencial + jitter.
+    let response: any;
+    for (let attempt = 0; ; attempt++) {
+      try {
+        response = await this.client.send(command);
+        break;
+      } catch (err: any) {
+        const msg = String(err?.message ?? err);
+        const transient =
+          err?.name === 'ThrottlingException' ||
+          err?.$metadata?.httpStatusCode === 429 ||
+          /Throttl|Too many requests|Connect timeout|Read timeout|EndpointConnectionError|ServiceUnavailable/i.test(
+            msg,
+          );
+        if (!transient || attempt >= 5) throw err;
+        const wait = Math.min(30_000, 500 * 2 ** attempt + Math.random() * 500);
+        this.logger.warn(
+          `Bedrock transitorio (${msg.slice(0, 70)}); reintento ${attempt + 1}/6 en ${wait}ms`,
+        );
+        await new Promise((resolve) => setTimeout(resolve, wait));
+      }
+    }
     return response.output?.message?.content?.[0]?.text || '{}';
   }
 }
