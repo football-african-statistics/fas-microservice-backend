@@ -320,6 +320,13 @@ export class OcrExtractionWorker implements OnModuleInit {
         }
       }
 
+      // Guardar las claves de fotos YA, antes del LLM: si la extraccion falla,
+      // las imagenes no se pierden y se pueden reutilizar al reintentar.
+      if (imageKeys.length > 0) {
+        doc.extractedData = { ...(doc.extractedData || {}), imageKeys };
+        await this.docRepo.save(doc);
+      }
+
       await this.notifier.notifyProgress({
         documentId,
         documentType: doc.documentType,
@@ -456,6 +463,9 @@ export class OcrExtractionWorker implements OnModuleInit {
       preserved.additionalFiles = pre.additionalFiles;
     }
     if (pre?.detectedEntity) preserved.detectedEntity = pre.detectedEntity;
+    if (pre && Array.isArray(pre.imageKeys) && pre.imageKeys.length) {
+      preserved.imageKeys = pre.imageKeys;
+    }
     const finalData = Array.isArray(extractedData) ? { items: extractedData } : extractedData;
     doc.extractedData = { ...preserved, ...finalData };
     doc.status = DocumentStatus.REVIEW;
