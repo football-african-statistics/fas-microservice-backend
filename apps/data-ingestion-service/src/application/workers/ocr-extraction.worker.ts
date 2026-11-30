@@ -22,6 +22,8 @@ export interface OcrJobData {
   skipOcr?: boolean;
   /** Bulk import with no AV verdict: skip the AV gate (doc.skipAv is authoritative). */
   skipAv?: boolean;
+  /** Force a specific OCR provider for this job (overrides the global split). */
+  ocrProvider?: 'mineru' | 'textract';
 }
 
 @Injectable()
@@ -206,7 +208,9 @@ export class OcrExtractionWorker implements OnModuleInit {
           (acc, ch) => (acc * 31 + ch.charCodeAt(0)) >>> 0,
           7,
         );
-        useTextract = textractEnabled && hash % 1000 >= gpuPerMille;
+        // Un job puede forzar MinerU sin cambiar la configuracion global.
+        useTextract =
+          job.data.ocrProvider !== 'mineru' && textractEnabled && hash % 1000 >= gpuPerMille;
 
         for (const file of allBuffers) {
           const runOcr = async (provider: OcrProvider) => {
