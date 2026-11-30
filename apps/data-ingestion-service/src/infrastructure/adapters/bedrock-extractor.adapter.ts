@@ -8,6 +8,15 @@ import {
 import { BaseLlmExtractor } from './llm/base-llm-extractor';
 
 /**
+ * Limite global de la cuenta: 10 peticiones/minuto de Bedrock.
+ * Serializamos las llamadas para no superarlo y evitar ThrottlingException.
+ */
+const RATE_LIMIT = 10;
+const WINDOW_MS = 60_000;
+let recentCalls: number[] = [];
+let rateQueue: Promise<void> = Promise.resolve();
+
+/**
  * AWS Bedrock extractor (Claude, Nova, etc. via the Converse API).
  * Shares all prompts and orchestration with BaseLlmExtractor; only implements
  * the raw Bedrock Converse call.
@@ -35,6 +44,24 @@ export class BedrockExtractorAdapter extends BaseLlmExtractor {
     this.logger.log(`Bedrock extractor initialized — model: ${this.modelId}, region: ${region}`);
   }
 
+  /** Espera a que haya hueco en la ventana de 10 llamadas/minuto. */
+  private async waitForSlot(): Promise<void> {
+    const turn = rateQueue.then(async () => {
+      for (;;) {
+        const now = Date.now();
+        recentCalls = recentCalls.filter((t) => now - t < WINDOW_MS);
+        if (recentCalls.length < RATE_LIMIT) {
+          recentCalls.push(now);
+          return;
+        }
+        const wait = WINDOW_MS - (now - recentCalls[0]) + 25;
+        await new Promise((resolve) => setTimeout(resolve, wait));
+      }
+    });
+    rateQueue = turn.catch(() => {});
+    return turn;
+  }
+
   protected async invokeModel(prompt: string): Promise<string> {
     const messages: Message[] = [{ role: 'user', content: [{ text: prompt }] }];
 
@@ -49,6 +76,7 @@ export class BedrockExtractorAdapter extends BaseLlmExtractor {
     let response: any;
     for (let attempt = 0; ; attempt++) {
       try {
+        await this.waitForSlot();
         response = await this.client.send(command);
         break;
       } catch (err: any) {
