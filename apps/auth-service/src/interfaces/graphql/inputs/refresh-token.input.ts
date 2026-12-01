@@ -1,5 +1,5 @@
 import { Field, InputType } from '@nestjs/graphql';
-import { IsEmail, IsNotEmpty, IsString } from 'class-validator';
+import { IsEmail, IsNotEmpty, IsOptional, IsString } from 'class-validator';
 
 @InputType()
 export class RefreshTokenInput {
@@ -11,4 +11,11 @@ export class RefreshTokenInput {
   @IsString()
   @IsNotEmpty()
   refreshToken!: string;
+
+  /** Cognito Username (the `sub` claim). Required for SECRET_HASH when the
+   * pool stores a generated UUID as Username instead of the email. */
+  @Field(() => String, { nullable: true, description: 'Cognito username (sub claim)' })
+  @IsString()
+  @IsOptional()
+  username?: string;
 }

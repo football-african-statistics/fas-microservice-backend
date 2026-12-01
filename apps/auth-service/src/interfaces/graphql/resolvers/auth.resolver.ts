@@ -51,7 +51,7 @@ export class AuthResolver {
     description: 'Exchange a valid Cognito refresh token for fresh access and id tokens.',
   })
   refreshToken(@Args('input') input: RefreshTokenInput): Promise<AuthTokensResponse> {
-    return this.authService.refreshTokens(input.refreshToken, input.email);
+    return this.authService.refreshTokens(input.refreshToken, input.username ?? input.email);
   }
 
   @Mutation(() => ConfirmResponse, { name: 'forgotPassword' })
