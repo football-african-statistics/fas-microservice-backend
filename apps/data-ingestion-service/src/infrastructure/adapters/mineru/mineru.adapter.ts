@@ -206,7 +206,9 @@ export class MineruAdapter implements OcrProvider {
     };
     const config = {
       headers: { ...conn.headers, 'Content-Type': 'application/json' },
-      timeout: 30000,
+      // El endpoint serverless tarda ~50s en arrancar la primera vez (modelo
+      // en GPU); 30s daba timeout antes de que aceptara la tarea.
+      timeout: 120000,
     };
     try {
       const { data } = await axios.post<MineruV1Task>(`${conn.baseUrl}/v1/tasks`, body, config);
@@ -255,7 +257,8 @@ export class MineruAdapter implements OcrProvider {
   private async getTask(conn: MineruConnection, taskId: string): Promise<MineruV1Task> {
     const { data } = await axios.get<MineruV1Task>(`${conn.baseUrl}/v1/tasks/${taskId}`, {
       headers: conn.headers,
-      timeout: 10000,
+      // Un arranque en frio del endpoint remoto puede tardar mas de 10s.
+      timeout: 30000,
     });
     return data;
   }
