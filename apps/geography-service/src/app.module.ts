@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
+import { ConfigModule, ConfigService } from '@nestjs/config';
 import { CqrsModule } from '@nestjs/cqrs';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { MongooseModule } from '@nestjs/mongoose';
@@ -24,6 +24,7 @@ import { CountryStatsSchema } from '@infrastructure/persistence/mongo/schemas/co
 import { Resolvers } from '@interfaces/graphql/resolvers';
 
 import { ContinentMapSyncJob } from '@application/jobs/continent-map-sync.job';
+import { CountryStatsRecalcJob } from '@application/jobs/country-stats-recalc.job';
 
 import { ContinentLoader } from '@infrastructure/dataloaders/continent.loader';
 
@@ -44,6 +45,23 @@ import { QueryHandlers } from '@application/queries';
       playground: true,
     }),
     TypeOrmModule.forRootAsync(typeOrmAsyncConfig),
+    // Segunda conexion solo lectura: el cron de estadisticas cuenta jugadores y
+    // equipos reales sin que la query continentMap consulte otras BDs.
+    TypeOrmModule.forRootAsync({
+      name: 'teams',
+      inject: [ConfigService],
+      useFactory: () => ({
+        type: 'postgres' as const,
+        host: process.env.POSTGRES_HOST || 'localhost',
+        port: parseInt(process.env.POSTGRES_PORT ?? '5432', 10),
+        username: process.env.POSTGRES_USER || 'fas',
+        password: process.env.POSTGRES_PASSWORD || 'fas',
+        database: process.env.TEAMS_POSTGRES_DB || 'fas_teams',
+        ssl: process.env.POSTGRES_SSL === 'true' ? { rejectUnauthorized: false } : false,
+        entities: [],
+        synchronize: false,
+      }),
+    }),
     TypeOrmModule.forFeature(Entities),
     MongooseModule.forRootAsync(mongooseAsyncConfig),
     MongooseModule.forFeature([
@@ -60,9 +78,10 @@ import { QueryHandlers } from '@application/queries';
   providers: [
     ...Resolvers,
     ContinentMapSyncJob,
+    CountryStatsRecalcJob,
     ContinentLoader,
     ...CommandHandlers,
     ...QueryHandlers,
   ],
 })
-export class AppModule { }
+export class AppModule {}
