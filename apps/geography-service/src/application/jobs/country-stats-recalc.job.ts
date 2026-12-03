@@ -28,7 +28,7 @@ export class CountryStatsRecalcJob {
     private readonly redisService: RedisService,
   ) {}
 
-  @Cron(CronExpression.EVERY_HOUR)
+  @Cron(CronExpression.EVERY_12_HOURS)
   async recalculate(): Promise<void> {
     try {
       const players = (await this.teamsDataSource.query(
