@@ -30,6 +30,9 @@ export class ContinentMapSyncJob {
         relations: ['continent'],
       });
 
+      // Los contadores los deriva el pipeline de ingesta (populate_geography.py)
+      // y se guardan en Mongo. Este job solo sincroniza la identidad del pais;
+      // NO debe sobrescribir totalClubs/Players/Divisions con valores falsos.
       const stats: CountryStatsReadModel[] = countries.map((country) => ({
         _id: country.id,
         name: country.name,
@@ -38,16 +41,31 @@ export class ContinentMapSyncJob {
         cafMember: country.cafMember,
         continentCode: country.continent?.code || 'AF',
         slug: country.slug,
-        totalClubs: 100,
-        totalPlayers: 200,
-        totalDivisions: 5,
+        totalClubs: 0,
+        totalPlayers: 0,
+        totalDivisions: 0,
         updatedAt: new Date(),
       }));
 
       const bulkOps = stats.map((stat) => ({
         updateOne: {
           filter: { _id: stat._id },
-          update: { $set: stat },
+          update: {
+            $set: {
+              name: stat.name,
+              isoCode: stat.isoCode,
+              flagUrl: stat.flagUrl,
+              cafMember: stat.cafMember,
+              continentCode: stat.continentCode,
+              slug: stat.slug,
+              updatedAt: stat.updatedAt,
+            },
+            $setOnInsert: {
+              totalClubs: stat.totalClubs,
+              totalPlayers: stat.totalPlayers,
+              totalDivisions: stat.totalDivisions,
+            },
+          },
           upsert: true,
         },
       }));
