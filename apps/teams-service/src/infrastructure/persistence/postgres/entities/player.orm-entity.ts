@@ -55,6 +55,10 @@ export class PlayerOrmEntity {
   @Column({ length: 3 })
   nationality!: string;
 
+  /** ISO 3166-1 alpha-2 derivado del documento de ingesta que creo el jugador. */
+  @Column({ length: 2, nullable: true, name: 'country_code' })
+  countryCode?: string;
+
   @Column({ type: 'enum', enum: ['GOALKEEPER', 'DEFENDER', 'MIDFIELDER', 'FORWARD'] })
   position!: string;
 

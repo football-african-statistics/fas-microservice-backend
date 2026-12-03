@@ -28,6 +28,10 @@ export class TeamOrmEntity {
   @Column({ length: 100 })
   name!: string;
 
+  /** ISO 3166-1 alpha-2 derivado de los documentos de ingesta del equipo. */
+  @Column({ length: 2, nullable: true, name: 'country_code' })
+  countryCode?: string;
+
   @Column({ length: 255, nullable: true, name: 'logo_url' })
   logoUrl?: string;
 
