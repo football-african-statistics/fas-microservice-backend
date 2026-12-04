@@ -11,7 +11,7 @@ import {
 } from '@domain/ports/ocr-provider.interface';
 import { LlmExtractor, LLM_EXTRACTOR } from '@domain/ports/llm-extractor.interface';
 import { DocumentNotifier, DOCUMENT_NOTIFIER } from '@domain/ports/document-notifier.interface';
-import { MediaService, AvStatus } from '@fas/shared';
+import { MediaService, AvStatus, redisConnectionOptions } from '@fas/shared';
 import { IngestionDocumentOrmEntity } from '@infrastructure/persistence/postgres/entities/ingestion-document.orm-entity';
 import { DocumentType, DocumentStatus, DocumentProgressStatus } from '@domain/enums';
 import { DocumentQualityService } from '@application/services/document-quality.service';
@@ -44,11 +44,10 @@ export class OcrExtractionWorker implements OnModuleInit {
   ) {}
 
   onModuleInit() {
-    const redisHost = this.config.get('REDIS_HOST', 'localhost');
-    const redisPort = this.config.get<number>('REDIS_PORT', 6379);
+    const conn = redisConnectionOptions(this.config);
 
     this.worker = new Worker('ocr-extraction', (job) => this.process(job), {
-      connection: { host: redisHost, port: redisPort },
+      connection: conn,
       /* 4 jobs (2 por endpoint MinerU) con backoff en Bedrock. */
       concurrency: Number(this.config.get('OCR_WORKER_CONCURRENCY', 2)),
       /* Un reinicio del servicio no debe fallar los jobs que estaban en curso. */

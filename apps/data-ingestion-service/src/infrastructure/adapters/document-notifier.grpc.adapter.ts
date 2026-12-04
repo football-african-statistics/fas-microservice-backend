@@ -58,10 +58,17 @@ export class DocumentNotifierGrpcAdapter implements DocumentNotifier, OnModuleIn
 
     try {
       await new Promise<void>((resolve, reject) => {
-        this.client.NotifyDocumentProgress(request, (error: any) => {
-          if (error) reject(error);
-          else resolve();
-        });
+        // Deadline: si el websocket no responde (p. ej. pubsub caido), el job
+        // de OCR no debe quedarse esperando forever en notifyProgress.
+        this.client.NotifyDocumentProgress(
+          request,
+          {},
+          { deadline: Date.now() + 5000 },
+          (error: any) => {
+            if (error) reject(error);
+            else resolve();
+          },
+        );
       });
       this.logger.debug(`Progress ${payload.status} published for ${payload.documentId}`);
     } catch (error: any) {

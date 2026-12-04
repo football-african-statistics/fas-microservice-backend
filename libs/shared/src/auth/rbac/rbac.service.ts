@@ -2,6 +2,7 @@ import { Injectable, OnModuleInit, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import Redis from 'ioredis';
 import { ROLE_PERMISSIONS } from '../constants/role-permissions';
+import { redisConnectionOptions } from '../../redis/redis-connection';
 
 const CACHE_PREFIX = 'rbac:role_permissions:';
 
@@ -17,13 +18,14 @@ export class RbacService implements OnModuleInit {
   constructor(@Optional() private readonly config?: ConfigService) {}
 
   async onModuleInit() {
-    const host = this.config?.get('REDIS_HOST', 'localhost') ?? 'localhost';
-    const port = this.config?.get<number>('REDIS_PORT', 6379) ?? 6379;
+    // ConfigService es opcional: sin el, localhost en claro (modo local/tests).
+    const conn = this.config
+      ? redisConnectionOptions(this.config)
+      : { host: 'localhost', port: 6379 };
 
     try {
       this.redis = new Redis({
-        host,
-        port,
+        ...conn,
         lazyConnect: true,
         maxRetriesPerRequest: 1,
         connectTimeout: 3000,

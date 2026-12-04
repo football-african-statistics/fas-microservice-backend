@@ -41,6 +41,9 @@ export * from './email/email.service';
 // Events
 export * from './events';
 
+// Redis
+export * from './redis/redis-connection';
+
 // Media
 export * from './media/media.service';
 export * from './media/media-asset.enums';

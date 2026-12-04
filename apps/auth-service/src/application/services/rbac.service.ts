@@ -28,6 +28,9 @@ export class RbacService implements OnModuleInit {
     this.redis = new Redis({
       host: config.get('redis.host', 'localhost'),
       port: config.get<number>('redis.port', 6379),
+      ...(String(config.get('REDIS_TLS', 'false')).toLowerCase() === 'true'
+        ? { tls: { rejectUnauthorized: false } }
+        : {}),
       lazyConnect: true,
       maxRetriesPerRequest: 1,
       connectTimeout: 3000,

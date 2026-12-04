@@ -3,7 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { NotFoundException, BadRequestException, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { MediaService, AvStatus } from '@fas/shared';
+import { MediaService, AvStatus, redisConnectionOptions } from '@fas/shared';
 import { Queue } from 'bullmq';
 import { ProcessDocumentCommand } from '../process-document.command';
 import { DocumentStatus } from '@domain/enums/document-status.enum';
@@ -21,10 +21,7 @@ export class ProcessDocumentHandler implements ICommandHandler<ProcessDocumentCo
     private readonly mediaService: MediaService,
   ) {
     this.queue = new Queue('ocr-extraction', {
-      connection: {
-        host: this.config.get('REDIS_HOST', 'localhost'),
-        port: this.config.get<number>('REDIS_PORT', 6379),
-      },
+      connection: redisConnectionOptions(this.config),
     });
   }
 

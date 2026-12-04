@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import Redis from 'ioredis';
 import { ConfigService } from '@nestjs/config';
+import { redisConnectionOptions } from '@fas/shared';
 
 /**
  * Redis cache service.
@@ -16,10 +17,7 @@ export class RedisService {
   private readonly client: Redis;
 
   constructor(private readonly config: ConfigService) {
-    this.client = new Redis({
-      host: this.config.get('REDIS_HOST', 'localhost'),
-      port: this.config.get<number>('REDIS_PORT', 6379),
-    });
+    this.client = new Redis(redisConnectionOptions(this.config));
   }
 
   async get<T>(key: string): Promise<T | null> {

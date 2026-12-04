@@ -3,7 +3,7 @@ import { QueryBus } from '@nestjs/cqrs';
 import { UseGuards, OnModuleDestroy } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Queue } from 'bullmq';
-import { JwtAuthGuard, RolesGuard, Roles, CurrentUser } from '@fas/shared';
+import { JwtAuthGuard, RolesGuard, Roles, CurrentUser, redisConnectionOptions } from '@fas/shared';
 
 import { GetStandingsQuery } from '@application/queries/standing/get-standings.query';
 import { StandingType } from '@interfaces/graphql/types/standing.type';
@@ -20,10 +20,7 @@ export class StandingResolver implements OnModuleDestroy {
     private readonly config: ConfigService,
   ) {
     this.queue = new Queue<StatsRecalcJobData>(STATS_RECALC_QUEUE, {
-      connection: {
-        host: this.config.get('REDIS_HOST', 'localhost'),
-        port: this.config.get<number>('REDIS_PORT', 6379),
-      },
+      connection: redisConnectionOptions(this.config),
     });
   }
 

@@ -11,6 +11,7 @@ import { Worker, Job } from 'bullmq';
 import { StandingsService } from '@application/services/standings.service';
 import { PlayerStatsDerivationService } from '@application/services/player-stats-derivation.service';
 import { StandingsNotifier, STANDINGS_NOTIFIER } from '@domain/ports/standings-notifier.interface';
+import { redisConnectionOptions } from '@fas/shared';
 
 export const STATS_RECALC_QUEUE = 'stats-recalc';
 
@@ -44,11 +45,10 @@ export class StatsRecalcWorker implements OnModuleInit, OnModuleDestroy {
   ) {}
 
   onModuleInit() {
-    const host = this.config.get('REDIS_HOST', 'localhost');
-    const port = this.config.get<number>('REDIS_PORT', 6379);
+    const conn = redisConnectionOptions(this.config);
 
     this.worker = new Worker<StatsRecalcJobData>(STATS_RECALC_QUEUE, (job) => this.process(job), {
-      connection: { host, port },
+      connection: conn,
       concurrency: 1,
     });
 

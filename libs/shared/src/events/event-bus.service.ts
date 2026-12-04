@@ -1,6 +1,7 @@
 import { Injectable, Logger, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import Redis from 'ioredis';
+import { redisConnectionOptions } from '../redis/redis-connection';
 
 export interface DomainEvent {
   type: string;
@@ -21,12 +22,11 @@ export class EventBusService implements OnModuleInit, OnModuleDestroy {
   constructor(private readonly config: ConfigService) {}
 
   async onModuleInit() {
-    const host = this.config.get('REDIS_HOST', 'localhost');
-    const port = this.config.get<number>('REDIS_PORT', 6379);
+    const conn = redisConnectionOptions(this.config);
 
     try {
-      this.publisher = new Redis({ host, port, lazyConnect: true, maxRetriesPerRequest: 1 });
-      this.subscriber = new Redis({ host, port, lazyConnect: true, maxRetriesPerRequest: 1 });
+      this.publisher = new Redis({ ...conn, lazyConnect: true, maxRetriesPerRequest: 1 });
+      this.subscriber = new Redis({ ...conn, lazyConnect: true, maxRetriesPerRequest: 1 });
       await this.publisher.connect();
       await this.subscriber.connect();
 

@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import Redis from 'ioredis';
 import { ConfigService } from '@nestjs/config';
+import { redisConnectionOptions } from '@fas/shared';
 
 /**
  * Thin Redis cache wrapper for news-service.
@@ -17,8 +18,7 @@ export class RedisService {
 
   constructor(private readonly config: ConfigService) {
     this.client = new Redis({
-      host: this.config.get('REDIS_HOST', 'localhost'),
-      port: this.config.get<number>('REDIS_PORT', 6379),
+      ...redisConnectionOptions(this.config),
       lazyConnect: true,
       // Keep the cache strictly best-effort: never let Redis problems surface as
       // unhandled errors or blow up requests. Null disables the max-retries

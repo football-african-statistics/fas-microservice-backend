@@ -4,6 +4,7 @@ import { Repository } from 'typeorm';
 import { NotFoundException, BadRequestException, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Queue } from 'bullmq';
+import { redisConnectionOptions } from '@fas/shared';
 import { ReclassifyDocumentCommand } from '../reclassify-document.command';
 import { IngestionDocumentOrmEntity } from '@infrastructure/persistence/postgres/entities/ingestion-document.orm-entity';
 import { DocumentStatus } from '@domain/enums';
@@ -23,10 +24,7 @@ export class ReclassifyDocumentHandler implements ICommandHandler<ReclassifyDocu
     private readonly config: ConfigService,
   ) {
     this.queue = new Queue('ocr-extraction', {
-      connection: {
-        host: this.config.get('REDIS_HOST', 'localhost'),
-        port: this.config.get<number>('REDIS_PORT', 6379),
-      },
+      connection: redisConnectionOptions(this.config),
     });
   }
 
