@@ -21,7 +21,10 @@ export const PUB_SUB = 'PUB_SUB';
           maxRetriesPerRequest: null,
         };
 
-        if (host !== 'localhost' && host !== '127.0.0.1' && host !== '0.0.0.0') {
+        // Solo usar TLS si se pide explicitamente: ElastiCache provisionado
+        // puede no tener encryption in-transit y un handshake TLS falla con
+        // ERR_SSL_WRONG_VERSION_NUMBER / ETIMEDOUT.
+        if (String(configService.get('REDIS_TLS', 'false')).toLowerCase() === 'true') {
           connection.tls = { rejectUnauthorized: false };
         }
 
