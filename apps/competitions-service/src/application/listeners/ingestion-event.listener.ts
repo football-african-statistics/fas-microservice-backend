@@ -75,9 +75,13 @@ export class IngestionEventListener implements OnModuleInit {
     this.logger.log(`Listening for ${EVENTS.INGESTION_APPROVED} events`);
   }
 
+  /** Documento que disparo el evento: clave de idempotencia para no duplicar partidos. */
+  private currentDocumentId?: string;
+
   private async handle(event: DomainEvent) {
     const payload = event.payload as unknown as IngestionApprovedPayload;
     const { documentType, extractedData, resolvedReferences } = payload;
+    this.currentDocumentId = payload.documentId;
 
     // competitions-service handles match-related documents; the rest belong to
     // teams-service and are ignored here.
@@ -209,6 +213,15 @@ export class IngestionEventListener implements OnModuleInit {
       return;
     }
 
+    // Un documento siempre actualiza el MISMO partido (idempotencia por
+    // sourceDocumentId), aunque se reenvie el evento tras una correccion.
+    if (!references.matchId && this.currentDocumentId) {
+      const byDocument = await this.matchRepo.findOne({
+        where: { sourceDocumentId: this.currentDocumentId },
+      });
+      if (byDocument) references.matchId = byDocument.id;
+    }
+
     // Reuse an existing match if the admin already linked one.
     if (references.matchId) {
       await this.createEvents(references.matchId, data, references);
@@ -228,7 +241,7 @@ export class IngestionEventListener implements OnModuleInit {
       return;
     }
 
-    const match = await this.commandBus.execute(
+    const match: any = await this.commandBus.execute(
       new CreateMatchCommand({
         fixtureId,
         homeTeamId,
@@ -241,6 +254,9 @@ export class IngestionEventListener implements OnModuleInit {
         status: this.hasScore(data) ? 'FINISHED' : 'SCHEDULED',
       }),
     );
+    if (this.currentDocumentId) {
+      await this.matchRepo.update({ id: match.id }, { sourceDocumentId: this.currentDocumentId });
+    }
 
     await this.createEvents(match.id, data, references);
     await this.createLineups(match.id, data, references);

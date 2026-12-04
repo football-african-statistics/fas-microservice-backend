@@ -59,6 +59,10 @@ export class PlayerOrmEntity {
   @Column({ length: 2, nullable: true, name: 'country_code' })
   countryCode?: string;
 
+  /** Documento de ingesta que creo este jugador (idempotencia por documento). */
+  @Column({ length: 36, nullable: true, name: 'source_document_id' })
+  sourceDocumentId?: string;
+
   @Column({ type: 'enum', enum: ['GOALKEEPER', 'DEFENDER', 'MIDFIELDER', 'FORWARD'] })
   position!: string;
 

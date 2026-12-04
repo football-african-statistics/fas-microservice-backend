@@ -4,6 +4,7 @@ import { EventBusService } from '@fas/shared';
 import { CreateMatchEventHandler } from './create-match-event.handler';
 import { CreateMatchEventCommand } from '../create-match-event.command';
 import { MatchEventOrmEntity } from '@infrastructure/persistence/postgres/entities/match-event.orm-entity';
+import { PlayerStatsDerivationService } from '@application/services/player-stats-derivation.service';
 
 describe('CreateMatchEventHandler', () => {
   let handler: CreateMatchEventHandler;
@@ -21,6 +22,10 @@ describe('CreateMatchEventHandler', () => {
         CreateMatchEventHandler,
         { provide: getRepositoryToken(MatchEventOrmEntity), useValue: repo },
         { provide: EventBusService, useValue: eventBus },
+        {
+          provide: PlayerStatsDerivationService,
+          useValue: { deriveForMatch: jest.fn().mockResolvedValue(undefined) },
+        },
       ],
     }).compile();
     handler = module.get(CreateMatchEventHandler);

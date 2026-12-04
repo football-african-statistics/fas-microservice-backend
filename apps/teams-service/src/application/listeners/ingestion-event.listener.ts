@@ -61,9 +61,13 @@ export class IngestionEventListener implements OnModuleInit {
     this.logger.log(`Listening for ${EVENTS.INGESTION_APPROVED} events`);
   }
 
+  /** Documento que disparo el evento: clave de idempotencia para no duplicar entidades. */
+  private currentDocumentId?: string;
+
   private async handle(event: DomainEvent) {
     const payload = event.payload as unknown as IngestionApprovedPayload;
     const { documentType, extractedData, resolvedReferences } = payload;
+    this.currentDocumentId = payload.documentId;
 
     try {
       let entityId: string | undefined;
@@ -127,7 +131,20 @@ export class IngestionEventListener implements OnModuleInit {
       return references.playerId;
     }
 
-    // 2. Find-or-create by name to avoid duplicates.
+    // 2. Find-or-create by source document first (deterministic), then by name.
+    const byDocument = this.currentDocumentId
+      ? await this.playerRepo.findOne({
+          where: { sourceDocumentId: this.currentDocumentId, firstName, lastName },
+        })
+      : null;
+    if (byDocument) {
+      await this.applyCurrentClub(byDocument.id, teamId);
+      await this.applyPlayerContact(byDocument.id, data);
+      await this.applyProfileImage(byDocument.id, data);
+      await this.persistPlayerCareer(byDocument.id, data, references);
+      return byDocument.id;
+    }
+
     const existing = await this.playerRepo.findOne({
       where: { firstName, lastName },
     });
@@ -155,6 +172,9 @@ export class IngestionEventListener implements OnModuleInit {
       phone: this.asString(data.phone),
     };
     const entity = await this.commandBus.execute(new CreatePlayerCommand(input));
+    if (this.currentDocumentId) {
+      await this.playerRepo.update({ id: entity.id }, { sourceDocumentId: this.currentDocumentId });
+    }
     await this.applyProfileImage(entity.id, data);
     await this.persistPlayerCareer(entity.id, data, references);
     this.logger.log(`Created PLAYER ${entity.id} from PLAYER_CV`);
@@ -459,7 +479,13 @@ export class IngestionEventListener implements OnModuleInit {
       const position = this.squadPosition(p);
       const shirtNumber = this.asNumber(p.shirtNumber);
 
-      const existing = await this.playerRepo.findOne({ where: { firstName, lastName } });
+      const byDocument = this.currentDocumentId
+        ? await this.playerRepo.findOne({
+            where: { sourceDocumentId: this.currentDocumentId, firstName, lastName },
+          })
+        : null;
+      const existing =
+        byDocument ?? (await this.playerRepo.findOne({ where: { firstName, lastName } }));
       if (existing) {
         // Update instead of skipping: keep club/number/position in sync with
         // the latest team sheet. Only overwrite with values we actually have.
@@ -500,7 +526,13 @@ export class IngestionEventListener implements OnModuleInit {
         shirtNumber,
       };
       await this.claimSquadShirtNumber(teamId, shirtNumber);
-      await this.commandBus.execute(new CreatePlayerCommand(input));
+      const player = await this.commandBus.execute(new CreatePlayerCommand(input));
+      if (this.currentDocumentId) {
+        await this.playerRepo.update(
+          { id: player.id },
+          { sourceDocumentId: this.currentDocumentId },
+        );
+      }
       created++;
     }
 
@@ -569,9 +601,16 @@ export class IngestionEventListener implements OnModuleInit {
       return references.coachId;
     }
 
-    const existing = await this.coachRepo.findOne({
-      where: { firstName, lastName },
-    });
+    const byDocument = this.currentDocumentId
+      ? await this.coachRepo.findOne({
+          where: { sourceDocumentId: this.currentDocumentId, firstName, lastName },
+        })
+      : null;
+    const existing =
+      byDocument ??
+      (await this.coachRepo.findOne({
+        where: { firstName, lastName },
+      }));
     if (existing) {
       this.logger.log(`Reusing existing coach ${existing.id} found by name`);
       return existing.id;
@@ -589,6 +628,9 @@ export class IngestionEventListener implements OnModuleInit {
       assistantName: this.asString(data.assistantName),
     };
     const entity = await this.commandBus.execute(new CreateCoachCommand(input));
+    if (this.currentDocumentId) {
+      await this.coachRepo.update({ id: entity.id }, { sourceDocumentId: this.currentDocumentId });
+    }
     this.logger.log(`Created coach ${entity.id} from COACH_PROFILE`);
     return entity.id;
   }
@@ -602,9 +644,16 @@ export class IngestionEventListener implements OnModuleInit {
       return references.refereeId;
     }
 
-    const existing = await this.refereeRepo.findOne({
-      where: { firstName, lastName },
-    });
+    const byDocument = this.currentDocumentId
+      ? await this.refereeRepo.findOne({
+          where: { sourceDocumentId: this.currentDocumentId, firstName, lastName },
+        })
+      : null;
+    const existing =
+      byDocument ??
+      (await this.refereeRepo.findOne({
+        where: { firstName, lastName },
+      }));
     if (existing) {
       this.logger.log(`Reusing existing referee ${existing.id} found by name`);
       return existing.id;
@@ -626,6 +675,12 @@ export class IngestionEventListener implements OnModuleInit {
       refereeDivision: this.asNumber(data.refereeDivision) ?? 1,
     };
     const entity = await this.commandBus.execute(new CreateRefereeCommand(input));
+    if (this.currentDocumentId) {
+      await this.refereeRepo.update(
+        { id: entity.id },
+        { sourceDocumentId: this.currentDocumentId },
+      );
+    }
     this.logger.log(`Created referee ${entity.id} from REFEREE_PROFILE`);
     return entity.id;
   }

@@ -17,6 +17,9 @@ export class CoachOrmEntity {
   @PrimaryGeneratedColumn('uuid', { name: 'coach_id' })
   id!: string;
 
+  @Column({ length: 36, nullable: true, name: 'source_document_id' })
+  sourceDocumentId?: string;
+
   @ManyToOne('TeamOrmEntity', { nullable: true })
   @JoinColumn({ name: 'current_team_id' })
   currentTeam?: Relation<TeamOrmEntity>;

@@ -14,6 +14,9 @@ export class MatchOrmEntity {
   @PrimaryGeneratedColumn('uuid', { name: 'match_id' })
   id!: string;
 
+  @Column({ length: 36, nullable: true, name: 'source_document_id' })
+  sourceDocumentId?: string;
+
   @ManyToOne(() => FixtureOrmEntity)
   @JoinColumn({ name: 'fixture_id' })
   fixture!: FixtureOrmEntity;

@@ -32,6 +32,9 @@ export class TeamOrmEntity {
   @Column({ length: 2, nullable: true, name: 'country_code' })
   countryCode?: string;
 
+  @Column({ length: 36, nullable: true, name: 'source_document_id' })
+  sourceDocumentId?: string;
+
   @Column({ length: 255, nullable: true, name: 'logo_url' })
   logoUrl?: string;
 

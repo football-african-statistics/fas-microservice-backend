@@ -11,6 +11,9 @@ export class RefereeOrmEntity {
   @PrimaryGeneratedColumn('uuid', { name: 'referee_id' })
   id!: string;
 
+  @Column({ length: 36, nullable: true, name: 'source_document_id' })
+  sourceDocumentId?: string;
+
   @Column({
     name: 'federation_id',
     nullable: true,
