@@ -1,30 +1,39 @@
-export interface SignUpResult {
-  userSub: string;
-  confirmed: boolean;
-}
-
-export interface AuthTokens {
-  accessToken: string;
-  idToken: string;
-  refreshToken: string;
-}
-
-export interface SignInResult {
-  mfaRequired: boolean;
-  session?: string;
-  accessToken?: string;
-  idToken?: string;
-  refreshToken?: string;
-}
+import { SignUpResult } from './interfaces/sign-up-result.interface';
+import { SignInResult } from './interfaces/sign-in-result.interface';
+import { SignInCredentials } from './interfaces/sign-in-credentials.interface';
+import { AuthTokens } from './interfaces/auth-tokens.interface';
+import { SignUpCredentials } from './interfaces/sign-up-credentials.interface';
 
 export const AUTH_PROVIDER = 'AUTH_PROVIDER';
 
 export interface AuthProvider {
-  signUp(email: string, password: string, phone: string, role: string): Promise<SignUpResult>;
+  signUp(credentials: SignUpCredentials): Promise<SignUpResult>;
   confirmSignUp(email: string, code: string): Promise<{ confirmed: boolean }>;
-  signIn(email: string, password: string): Promise<SignInResult>;
+  signIn(credentials: SignInCredentials): Promise<SignInResult>;
+  refreshTokens(refreshToken: string, username: string): Promise<AuthTokens>;
+  forgotPassword(email: string): Promise<{ delivered: boolean }>;
+  confirmForgotPassword(
+    email: string,
+    code: string,
+    newPassword: string,
+  ): Promise<{ confirmed: boolean }>;
   verifyMfa(email: string, code: string, session: string): Promise<AuthTokens>;
   setupMfa(accessToken: string): Promise<{ secretCode: string }>;
   verifyMfaSetup(accessToken: string, code: string): Promise<{ mfaEnabled: boolean }>;
+  /** Admin: enable/disable a user account by its Cognito username (email). */
+  setUserEnabled(username: string, enabled: boolean): Promise<void>;
+  /** Self-service: update the authenticated user's profile attributes. */
+  updateUserAttributes(
+    accessToken: string,
+    attributes: { phone?: string; firstName?: string; lastName?: string },
+  ): Promise<void>;
+  /** Self-service: change the authenticated user's password. */
+  changePassword(
+    accessToken: string,
+    previousPassword: string,
+    proposedPassword: string,
+  ): Promise<void>;
+  /** Self-service: turn off software-token MFA for the authenticated user. */
+  disableMfa(accessToken: string): Promise<void>;
   getPermissionsForRole(role: string): string[];
 }

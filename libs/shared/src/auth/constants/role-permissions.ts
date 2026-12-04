@@ -1,0 +1,121 @@
+/**
+ * Permission matrix aligned with FAS Membership Plans
+ * Convention: module:action (create, read, update, delete)
+ * Used as static fallback when Redis is unavailable.
+ */
+export const ROLE_PERMISSIONS: Record<string, string[]> = {
+  SUPER_ADMIN: ['*'],
+  CLUB_ADMIN: [
+    'standings:read', 'fixtures:read',
+    'teams:read', 'teams:create', 'teams:update',
+    'players:read', 'players:create', 'players:update', 'players:contact',
+    'coaches:read', 'coaches:contact', 'referees:read', 'referees:contact',
+    'stadiums:read', 'academies:read', 'academies:contact',
+    'agents:read', 'agents:contact',
+    'transfers:read', 'transfers:create',
+    'competitions:read', 'competitions:international',
+    'matches:read',
+    'kyc:read',
+  ],
+  BETTING: [
+    'standings:read', 'fixtures:read',
+    'teams:read',
+    'players:read', 'players:contact',
+    'coaches:read', 'coaches:contact', 'referees:read', 'referees:contact',
+    'stadiums:read', 'academies:read', 'academies:contact',
+    'agents:read', 'agents:contact',
+    'transfers:read',
+    'competitions:read', 'competitions:international',
+    'matches:read', 'matches:corners', 'matches:cards',
+    'kyc:read',
+  ],
+  MEDIA: [
+    'standings:read', 'fixtures:read',
+    'teams:read',
+    'players:read', 'players:contact',
+    'coaches:read', 'coaches:contact', 'referees:read', 'referees:contact',
+    'stadiums:read', 'academies:read', 'academies:contact',
+    'agents:read', 'agents:contact',
+    'transfers:read',
+    'competitions:read', 'competitions:international',
+    'matches:read',
+  ],
+  AGENT: [
+    'standings:read', 'fixtures:read',
+    'teams:read',
+    'players:read', 'players:contact',
+    'coaches:read', 'coaches:contact', 'referees:read',
+    'stadiums:read', 'academies:read', 'academies:contact',
+    'agents:read',
+    'transfers:read',
+    'competitions:read', 'competitions:international',
+    'matches:read',
+  ],
+  SCOUT: [
+    'standings:read', 'fixtures:read',
+    'teams:read',
+    'players:read', 'players:contact',
+    'coaches:read', 'referees:read',
+    'stadiums:read', 'academies:read',
+    'agents:read',
+    'transfers:read',
+    'competitions:read', 'competitions:international',
+    'matches:read',
+  ],
+  ACADEMY: [
+    'standings:read', 'fixtures:read',
+    'teams:read',
+    'players:read',
+    'coaches:read', 'referees:read',
+    'academies:read',
+    'agents:read',
+    'matches:read',
+  ],
+  REFEREE: [
+    'standings:read', 'fixtures:read',
+    'teams:read',
+    'players:read',
+    'coaches:read', 'referees:read',
+    'agents:read',
+    'matches:read', 'matches:create', 'matches:update',
+    'matches:upload_sheet', 'matches:validate_extraction',
+  ],
+  COACH: [
+    'standings:read', 'fixtures:read',
+    'teams:read', 'players:read',
+    'coaches:read', 'referees:read',
+    'agents:read',
+    'matches:read',
+    'stats:read_own',
+  ],
+  INDIVIDUAL_PLAYER: [
+    'standings:read', 'fixtures:read',
+    'teams:read',
+    'players:read',
+    'coaches:read', 'referees:read',
+    'agents:read',
+    'matches:read',
+  ],
+  FAN: [
+    'standings:read', 'fixtures:read',
+    'teams:read',
+    'matches:read',
+  ],
+  PREMIUM: [
+    'standings:read', 'fixtures:read',
+    'teams:read', 'players:read', 'players:contact',
+    'coaches:read', 'referees:read', 'stadiums:read',
+    'transfers:read', 'matches:read',
+    'stats:read',
+    'subscriptions:read_own', 'kyc:read_own',
+  ],
+  PUBLIC: [
+    'standings:read', 'fixtures:read',
+    'teams:read', 'stadiums:read',
+    'matches:read',
+  ],
+};
+
+export function getPermissionsForRole(role: string): string[] {
+  return ROLE_PERMISSIONS[role] || ROLE_PERMISSIONS['PUBLIC'];
+}

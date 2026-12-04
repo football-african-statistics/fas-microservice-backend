@@ -5,12 +5,25 @@ services:
       dockerfile: apps/gateway-service/Dockerfile.dev
     ports:
       - "3010:3010"
-    env_file: apps/gateway-service/.env.docker
+    env_file: apps/gateway-service/.env
+    environment:
+      - AUTH_SERVICE_URL=http://auth-service:3001/graphql
+      - GEOGRAPHY_SERVICE_URL=http://geography-service:3000/graphql
+      - TEAMS_SERVICE_URL=http://teams-service:3002/graphql
+      - MEMBERSHIP_SERVICE_URL=http://membership-service:3003/graphql
+      - COMPETITIONS_SERVICE_URL=http://competitions-service:3004/graphql
+      - DATA_INGESTION_SERVICE_URL=http://data-ingestion-service:3005/graphql
+      - NEWS_SERVICE_URL=http://news-service:3007/graphql
     volumes:
       - ./apps/gateway-service/src:/app/apps/gateway-service/src
     depends_on:
       - auth-service
       - geography-service
+      - teams-service
+      - membership-service
+      - competitions-service
+      - data-ingestion-service
+      - news-service
 
   auth-service:
     build:
@@ -18,7 +31,7 @@ services:
       dockerfile: apps/auth-service/Dockerfile.dev
     ports:
       - "3001:3001"
-    env_file: apps/auth-service/.env.docker
+    env_file: apps/auth-service/.env
     volumes:
       - ./apps/auth-service/src:/app/apps/auth-service/src
       - ./libs:/app/libs
@@ -32,7 +45,7 @@ services:
       dockerfile: apps/geography-service/Dockerfile.dev
     ports:
       - "3000:3000"
-    env_file: apps/geography-service/.env.docker
+    env_file: apps/geography-service/.env
     volumes:
       - ./apps/geography-service/src:/app/apps/geography-service/src
       - ./libs:/app/libs
@@ -41,6 +54,102 @@ services:
         condition: service_healthy
       mongo:
         condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  teams-service:
+    build:
+      context: .
+      dockerfile: apps/teams-service/Dockerfile.dev
+    ports:
+      - "3002:3002"
+    env_file: apps/teams-service/.env
+    volumes:
+      - ./apps/teams-service/src:/app/apps/teams-service/src
+      - ./libs:/app/libs
+    depends_on:
+      postgres:
+        condition: service_healthy     
+
+  membership-service:
+    build:
+      context: .
+      dockerfile: apps/membership-service/Dockerfile.dev
+    ports:
+      - "3003:3003"
+    env_file: apps/membership-service/.env
+    volumes:
+      - ./apps/membership-service/src:/app/apps/membership-service/src
+      - ./libs:/app/libs
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  competitions-service:
+    build:
+      context: .
+      dockerfile: apps/competitions-service/Dockerfile.dev
+    ports:
+      - "3004:3004"
+    env_file: apps/competitions-service/.env
+    environment:
+      - WEBSOCKET_GRPC_URL=websocket-service:50051
+    volumes:
+      - ./apps/competitions-service/src:/app/apps/competitions-service/src
+      - ./apps/proto:/app/apps/proto
+      - ./libs:/app/libs
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  data-ingestion-service:
+    build:
+      context: .
+      dockerfile: apps/data-ingestion-service/Dockerfile.dev
+    ports:
+      - "3005:3005"
+    env_file: apps/data-ingestion-service/.env
+    volumes:
+      - ./apps/data-ingestion-service/src:/app/apps/data-ingestion-service/src
+      - ./apps/proto:/app/apps/proto
+      - ./libs:/app/libs
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  news-service:
+    build:
+      context: .
+      dockerfile: apps/news-service/Dockerfile.dev
+    ports:
+      - "3007:3007"
+    env_file: apps/news-service/.env
+    volumes:
+      - ./apps/news-service/src:/app/apps/news-service/src
+      - ./libs:/app/libs
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  websocket-service:
+    build:
+      context: .
+      dockerfile: apps/websocket-service/Dockerfile.dev
+    ports:
+      - "3006:3006"
+      - "50051:50051"
+    env_file: apps/websocket-service/.env
+    environment:
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+    volumes:
+      - ./apps/websocket-service/src:/app/apps/websocket-service/src
+      - ./apps/proto:/app/apps/proto
+    depends_on:
       redis:
         condition: service_healthy
 
@@ -56,22 +165,26 @@ services:
       - postgres_data:/var/lib/postgresql/data
       - ./infra/init-databases.sql:/docker-entrypoint-initdb.d/init.sql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U fas"]
+      test: ["CMD-SHELL", "pg_isready -U fas -d fas_geography"]
       interval: 5s
       timeout: 3s
       retries: 5
 
-  mongo:
-    image: mongo:7
-    ports:
-      - "27017:27017"
-    volumes:
-      - mongo_data:/data/db
-    healthcheck:
-      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
-      interval: 5s
-      timeout: 3s
-      retries: 5
+  # mongo:
+  #   image: mongo:7
+  #   ports:
+  #     - "27017:27017"
+  #   environment:
+  #     MONGO_INITDB_ROOT_USERNAME: fas
+  #     MONGO_INITDB_ROOT_PASSWORD: fas
+  #   volumes:
+  #     - mongo_data:/data/db
+  #   command: ["mongod", "--quiet", "--auth", "--logpath", "/dev/null"]
+  #   healthcheck:
+  #     test: ["CMD-SHELL", "echo 'db.runCommand({ping:1}).ok' | mongosh --quiet"]
+  #     interval: 5s
+  #     timeout: 3s
+  #     retries: 5
 
   redis:
     image: redis:7-alpine

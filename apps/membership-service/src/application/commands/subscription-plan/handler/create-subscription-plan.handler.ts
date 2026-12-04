@@ -1,0 +1,18 @@
+import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { SubscriptionPlanOrmEntity } from '@infrastructure/persistence/postgres/entities/subscription-plan.orm-entity';
+import { CreateSubscriptionPlanCommand } from '../create-subscription-plan.command';
+
+@CommandHandler(CreateSubscriptionPlanCommand)
+export class CreateSubscriptionPlanHandler implements ICommandHandler<CreateSubscriptionPlanCommand> {
+  constructor(
+    @InjectRepository(SubscriptionPlanOrmEntity)
+    private readonly repo: Repository<SubscriptionPlanOrmEntity>,
+  ) {}
+
+  async execute(command: CreateSubscriptionPlanCommand) {
+    const entity = this.repo.create({ ...command.input });
+    return this.repo.save(entity);
+  }
+}

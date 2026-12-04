@@ -9,11 +9,12 @@ import {
   BeforeInsert,
   BeforeUpdate,
 } from 'typeorm';
+import slugify from 'slugify';
 import { ContinentOrmEntity } from './continent.orm-entity';
 
 @Entity('countries')
 export class CountryOrmEntity {
-  @PrimaryGeneratedColumn('uuid')
+  @PrimaryGeneratedColumn('uuid', { name: 'country_id' })
   id!: string;
 
   @Column()
@@ -29,21 +30,30 @@ export class CountryOrmEntity {
   cafMember!: boolean;
 
   @ManyToOne(() => ContinentOrmEntity, (continent) => continent.countries)
-  @JoinColumn({ name: 'continentId' })
+  @JoinColumn({ name: 'continent_id' })
   continent!: ContinentOrmEntity;
 
-  @Column({ nullable: true })
+  @Column({ name: 'continent_id', nullable: true })
   continentId?: string;
 
-  @CreateDateColumn({ type: 'timestamptz' })
+  @Column({ type: 'text', nullable: true })
+  slug!: string;
+
+  @CreateDateColumn()
   createdAt!: Date;
 
-  @UpdateDateColumn({ type: 'timestamptz' })
+  @UpdateDateColumn()
   updatedAt!: Date;
 
   @BeforeInsert()
   @BeforeUpdate()
-  generateSlug() {
+  generateFlagUrl() {
     this.flagUrl = `https://flagcdn.com/w320/${this.isoCode.toLocaleLowerCase()}.webp`;
+  }
+
+  @BeforeInsert()
+  @BeforeUpdate()
+  generateSlug() {
+    this.slug = slugify(this.name, { lower: true });
   }
 }

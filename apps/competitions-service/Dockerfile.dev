@@ -1,0 +1,11 @@
+FROM node:22-alpine
+RUN corepack enable && corepack prepare pnpm@latest --activate
+WORKDIR /app
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY apps/competitions-service/package.json ./apps/competitions-service/
+COPY libs/ ./libs/
+RUN pnpm install --filter @fas/competitions-service...
+COPY apps/competitions-service ./apps/competitions-service
+COPY apps/proto ./apps/proto
+EXPOSE 3004
+CMD ["pnpm", "--filter", "@fas/competitions-service", "start:dev"]

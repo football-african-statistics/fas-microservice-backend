@@ -1,0 +1,41 @@
+{
+  "name": "@fas/websocket-service",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "nest build",
+    "start:dev": "nest start --watch --builder swc --type-check",
+    "start:prod": "node dist/src/main",
+    "lint": "eslint 'src/**/*.ts'",
+    "test": "jest"
+  },
+  "dependencies": {
+    "@apollo/server": "^5.5.1",
+    "@grpc/grpc-js": "^1.12.6",
+    "@grpc/proto-loader": "^0.7.13",
+    "@nestjs/apollo": "^13.4.2",
+    "@nestjs/common": "^11.1.0",
+    "@nestjs/config": "^4.0.0",
+    "@nestjs/core": "^11.1.0",
+    "@nestjs/graphql": "^13.4.2",
+    "@nestjs/microservices": "^11.1.0",
+    "@nestjs/platform-fastify": "^11.1.0",
+    "fastify": "^5.8.0",
+    "graphql": "^16.14.0",
+    "graphql-redis-subscriptions": "^2.6.1",
+    "graphql-type-json": "^0.3.2",
+    "ioredis": "^5.11.1",
+    "jsonwebtoken": "9.0.3",
+    "jwks-rsa": "4.0.1",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.0"
+  },
+  "devDependencies": {
+    "@nestjs/cli": "^11.0.0",
+    "@nestjs/testing": "^11.1.28",
+    "@swc/cli": "^0.8.1",
+    "@swc/core": "^1.15.41",
+    "@types/jsonwebtoken": "9.0.10",
+    "typescript": "~5.7.3"
+  }
+}

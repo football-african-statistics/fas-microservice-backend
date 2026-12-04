@@ -6,14 +6,23 @@
   "types": "./src/index.ts",
   "scripts": {
     "build": "tsc",
-    "lint": "eslint 'src/**/*.ts'"
+    "lint": "eslint 'src/**/*.ts'",
+    "test": "jest"
   },
   "dependencies": {
+    "@aws-sdk/client-cloudfront": "^3.1111.0",
+    "@aws-sdk/client-mediaconvert": "^3.1152.0",
+    "@aws-sdk/client-s3": "^3.1098.0",
+    "@aws-sdk/client-ses": "^3.1095.0",
+    "@aws-sdk/cloudfront-signer": "^3.1149.0",
+    "@aws-sdk/s3-request-presigner": "^3.1098.0",
     "@nestjs/common": "^11.1.0",
     "@nestjs/config": "^4.0.0",
     "@nestjs/core": "^11.1.0",
     "@nestjs/graphql": "^13.0.0",
     "@nestjs/passport": "^11.0.0",
+    "graphql": "^16.14.0",
+    "ioredis": "^5.11.1",
     "jwks-rsa": "^4.0.1",
     "passport": "^0.7.0",
     "passport-jwt": "^4.0.1",
@@ -22,7 +31,10 @@
     "typeorm": "^1.0.0"
   },
   "devDependencies": {
+    "@types/jest": "^30.0.0",
     "@types/passport-jwt": "^4.0.1",
+    "jest": "^30.4.2",
+    "ts-jest": "^29.4.11",
     "typescript": "~5.7.3"
   }
 }

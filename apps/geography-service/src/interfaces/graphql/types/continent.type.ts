@@ -10,4 +10,13 @@ export class ContinentType {
 
   @Field({ description: 'Continent code (e.g. AF, EU, AS)' })
   code!: string;
+
+  @Field({ description: 'Continent slug' })
+  slug!: string;
+
+  @Field({ description: 'Creation date' })
+  createdAt!: Date;
+
+  @Field({ description: 'Update date' })
+  updatedAt!: Date;
 }

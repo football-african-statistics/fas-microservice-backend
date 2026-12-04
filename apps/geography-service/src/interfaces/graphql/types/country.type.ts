@@ -20,4 +20,10 @@ export class CountryType {
 
   @Field(() => ContinentType, { nullable: true, description: 'Continent this country belongs to' })
   continent?: ContinentType;
+
+  @Field({ description: 'Creation date' })
+  createdAt!: Date;
+
+  @Field({ description: 'Update date' })
+  updatedAt!: Date;
 }

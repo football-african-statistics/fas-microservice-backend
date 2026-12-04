@@ -3,29 +3,20 @@ import { ConfigModule } from '@nestjs/config';
 import { GraphQLModule } from '@nestjs/graphql';
 import { ApolloGatewayDriver, ApolloGatewayDriverConfig } from '@nestjs/apollo';
 import { RemoteGraphQLDataSource } from '@apollo/gateway';
-import { ResilientIntrospectAndCompose } from './resilient-compose';
+import { ResilientIntrospectAndCompose } from './config/resilient-compose';
+import { subgraphs } from './config/subgraphs.config';
+import { PaymentWebhookController } from './controllers/payment-webhook.controller';
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
     GraphQLModule.forRoot<ApolloGatewayDriverConfig>({
       driver: ApolloGatewayDriver,
+      server: {
+        introspection: process.env.NODE_ENV !== 'production',
+      },
       gateway: {
-        supergraphSdl: new ResilientIntrospectAndCompose(
-          [
-            {
-              name: 'auth',
-              url: process.env.AUTH_SERVICE_URL ?? 'http://localhost:3001/graphql',
-              required: true,
-            },
-            {
-              name: 'geography',
-              url: process.env.GEOGRAPHY_SERVICE_URL ?? 'http://localhost:3000/graphql',
-              required: true,
-            },
-          ],
-          10000,
-        ),
+        supergraphSdl: new ResilientIntrospectAndCompose(subgraphs, 10000),
         buildService({ url }) {
           return new RemoteGraphQLDataSource({
             url,
@@ -37,5 +28,6 @@ import { ResilientIntrospectAndCompose } from './resilient-compose';
       },
     }),
   ],
+  controllers: [PaymentWebhookController],
 })
 export class GatewayModule {}

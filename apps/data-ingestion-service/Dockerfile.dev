@@ -1,0 +1,11 @@
+FROM node:22-alpine
+RUN corepack enable && corepack prepare pnpm@latest --activate
+WORKDIR /app
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY apps/data-ingestion-service/package.json ./apps/data-ingestion-service/
+COPY libs/ ./libs/
+RUN pnpm install --filter @fas/data-ingestion-service...
+COPY apps/data-ingestion-service ./apps/data-ingestion-service
+COPY apps/proto ./apps/proto
+EXPOSE 3005
+CMD ["pnpm", "--filter", "@fas/data-ingestion-service", "start:dev"]

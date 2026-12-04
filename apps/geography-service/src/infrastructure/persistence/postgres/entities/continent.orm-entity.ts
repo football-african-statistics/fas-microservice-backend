@@ -5,12 +5,15 @@ import {
   CreateDateColumn,
   UpdateDateColumn,
   OneToMany,
+  BeforeInsert,
+  BeforeUpdate,
 } from 'typeorm';
+import slugify from 'slugify';
 import { CountryOrmEntity } from './country.orm-entity';
 
 @Entity('continents')
 export class ContinentOrmEntity {
-  @PrimaryGeneratedColumn('uuid')
+  @PrimaryGeneratedColumn('uuid', { name: 'continent_id' })
   id!: string;
 
   @Column({ unique: true })
@@ -22,9 +25,18 @@ export class ContinentOrmEntity {
   @OneToMany(() => CountryOrmEntity, (country) => country.continent)
   countries!: CountryOrmEntity[];
 
-  @CreateDateColumn({ type: 'timestamptz' })
+  @Column({ type: 'text', nullable: true })
+  slug!: string;
+
+  @CreateDateColumn()
   createdAt!: Date;
 
-  @UpdateDateColumn({ type: 'timestamptz' })
+  @UpdateDateColumn()
   updatedAt!: Date;
+
+  @BeforeInsert()
+  @BeforeUpdate()
+  generateSlug() {
+    this.slug = slugify(this.name, { lower: true });
+  }
 }

@@ -4,105 +4,82 @@ import { CqrsModule } from '@nestjs/cqrs';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { MongooseModule } from '@nestjs/mongoose';
 import { BullModule } from '@nestjs/bull';
-import { PassportModule } from '@nestjs/passport';
 import { GraphQLModule } from '@nestjs/graphql';
 import { ApolloFederationDriver, ApolloFederationDriverConfig } from '@nestjs/apollo';
-import { JwtStrategy } from '@fas/shared';
+import { ScheduleModule } from '@nestjs/schedule';
+import { SharedModule } from '@fas/shared';
 import { HelpersModule } from '@fas/helpers';
-import { HealthModule } from './infrastructure/health/health.module';
-import { MessagingModule } from './infrastructure/messaging/messaging.module';
-import { RedisModule } from './infrastructure/persistence/redis/redis.module';
-import { CountryOrmEntity } from './infrastructure/persistence/postgres/entities/country.orm-entity';
-import { ContinentOrmEntity } from './infrastructure/persistence/postgres/entities/continent.orm-entity';
-import { CountrySchema } from './infrastructure/persistence/mongo/schemas/country.schema';
-import { CountryResolver } from './interfaces/graphql/country.resolver';
-import { ContinentResolver } from './interfaces/graphql/continent.resolver';
-import { CreateCountryHandler } from './application/commands/handlers/create-country.handler';
-import { UpdateCountryHandler } from './application/commands/handlers/update-country.handler';
-import { DeleteCountryHandler } from './application/commands/handlers/delete-country.handler';
-import { CreateContinentHandler } from './application/commands/handlers/create-continent.handler';
-import { UpdateContinentHandler } from './application/commands/handlers/update-continent.handler';
-import { DeleteContinentHandler } from './application/commands/handlers/delete-continent.handler';
-import { GetCountriesHandler } from './application/queries/handlers/get-countries.handler';
-import { GetCountryByIdHandler } from './application/queries/handlers/get-country-by-id.handler';
-import { GetContinentsHandler } from './application/queries/handlers/get-continents.handler';
-import { GetContinentByIdHandler } from './application/queries/handlers/get-continent-by-id.handler';
-import appConfig from './infrastructure/config/app.config';
-import databaseConfig from './infrastructure/config/database.config';
+import { HealthModule } from '@infrastructure/health/health.module';
+import { MessagingModule } from '@infrastructure/messaging/messaging.module';
+import { RedisModule } from '@infrastructure/persistence/redis/redis.module';
 
-const CommandHandlers = [
-  CreateCountryHandler,
-  UpdateCountryHandler,
-  DeleteCountryHandler,
-  CreateContinentHandler,
-  UpdateContinentHandler,
-  DeleteContinentHandler,
-];
-const QueryHandlers = [
-  GetCountriesHandler,
-  GetCountryByIdHandler,
-  GetContinentsHandler,
-  GetContinentByIdHandler,
-];
+// ORM Entities
+import { Entities } from '@infrastructure/persistence/postgres/entities';
+
+import { mongooseAsyncConfig } from '@infrastructure/config/mongoose.config';
+import { CountrySchema } from '@infrastructure/persistence/mongo/schemas/country.schema';
+import { CountryStatsSchema } from '@infrastructure/persistence/mongo/schemas/country-stats.schema';
+
+// Resolvers
+import { Resolvers } from '@interfaces/graphql/resolvers';
+
+import { ContinentMapSyncJob } from '@application/jobs/continent-map-sync.job';
+import { CountryStatsRecalcJob } from '@application/jobs/country-stats-recalc.job';
+
+import { ContinentLoader } from '@infrastructure/dataloaders/continent.loader';
+
+import appConfig from '@infrastructure/config/app.config';
+import { typeOrmAsyncConfig } from '@infrastructure/config/typeorm.config';
+import { bullAsyncConfig } from '@infrastructure/config/redis.config';
+import { CommandHandlers } from '@application/commands';
+import { QueryHandlers } from '@application/queries';
 
 @Module({
   imports: [
-    ConfigModule.forRoot({ isGlobal: true, load: [appConfig, databaseConfig] }),
+    ConfigModule.forRoot({ isGlobal: true, load: [appConfig] }),
     CqrsModule,
-
-    // GraphQL (code-first, Apollo Federation)
+    ScheduleModule.forRoot(),
     GraphQLModule.forRoot<ApolloFederationDriverConfig>({
       driver: ApolloFederationDriver,
       autoSchemaFile: { federation: 2 },
       playground: true,
     }),
-
-    // PostgreSQL (Write)
+    TypeOrmModule.forRootAsync(typeOrmAsyncConfig),
+    // Segunda conexion solo lectura: el cron de estadisticas cuenta jugadores y
+    // equipos reales sin que la query continentMap consulte otras BDs.
     TypeOrmModule.forRootAsync({
+      name: 'teams',
       inject: [ConfigService],
-      useFactory: (config: ConfigService) => ({
-        type: 'postgres',
-        host: config.get('database.postgres.host'),
-        port: config.get('database.postgres.port'),
-        username: config.get('database.postgres.username'),
-        password: config.get('database.postgres.password'),
-        database: config.get('database.postgres.database'),
-        autoLoadEntities: true,
-        synchronize: config.get('app.nodeEnv') === 'development',
+      useFactory: () => ({
+        type: 'postgres' as const,
+        host: process.env.POSTGRES_HOST || 'localhost',
+        port: parseInt(process.env.POSTGRES_PORT ?? '5432', 10),
+        username: process.env.POSTGRES_USER || 'fas',
+        password: process.env.POSTGRES_PASSWORD || 'fas',
+        database: process.env.TEAMS_POSTGRES_DB || 'fas_teams',
+        ssl: process.env.POSTGRES_SSL === 'true' ? { rejectUnauthorized: false } : false,
+        entities: [],
+        synchronize: false,
       }),
     }),
-    TypeOrmModule.forFeature([CountryOrmEntity, ContinentOrmEntity]),
-
-    // MongoDB (Read)
-    MongooseModule.forRootAsync({
-      inject: [ConfigService],
-      useFactory: (config: ConfigService) => ({
-        uri: config.get('database.mongo.uri'),
-      }),
-    }),
-    MongooseModule.forFeature([{ name: 'Country', schema: CountrySchema }]),
-
-    // Redis / BullMQ
-    BullModule.forRootAsync({
-      inject: [ConfigService],
-      useFactory: (config: ConfigService) => ({
-        redis: {
-          host: config.get('database.redis.host'),
-          port: config.get('database.redis.port'),
-        },
-      }),
-    }),
-
+    TypeOrmModule.forFeature(Entities),
+    MongooseModule.forRootAsync(mongooseAsyncConfig),
+    MongooseModule.forFeature([
+      { name: 'Country', schema: CountrySchema },
+      { name: 'CountryStats', schema: CountryStatsSchema },
+    ]),
+    BullModule.forRootAsync(bullAsyncConfig),
     MessagingModule,
     RedisModule,
     HealthModule,
     HelpersModule,
-    PassportModule.register({ defaultStrategy: 'jwt' }),
+    SharedModule.forRoot(),
   ],
   providers: [
-    CountryResolver,
-    ContinentResolver,
-    JwtStrategy,
+    ...Resolvers,
+    ContinentMapSyncJob,
+    CountryStatsRecalcJob,
+    ContinentLoader,
     ...CommandHandlers,
     ...QueryHandlers,
   ],

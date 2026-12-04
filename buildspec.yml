@@ -1,0 +1,165 @@
+version: 0.2
+
+# Variables requeridas en CodeBuild Environment Variables:
+# - ENVIRONMENT: development | production
+# - AWS_REGION: la región (eu-west-3)
+# - ECR_REPO_PREFIX: (opcional, default: fas)
+
+env:
+  exported-variables:
+    - AWS_ACCOUNT_ID
+    - ECR_REGISTRY
+    - ECR_PREFIX
+    - IMAGE_TAG
+    - NODE_ENV
+
+phases:
+  install:
+    commands:
+      - echo "Environment => $ENVIRONMENT | Region => $AWS_REGION"
+      - |
+        if [ -z "$ENVIRONMENT" ]; then
+          echo "ERROR: ENVIRONMENT variable not set"
+          exit 1
+        fi
+      - |
+        if [ -z "$AWS_REGION" ]; then
+          export AWS_REGION="$AWS_DEFAULT_REGION"
+        fi
+      - export AWS_REGION=$(echo "$AWS_REGION" | tr -d '[:space:]')
+      - export ENVIRONMENT=$(echo "$ENVIRONMENT" | tr -d '[:space:]')
+      - docker --version
+      - export AWS_ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+      - export ECR_REGISTRY="${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
+      - export ECR_PREFIX="${ECR_REPO_PREFIX:-fas}"
+      - export IMAGE_TAG="${ENVIRONMENT}-$(echo $CODEBUILD_RESOLVED_SOURCE_VERSION | cut -c1-7)"
+      - |
+        if [ "$ENVIRONMENT" = "production" ]; then
+          export NODE_ENV="production"
+        else
+          export NODE_ENV="development"
+        fi
+      - echo "ECR_REGISTRY=$ECR_REGISTRY | IMAGE_TAG=$IMAGE_TAG"
+
+  pre_build:
+    commands:
+      - echo "Fetching secrets from Secrets Manager => fas/${ENVIRONMENT}"
+      - |
+        aws secretsmanager get-secret-value \
+          --secret-id "fas/${ENVIRONMENT}" \
+          --region "$AWS_REGION" \
+          --query SecretString \
+          --output text | python3 -c "
+        import json, sys, os
+        data = json.load(sys.stdin)
+        env = os.environ.get('ENVIRONMENT', 'development')
+        region = os.environ.get('AWS_REGION', 'eu-west-3')
+        with open('.env', 'w') as f:
+            for k, v in data.items():
+                v_str = str(v)
+                if any(c in v_str for c in [' ', '\"', \"'\", '#', '\$']):
+                    f.write(f'{k}=\"{v_str}\"\n')
+                else:
+                    f.write(f'{k}={v_str}\n')
+            f.write(f'ENVIRONMENT={env}\n')
+            f.write(f'AWS_REGION={region}\n')
+        "
+      - echo "Secrets written to .env ($(wc -l < .env) vars)"
+      - echo "Logging in to ECR => $ECR_REGISTRY"
+      - aws ecr get-login-password --region $AWS_REGION | docker login --username AWS --password-stdin $ECR_REGISTRY
+
+  build:
+    commands:
+      - echo "Building Docker images [$IMAGE_TAG] for linux/arm64 with shared build cache..."
+      - docker buildx create --use --name arm_builder || docker buildx use arm_builder
+      - |
+        # First build compiles everything and populates cache
+        # Subsequent builds reuse the cached build layer
+        CACHE_FROM="--cache-from type=registry,ref=$ECR_REGISTRY/$ECR_PREFIX/build-cache:latest"
+        CACHE_TO="--cache-to type=registry,ref=$ECR_REGISTRY/$ECR_PREFIX/build-cache:latest,mode=max"
+
+        # Build all targets sequentially (shared build layer is cached after first)
+        docker buildx build --platform linux/arm64 --target gateway \
+          $CACHE_FROM $CACHE_TO \
+          -t $ECR_REGISTRY/$ECR_PREFIX/gateway:$IMAGE_TAG \
+          -t $ECR_REGISTRY/$ECR_PREFIX/gateway:latest --push .
+
+        docker buildx build --platform linux/arm64 --target auth \
+          $CACHE_FROM \
+          -t $ECR_REGISTRY/$ECR_PREFIX/auth:$IMAGE_TAG \
+          -t $ECR_REGISTRY/$ECR_PREFIX/auth:latest --push .
+
+        docker buildx build --platform linux/arm64 --target geography \
+          $CACHE_FROM \
+          -t $ECR_REGISTRY/$ECR_PREFIX/geography:$IMAGE_TAG \
+          -t $ECR_REGISTRY/$ECR_PREFIX/geography:latest --push .
+
+        docker buildx build --platform linux/arm64 --target teams \
+          $CACHE_FROM \
+          -t $ECR_REGISTRY/$ECR_PREFIX/teams:$IMAGE_TAG \
+          -t $ECR_REGISTRY/$ECR_PREFIX/teams:latest --push .
+
+        docker buildx build --platform linux/arm64 --target websocket \
+          $CACHE_FROM \
+          -t $ECR_REGISTRY/$ECR_PREFIX/websocket:$IMAGE_TAG \
+          -t $ECR_REGISTRY/$ECR_PREFIX/websocket:latest --push .
+
+        docker buildx build --platform linux/arm64 --target subscriptions \
+          $CACHE_FROM \
+          -t $ECR_REGISTRY/$ECR_PREFIX/membership:$IMAGE_TAG \
+          -t $ECR_REGISTRY/$ECR_PREFIX/membership:latest --push .
+
+        docker buildx build --platform linux/arm64 --target competitions \
+          $CACHE_FROM \
+          -t $ECR_REGISTRY/$ECR_PREFIX/competitions:$IMAGE_TAG \
+          -t $ECR_REGISTRY/$ECR_PREFIX/competitions:latest --push .
+
+        docker buildx build --platform linux/arm64 --target data-ingestion \
+          $CACHE_FROM \
+          -t $ECR_REGISTRY/$ECR_PREFIX/data-ingestion:$IMAGE_TAG \
+          -t $ECR_REGISTRY/$ECR_PREFIX/data-ingestion:latest --push .
+
+        docker buildx build --platform linux/arm64 --target news \
+          $CACHE_FROM \
+          -t $ECR_REGISTRY/$ECR_PREFIX/news:$IMAGE_TAG \
+          -t $ECR_REGISTRY/$ECR_PREFIX/news:latest --push .
+
+        echo "All images built and pushed successfully"
+      - echo "Ensuring databases exist in RDS..."
+      - |
+        PGHOST=$(grep POSTGRES_HOST .env | cut -d= -f2 | tr -d '"')
+        PGUSER=$(grep POSTGRES_USER .env | cut -d= -f2 | tr -d '"')
+        export PGPASSWORD=$(grep POSTGRES_PASSWORD .env | cut -d= -f2 | tr -d '"')
+        for DB in fas_auth fas_geography fas_teams fas_membership fas_competitions fas_ingestion fas_news; do
+          psql -h "$PGHOST" -U "$PGUSER" -d postgres \
+            -c "SELECT 'CREATE DATABASE $DB' WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = '$DB')\gexec" \
+          || echo "DB $DB creation skipped (may already exist)"
+        done
+
+  post_build:
+    commands:
+      - |
+        if [ "$CODEBUILD_BUILD_SUCCEEDING" = "0" ]; then
+          echo "Build failed, skipping deploy artifact generation"
+          exit 1
+        fi
+      - echo "Images pushed to ECR during build phase"
+      - echo "Generating deploy compose file..."
+      - envsubst < docker-compose.deploy.tpl.yml > docker-compose.yml
+      - cat docker-compose.yml
+      - echo "Done on $(date)"
+
+artifacts:
+  base-directory: "."
+  files:
+    - "docker-compose.yml"
+    - ".env"
+    - ".platform/**/*"
+    - ".ebextensions/**/*"
+    - "spectaql.yml"
+    - "package.json"
+  discard-paths: no
+
+cache:
+  paths:
+    - "/var/lib/docker/**/*"

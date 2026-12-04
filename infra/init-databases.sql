@@ -1,7 +1,12 @@
 -- Create separate databases for each microservice
-CREATE DATABASE fas_auth;
+-- Note: fas_geography is already created via POSTGRES_DB env var
+-- PostgreSQL does not support IF NOT EXISTS for CREATE DATABASE
+-- This script only runs on first initialization (empty data volume)
 
--- fas_geography is created by default (POSTGRES_DB env var)
--- Each service connects to its own database:
---   geography-service → fas_geography
---   auth-service      → fas_auth
+SELECT 'CREATE DATABASE fas_auth' WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'fas_auth')\gexec
+SELECT 'CREATE DATABASE fas_teams' WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'fas_teams')\gexec
+SELECT 'CREATE DATABASE fas_geography' WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'fas_geography')\gexec
+SELECT 'CREATE DATABASE fas_membership' WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'fas_membership')\gexec
+SELECT 'CREATE DATABASE fas_competitions' WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'fas_competitions')\gexec
+SELECT 'CREATE DATABASE fas_ingestion' WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'fas_ingestion')\gexec
+SELECT 'CREATE DATABASE fas_news' WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'fas_news')\gexec

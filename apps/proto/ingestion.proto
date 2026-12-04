@@ -1,0 +1,55 @@
+syntax = "proto3";
+
+package ingestion;
+
+service DocumentNotification {
+  rpc NotifyDocumentProgress (DocumentProgressRequest) returns (DocumentProgressResponse);
+}
+
+service StandingsNotification {
+  rpc NotifyStandingsUpdated (StandingsUpdatedRequest) returns (StandingsUpdatedResponse);
+}
+
+service MediaNotification {
+  rpc NotifyMediaStatus (MediaStatusRequest) returns (MediaStatusResponse);
+}
+
+message MediaStatusRequest {
+  string mediaAssetId = 1;
+  string ownerType = 2;
+  string ownerId = 3;
+  string status = 4;           // moderación: PENDING/APPROVED/REJECTED/CLEAN/INFECTED
+  string avStatus = 5;         // PENDING/CLEAN/INFECTED/ERROR
+  string transcodeStatus = 6;  // NONE/UPLOADED/TRANSCODING/READY/FAILED
+  string kind = 7;             // IMAGE/VIDEO/DOCUMENT/OTHER
+  string message = 8;
+  string error = 9;
+}
+
+message MediaStatusResponse {
+  bool success = 1;
+}
+
+message StandingsUpdatedRequest {
+  string stageId = 1;
+  string competitionId = 2;
+  string seasonId = 3;
+}
+
+message StandingsUpdatedResponse {
+  bool success = 1;
+}
+
+message DocumentProgressRequest {
+  string documentId = 1;
+  string documentType = 2;
+  string status = 3;
+  string message = 4;
+  string error = 5;
+  string ocrRawText = 6;
+  string extractedDataJson = 7;
+}
+
+message DocumentProgressResponse {
+  bool success = 1;
+}

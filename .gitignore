@@ -4,8 +4,10 @@ dist/
 *.log
 coverage/
 .turbo/
+.kiro/
 docs/
 public/
+ocr-debug/
 
 tsconfig.build.tsbuildinfo
 *.tsbuildinfo

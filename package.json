@@ -6,13 +6,20 @@
   "scripts": {
     "build": "turbo run build",
     "dev": "turbo run dev",
-    "dev:auth": "pnpm --filter @fas/auth-service start:dev",
-    "dev:geography": "pnpm --filter @fas/geography-service start:dev",
-    "dev:gateway": "pnpm --filter @fas/gateway-service start:dev",
+    "dev:auth": "turbo run start:dev --filter=@fas/auth-service --force",
+    "dev:geography": "turbo run start:dev --filter=@fas/geography-service --force",
+    "dev:teams": "turbo run start:dev --filter=@fas/teams-service --force",
+    "dev:membership": "turbo run start:dev --filter=@fas/membership-service --force",
+    "dev:competitions": "turbo run start:dev --filter=@fas/competitions-service --force",
+    "dev:gateway": "turbo run start:dev --filter=@fas/gateway-service --force",
+    "dev:data-ingestion": "turbo run start:dev --filter=@fas/data-ingestion-service --force",
+    "dev:websocket": "turbo run start:dev --filter=@fas/websocket-service --force",
+    "dev:news": "turbo run start:dev --filter=@fas/news-service --force",
     "docker:infra": "docker compose up -d postgres mongo redis",
     "docker:up": "docker compose up -d",
     "docker:down": "docker compose down",
     "lint": "turbo run lint",
+    "test": "turbo run test",
     "docs": "spectaql spectaql.yml -t docs",
     "docs:dev": "spectaql spectaql.yml -D",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\" \"libs/**/*.ts\"",
@@ -47,8 +54,9 @@
     "@nestjs/common": "^11.1.0",
     "@nestjs/config": "^4.0.0",
     "@nestjs/core": "^11.1.0",
-    "typeorm": "^1.0.0",
     "class-transformer": "^0.5.1",
-    "class-validator": "^0.14.4"
+    "class-validator": "^0.14.4",
+    "slugify": "^1.6.9",
+    "typeorm": "^1.0.0"
   }
 }

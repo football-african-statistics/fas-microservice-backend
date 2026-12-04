@@ -1,0 +1,216 @@
+services:
+  gateway:
+    image: ${ECR_REGISTRY}/${ECR_PREFIX}/gateway:${IMAGE_TAG}
+    ports:
+      - "3000:3000"
+    env_file: .env
+    environment:
+      - NODE_ENV=${NODE_ENV}
+      - GATEWAY_PORT=3000
+      - AUTH_SERVICE_URL=http://auth:3001/graphql
+      - GEOGRAPHY_SERVICE_URL=http://geography:3000/graphql
+      - TEAMS_SERVICE_URL=http://teams:3002/graphql
+      - MEMBERSHIP_SERVICE_URL=http://membership:3003/graphql
+      - COMPETITIONS_SERVICE_URL=http://competitions:3004/graphql
+      - DATA_INGESTION_SERVICE_URL=http://data-ingestion:3005/graphql
+      - NEWS_SERVICE_URL=http://news:3007/graphql
+    depends_on:
+      auth:
+        condition: service_healthy
+      geography:
+        condition: service_healthy
+      teams:
+        condition: service_healthy
+      membership:
+        condition: service_healthy
+      competitions:
+        condition: service_healthy
+      data-ingestion:
+        condition: service_healthy
+      news:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3000/graphql --post-data='{\"query\":\"{__typename}\"}' --header='Content-Type: application/json' || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    restart: always
+
+  auth:
+    image: ${ECR_REGISTRY}/${ECR_PREFIX}/auth:${IMAGE_TAG}
+    expose:
+      - "3001"
+    env_file: .env
+    environment:
+      - NODE_ENV=${NODE_ENV}
+      - PORT=3001
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3001/graphql --post-data='{\"query\":\"{__typename}\"}' --header='Content-Type: application/json' || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    restart: always
+
+  geography:
+    image: ${ECR_REGISTRY}/${ECR_PREFIX}/geography:${IMAGE_TAG}
+    expose:
+      - "3000"
+    env_file: .env
+    environment:
+      - NODE_ENV=${NODE_ENV}
+      - PORT=3000
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3000/graphql --post-data='{\"query\":\"{__typename}\"}' --header='Content-Type: application/json' || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    restart: always
+
+  teams:
+    image: ${ECR_REGISTRY}/${ECR_PREFIX}/teams:${IMAGE_TAG}
+    expose:
+      - "3002"
+    env_file: .env
+    environment:
+      - NODE_ENV=${NODE_ENV}
+      - PORT=3002
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3002/graphql --post-data='{\"query\":\"{__typename}\"}' --header='Content-Type: application/json' || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    restart: always
+
+  membership:
+    image: ${ECR_REGISTRY}/${ECR_PREFIX}/membership:${IMAGE_TAG}
+    expose:
+      - "3003"
+    env_file: .env
+    environment:
+      - NODE_ENV=${NODE_ENV}
+      - PORT=3003
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3003/graphql --post-data='{\"query\":\"{__typename}\"}' --header='Content-Type: application/json' || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    restart: always
+
+  competitions:
+    image: ${ECR_REGISTRY}/${ECR_PREFIX}/competitions:${IMAGE_TAG}
+    expose:
+      - "3004"
+    env_file: .env
+    environment:
+      - NODE_ENV=${NODE_ENV}
+      - PORT=3004
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - WEBSOCKET_GRPC_URL=websocket:50051
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3004/graphql --post-data='{\"query\":\"{__typename}\"}' --header='Content-Type: application/json' || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    restart: always
+
+  data-ingestion:
+    image: ${ECR_REGISTRY}/${ECR_PREFIX}/data-ingestion:${IMAGE_TAG}
+    expose:
+      - "3005"
+    env_file: .env
+    environment:
+      - NODE_ENV=${NODE_ENV}
+      - PORT=3005
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - WEBSOCKET_GRPC_URL=websocket:50051
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3005/graphql --post-data='{\"query\":\"{__typename}\"}' --header='Content-Type: application/json' || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    restart: always
+
+  news:
+    image: ${ECR_REGISTRY}/${ECR_PREFIX}/news:${IMAGE_TAG}
+    expose:
+      - "3007"
+    env_file: .env
+    environment:
+      - NODE_ENV=${NODE_ENV}
+      - PORT=3007
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3007/graphql --post-data='{\"query\":\"{__typename}\"}' --header='Content-Type: application/json' || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    restart: always
+
+  websocket:
+    image: ${ECR_REGISTRY}/${ECR_PREFIX}/websocket:${IMAGE_TAG}
+    ports:
+      - "3006:3006"
+      - "50051:50051"
+    env_file: .env
+    environment:
+      - NODE_ENV=${NODE_ENV}
+      - SOCKET_PORT=3006
+      - GRPC_PORT=50051
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - ALLOWED_ORIGINS=${ALLOWED_ORIGINS}
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: always
+
+  redis:
+    image: redis:7-alpine
+    expose:
+      - "6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    restart: always
