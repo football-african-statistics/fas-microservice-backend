@@ -45,11 +45,8 @@ services:
     environment:
       - NODE_ENV=${NODE_ENV}
       - PORT=3001
-      - REDIS_HOST=redis
+      - REDIS_HOST=${REDIS_HOST:-redis}
       - REDIS_PORT=6379
-    depends_on:
-      redis:
-        condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:3001/graphql --post-data='{\"query\":\"{__typename}\"}' --header='Content-Type: application/json' || exit 1"]
       interval: 15s
@@ -66,11 +63,8 @@ services:
     environment:
       - NODE_ENV=${NODE_ENV}
       - PORT=3000
-      - REDIS_HOST=redis
+      - REDIS_HOST=${REDIS_HOST:-redis}
       - REDIS_PORT=6379
-    depends_on:
-      redis:
-        condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:3000/graphql --post-data='{\"query\":\"{__typename}\"}' --header='Content-Type: application/json' || exit 1"]
       interval: 15s
@@ -87,11 +81,8 @@ services:
     environment:
       - NODE_ENV=${NODE_ENV}
       - PORT=3002
-      - REDIS_HOST=redis
+      - REDIS_HOST=${REDIS_HOST:-redis}
       - REDIS_PORT=6379
-    depends_on:
-      redis:
-        condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:3002/graphql --post-data='{\"query\":\"{__typename}\"}' --header='Content-Type: application/json' || exit 1"]
       interval: 15s
@@ -108,11 +99,8 @@ services:
     environment:
       - NODE_ENV=${NODE_ENV}
       - PORT=3003
-      - REDIS_HOST=redis
+      - REDIS_HOST=${REDIS_HOST:-redis}
       - REDIS_PORT=6379
-    depends_on:
-      redis:
-        condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:3003/graphql --post-data='{\"query\":\"{__typename}\"}' --header='Content-Type: application/json' || exit 1"]
       interval: 15s
@@ -129,12 +117,9 @@ services:
     environment:
       - NODE_ENV=${NODE_ENV}
       - PORT=3004
-      - REDIS_HOST=redis
+      - REDIS_HOST=${REDIS_HOST:-redis}
       - REDIS_PORT=6379
       - WEBSOCKET_GRPC_URL=websocket:50051
-    depends_on:
-      redis:
-        condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:3004/graphql --post-data='{\"query\":\"{__typename}\"}' --header='Content-Type: application/json' || exit 1"]
       interval: 15s
@@ -151,12 +136,9 @@ services:
     environment:
       - NODE_ENV=${NODE_ENV}
       - PORT=3005
-      - REDIS_HOST=redis
+      - REDIS_HOST=${REDIS_HOST:-redis}
       - REDIS_PORT=6379
       - WEBSOCKET_GRPC_URL=websocket:50051
-    depends_on:
-      redis:
-        condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:3005/graphql --post-data='{\"query\":\"{__typename}\"}' --header='Content-Type: application/json' || exit 1"]
       interval: 15s
@@ -173,11 +155,8 @@ services:
     environment:
       - NODE_ENV=${NODE_ENV}
       - PORT=3007
-      - REDIS_HOST=redis
+      - REDIS_HOST=${REDIS_HOST:-redis}
       - REDIS_PORT=6379
-    depends_on:
-      redis:
-        condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:3007/graphql --post-data='{\"query\":\"{__typename}\"}' --header='Content-Type: application/json' || exit 1"]
       interval: 15s
@@ -196,21 +175,8 @@ services:
       - NODE_ENV=${NODE_ENV}
       - SOCKET_PORT=3006
       - GRPC_PORT=50051
-      - REDIS_HOST=redis
+      - REDIS_HOST=${REDIS_HOST:-redis}
       - REDIS_PORT=6379
       - ALLOWED_ORIGINS=${ALLOWED_ORIGINS}
-    depends_on:
-      redis:
-        condition: service_healthy
     restart: always
 
-  redis:
-    image: redis:7-alpine
-    expose:
-      - "6379"
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 5s
-      timeout: 3s
-      retries: 5
-    restart: always
