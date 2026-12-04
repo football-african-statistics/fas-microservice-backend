@@ -8,6 +8,7 @@ import { StartTranscodeHandler } from './handler/start-transcode.handler';
 import { SyncTranscodeStatusHandler } from './handler/sync-transcode-status.handler';
 import { ModerateMediaAssetHandler } from './handler/moderate-media-asset.handler';
 import { ReclassifyDocumentHandler } from './handler/reclassify-document.handler';
+import { ReopenDocumentHandler } from './handler/reopen-document.handler';
 
 export const CommandHandlers = [
   UploadDocumentHandler,
@@ -20,6 +21,7 @@ export const CommandHandlers = [
   SyncTranscodeStatusHandler,
   ModerateMediaAssetHandler,
   ReclassifyDocumentHandler,
+  ReopenDocumentHandler,
 ];
 
 export { UploadDocumentCommand } from './upload-document.command';
@@ -32,3 +34,4 @@ export { StartTranscodeCommand } from './start-transcode.command';
 export { SyncTranscodeStatusCommand } from './sync-transcode-status.command';
 export { ModerateMediaAssetCommand } from './moderate-media-asset.command';
 export { ReclassifyDocumentCommand } from './reclassify-document.command';
+export { ReopenDocumentCommand } from './reopen-document.command';

@@ -17,6 +17,7 @@ import { UploadDocumentCommand } from '@application/commands/upload-document.com
 import { ProcessDocumentCommand } from '@application/commands/process-document.command';
 import { ReviewDocumentCommand } from '@application/commands/review-document.command';
 import { ReclassifyDocumentCommand } from '@application/commands/reclassify-document.command';
+import { ReopenDocumentCommand } from '@application/commands/reopen-document.command';
 import { IngestionDocumentOrmEntity } from '@infrastructure/persistence/postgres/entities/ingestion-document.orm-entity';
 import { UploadResult } from '@interfaces/graphql/types/upload-result.type';
 import { IngestionDocument } from '@interfaces/graphql/types/ingestion-document.type';
@@ -184,6 +185,17 @@ export class IngestionResolver {
       additionalFileUrls: additionalFileUrls as string[] | undefined,
       extractedData,
     };
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('SUPER_ADMIN')
+  @Mutation(() => Boolean, {
+    name: 'ingestionReopen',
+    description: 'Reopen an approved/rejected document for review (no new entity is created).',
+  })
+  async reopen(@Args('id', { type: () => ID }) id: string): Promise<boolean> {
+    await this.commandBus.execute(new ReopenDocumentCommand(id));
+    return true;
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
