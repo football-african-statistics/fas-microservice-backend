@@ -34,4 +34,9 @@ export const subgraphs = [
     url: process.env.NEWS_SERVICE_URL ?? 'http://localhost:3007/graphql',
     required: false,
   },
+  {
+    name: 'fascast',
+    url: process.env.FASCAST_SERVICE_URL ?? 'http://localhost:3008/graphql',
+    required: false,
+  },
 ];

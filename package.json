@@ -15,6 +15,7 @@
     "dev:data-ingestion": "turbo run start:dev --filter=@fas/data-ingestion-service --force",
     "dev:websocket": "turbo run start:dev --filter=@fas/websocket-service --force",
     "dev:news": "turbo run start:dev --filter=@fas/news-service --force",
+    "dev:fascast": "turbo run start:dev --filter=@fas/fascast-service --force",
     "docker:infra": "docker compose up -d postgres mongo redis",
     "docker:up": "docker compose up -d",
     "docker:down": "docker compose down",

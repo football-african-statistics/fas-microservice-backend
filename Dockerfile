@@ -19,6 +19,7 @@ COPY apps/competitions-service/package.json apps/competitions-service/
 COPY apps/data-ingestion-service/package.json apps/data-ingestion-service/
 COPY apps/websocket-service/package.json apps/websocket-service/
 COPY apps/news-service/package.json apps/news-service/
+COPY apps/fascast-service/package.json apps/fascast-service/
 COPY libs/shared/package.json libs/shared/
 COPY libs/helpers/package.json libs/helpers/
 RUN pnpm install --frozen-lockfile
@@ -37,6 +38,7 @@ COPY --from=deps /app/apps/competitions-service/node_modules ./apps/competitions
 COPY --from=deps /app/apps/data-ingestion-service/node_modules ./apps/data-ingestion-service/node_modules
 COPY --from=deps /app/apps/websocket-service/node_modules ./apps/websocket-service/node_modules
 COPY --from=deps /app/apps/news-service/node_modules ./apps/news-service/node_modules
+COPY --from=deps /app/apps/fascast-service/node_modules ./apps/fascast-service/node_modules
 COPY --from=deps /app/libs/shared/node_modules ./libs/shared/node_modules
 COPY --from=deps /app/libs/helpers/node_modules ./libs/helpers/node_modules
 COPY . .
@@ -209,3 +211,22 @@ COPY --from=build /app/libs/helpers/dist ./libs/helpers/dist
 COPY --from=build /app/libs/helpers/package.json ./libs/helpers/
 EXPOSE 3007
 CMD ["node", "apps/news-service/dist/main"]
+
+###############################################
+# Production - FASCAST Service
+###############################################
+FROM base AS fascast
+ENV NODE_ENV=production
+WORKDIR /app
+COPY --from=deps /app/node_modules ./node_modules
+COPY --from=deps /app/apps/fascast-service/node_modules ./apps/fascast-service/node_modules
+COPY --from=deps /app/libs/shared/node_modules ./libs/shared/node_modules
+COPY --from=deps /app/libs/helpers/node_modules ./libs/helpers/node_modules
+COPY --from=build /app/apps/fascast-service/dist ./apps/fascast-service/dist
+COPY --from=build /app/apps/fascast-service/package.json ./apps/fascast-service/
+COPY --from=build /app/libs/shared/dist ./libs/shared/dist
+COPY --from=build /app/libs/shared/package.json ./libs/shared/
+COPY --from=build /app/libs/helpers/dist ./libs/helpers/dist
+COPY --from=build /app/libs/helpers/package.json ./libs/helpers/
+EXPOSE 3008
+CMD ["node", "apps/fascast-service/dist/main"]

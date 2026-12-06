@@ -1,0 +1,10 @@
+FROM node:22-alpine
+RUN corepack enable && corepack prepare pnpm@latest --activate
+WORKDIR /app
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY apps/fascast-service/package.json ./apps/fascast-service/
+COPY libs/ ./libs/
+RUN pnpm install --filter @fas/fascast-service...
+COPY apps/fascast-service ./apps/fascast-service
+EXPOSE 3008
+CMD ["pnpm", "--filter", "@fas/fascast-service", "start:dev"]

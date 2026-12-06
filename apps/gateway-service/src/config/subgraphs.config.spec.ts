@@ -8,11 +8,12 @@ describe('Subgraphs Config', () => {
     delete process.env.COMPETITIONS_SERVICE_URL;
     delete process.env.DATA_INGESTION_SERVICE_URL;
     delete process.env.NEWS_SERVICE_URL;
+    delete process.env.FASCAST_SERVICE_URL;
   });
 
-  it('should have 7 subgraphs configured', () => {
+  it('should have 8 subgraphs configured', () => {
     const { subgraphs } = require('./subgraphs.config');
-    expect(subgraphs).toHaveLength(7);
+    expect(subgraphs).toHaveLength(8);
   });
 
   it('should use default URLs when env vars are not set', () => {
@@ -26,6 +27,7 @@ describe('Subgraphs Config', () => {
       'competitions',
       'data-ingestion',
       'news',
+      'fascast',
     ]);
 
     expect(subgraphs[0].url).toBe('http://localhost:3001/graphql');
@@ -35,6 +37,7 @@ describe('Subgraphs Config', () => {
     expect(subgraphs[4].url).toBe('http://localhost:3004/graphql');
     expect(subgraphs[5].url).toBe('http://localhost:3005/graphql');
     expect(subgraphs[6].url).toBe('http://localhost:3007/graphql');
+    expect(subgraphs[7].url).toBe('http://localhost:3008/graphql');
   });
 
   it('should use env vars when defined', () => {
