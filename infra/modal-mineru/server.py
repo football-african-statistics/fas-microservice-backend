@@ -96,37 +96,6 @@ async def auth(request: Request, call_next):
     return await call_next(request)
 
 
-@app.get("/debug-gpu")
-async def debug_gpu():
-    """Diagnostico temporal: entorno CUDA dentro del contenedor Modal."""
-    import glob
-    import shutil
-    out = {
-        "LD_LIBRARY_PATH": os.environ.get("LD_LIBRARY_PATH"),
-        "nvidia_smi": None,
-        "libcuda": glob.glob("/usr/local/nvidia/lib64/libcuda*")
-                   + glob.glob("/usr/lib/x86_64-linux-gnu/libcuda*"),
-        "cuda_libs": len(glob.glob("/usr/local/cuda/lib64/*")),
-        "ggml_cuda": glob.glob("/opt/llama/*cuda*"),
-        "llama_bin": os.path.realpath("/opt/llama/llama-server"),
-        "ldd_cuda": None,
-    }
-    try:
-        out["ldd_cuda"] = subprocess.check_output(
-            ["ldd", "/opt/llama/libggml-cuda.so"], text=True, timeout=10,
-        )
-    except Exception as e:
-        out["ldd_cuda"] = f"error: {e}"
-    if shutil.which("nvidia-smi"):
-        try:
-            out["nvidia_smi"] = subprocess.check_output(
-                ["nvidia-smi", "-L"], text=True, timeout=10,
-            )
-        except Exception as e:
-            out["nvidia_smi"] = f"error: {e}"
-    return out
-
-
 @app.api_route("/{path:path}", methods=["GET", "POST", "PUT", "DELETE", "PATCH"])
 async def proxy(path: str, request: Request):
     url = f"http://127.0.0.1:{API_PORT}/{path}"

@@ -40,21 +40,36 @@ echo "$TOKEN"   # guárdalo para el worker
 modal deploy infra/modal-mineru/modal_app.py
 ```
 
-La salida muestra la URL, p. ej.:
+La salida muestra la URL. La función se llama `web_app_eu` (cómputo en el EEE y
+entradapordublín), por ejemplo:
 
 ```
-https://dev--fas-mineru-web-app.modal.run
+https://dev--fas-mineru-web-app-eu.modal.run
 ```
+
+Usa la URL exacta que muestre el despliegue.
+
+> `region="eu"` no equivale a una región AWS concreta (p. ej. eu-west-3) y los
+> logs/payloads grandes (>2 MiB) se almacenan en EE. UU. según la política de
+> residencia de Modal.
 
 ## 5. Configurar el worker
 
 En `apps/data-ingestion-service/.env`:
 
 ```env
-MINERU_URLS=https://fabian--fas-mineru-web-app.modal.run:advanced
+MINERU_URLS=https://fabiananillo--fas-mineru-web-app-eu.modal.run:advanced
 MINERU_API_KEY=<TOKEN>
 OCR_TEXTRACT_ENABLED=false
 OCR_WORKER_CONCURRENCY=6
+```
+
+Para producción se usa el dominio propio `ocr.fas-dev.site`, que el Nginx de
+Elastic Beanstalk reenvía al endpoint de Modal. Así el hostname del workspace
+(`fabiananillo--...modal.run`) no aparece en la configuración del worker.
+
+```
+MINERU_URLS=https://ocr.fas-dev.site:advanced
 ```
 
 El sufijo `:advanced` lo entiende `mineruConnections()`; el adapter añade
@@ -64,7 +79,7 @@ automáticamente `Authorization: Bearer <MINERU_API_KEY>` a todas las llamadas.
 
 ```bash
 curl -H "Authorization: Bearer $TOKEN" \
-  https://fabian--fas-mineru-web-app.modal.run/v1/health
+  https://ocr.fas-dev.site/v1/health
 ```
 
 Debe responder JSON del api-server. Después prueba un documento real desde la
@@ -73,8 +88,9 @@ no esté vacío.
 
 ## Coste
 
-T4 a $0,000150/s (~$0,54/h), escala a 0. Los $30 de crédito iniciales cubren
-varias horas de OCR. El contenedor se apaga solo tras 300 s sin peticiones.
+T4 a $0,000150/s de base (~$0,54/h; con region="eu" el multiplicador de región
+es 1,15x). Escala a 0. Los $30 de crédito iniciales cubren
+varias horas de OCR. El contenedor se apaga solo tras 30 s sin peticiones (`scaledown_window=30`, mínimo permitido por Modal: 2 s). Si las peticiones llegan en tandas separadas, valorar subirlo a 60–120 s para evitar más cold starts.
 
 ## Notas
 
@@ -83,3 +99,6 @@ varias horas de OCR. El contenedor se apaga solo tras 300 s sin peticiones.
 - Si necesitas más rendimiento, sube `max_inputs` (no el número de
   contenedores) o cambia a `gpu="l4"`.
 - Para volver al modo local, basta con restaurar `MINERU_URLS=http://localhost:8000:advanced`.
+- El proxy de Nginx se activa con `OCR_PROXY_DOMAIN=ocr.fas-dev.site` y
+  `OCR_UPSTREAM=https://fabiananillo--fas-mineru-web-app-eu.eu-west.modal.run`
+  (ambas en el secreto `fas/development`). Si se quitan, no se genera el proxy.

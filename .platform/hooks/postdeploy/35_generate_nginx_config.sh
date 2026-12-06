@@ -110,6 +110,74 @@ server {
   fi
 done
 
+# Proxy opcional del OCR serverless (Modal). Oculta el hostname del workspace
+# detrás de un dominio propio. Se activa con OCR_PROXY_DOMAIN y OCR_UPSTREAM.
+if [ -n "$OCR_PROXY_DOMAIN" ] && [ -n "$OCR_UPSTREAM" ]; then
+  echo "Adding OCR proxy for ${OCR_PROXY_DOMAIN} -> ${OCR_UPSTREAM}"
+  OCR_CERT="/etc/letsencrypt/live/${OCR_PROXY_DOMAIN}/fullchain.pem"
+  OCR_UPSTREAM_HOST="${OCR_UPSTREAM#https://}"
+  OCR_UPSTREAM_HOST="${OCR_UPSTREAM_HOST#http://}"
+  OCR_UPSTREAM_HOST="${OCR_UPSTREAM_HOST%%/*}"
+
+  if [ -f "$OCR_CERT" ]; then
+    NGINX_CONF+="server {
+    listen 80;
+    server_name ${OCR_PROXY_DOMAIN};
+    location / { return 301 https://\$host\$request_uri; }
+}
+
+server {
+    listen 443 ssl;
+    server_name ${OCR_PROXY_DOMAIN};
+
+    ssl_certificate /etc/letsencrypt/live/${OCR_PROXY_DOMAIN}/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/${OCR_PROXY_DOMAIN}/privkey.pem;
+
+    client_max_body_size 50M;
+
+    location / {
+        proxy_pass ${OCR_UPSTREAM};
+        proxy_http_version 1.1;
+        proxy_set_header Host ${OCR_UPSTREAM_HOST};
+        proxy_set_header Authorization \$http_authorization;
+        proxy_ssl_server_name on;
+        proxy_ssl_name ${OCR_UPSTREAM_HOST};
+        proxy_set_header X-Real-IP \$remote_addr;
+        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto \$scheme;
+        proxy_read_timeout 300s;
+        proxy_send_timeout 300s;
+    }
+}
+
+"
+  else
+    echo "WARNING: SSL cert not found for ${OCR_PROXY_DOMAIN}, using HTTP only"
+    NGINX_CONF+="server {
+    listen 80;
+    server_name ${OCR_PROXY_DOMAIN};
+
+    client_max_body_size 50M;
+
+    location / {
+        proxy_pass ${OCR_UPSTREAM};
+        proxy_http_version 1.1;
+        proxy_set_header Host ${OCR_UPSTREAM_HOST};
+        proxy_set_header Authorization \$http_authorization;
+        proxy_ssl_server_name on;
+        proxy_ssl_name ${OCR_UPSTREAM_HOST};
+        proxy_set_header X-Real-IP \$remote_addr;
+        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto \$scheme;
+        proxy_read_timeout 300s;
+        proxy_send_timeout 300s;
+    }
+}
+
+"
+  fi
+fi
+
 echo "$NGINX_CONF" | sudo tee /etc/nginx/conf.d/proxy.conf > /dev/null
 
 # Aumentar hash bucket size para dominios largos
