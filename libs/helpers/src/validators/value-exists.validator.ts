@@ -4,13 +4,10 @@ import {
   ValidatorConstraint,
   type ValidatorConstraintInterface,
 } from 'class-validator';
-import { DataSource, type FindManyOptions, type EntitySchema, type ObjectType } from 'typeorm';
+import { DataSource, type EntitySchema, type ObjectType } from 'typeorm';
 
 interface ValueExistsValidationArguments<E> extends ValidationArguments {
-  constraints: [
-    ObjectType<E> | EntitySchema<E> | string,
-    ((validationArguments: ValidationArguments) => FindManyOptions<E>) | keyof E,
-  ];
+  constraints: [ObjectType<E> | EntitySchema<E> | string];
 }
 @ValidatorConstraint({ name: 'value-exists', async: true })
 @Injectable()
@@ -18,8 +15,9 @@ export class ValueExistsValidator implements ValidatorConstraintInterface {
   constructor(private readonly dataSource: DataSource) {}
 
   public async validate<E>(value: string, args: ValueExistsValidationArguments<E>): Promise<any> {
-    const uuidReg =
-      /^[0-9a-fA-F]{8}\b-[0-9a-fA-F]{4}\b-[0-9a-fA-F]{4}\b-[0-9a-fA-F]{4}\b-[0-9a-fA-F]{12}$/gi;
+    // Sin flag `g`: RegExp#test con /g conserva lastIndex y hace que llamadas
+    // consecutivas con UUIDs válidos fallen intermitentemente.
+    const uuidReg = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
 
     if (!uuidReg.test(value)) return false;
 

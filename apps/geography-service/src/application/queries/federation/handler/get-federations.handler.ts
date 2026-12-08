@@ -22,7 +22,7 @@ export class GetFederationsHandler implements IQueryHandler<GetFederationsQuery>
       skip: (page - 1) * limit,
       take: limit,
       order: { name: 'ASC' },
-      relations: ['confederation', 'country'],
+      relations: ['confederation', 'association', 'country'],
     });
     return { items, meta: buildPaginationMeta(total, page, limit) };
   }

@@ -12,6 +12,9 @@ export class GetFederationByIdHandler implements IQueryHandler<GetFederationById
   ) {}
 
   async execute(query: GetFederationByIdQuery) {
-    return this.repo.findOne({ where: { id: query.id }, relations: ['confederation', 'country'] });
+    return this.repo.findOne({
+      where: { id: query.id },
+      relations: ['confederation', 'association', 'country'],
+    });
   }
 }
