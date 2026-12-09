@@ -15,6 +15,12 @@ export class TeamType {
 
   @Field({
     nullable: true,
+    description: 'ISO 3166-1 alpha-2 country code (resolved from the federation during ingestion)',
+  })
+  countryCode?: string;
+
+  @Field({
+    nullable: true,
     description: 'Cognito sub of the account that manages this team (null if unlinked)',
   })
   userId?: string;

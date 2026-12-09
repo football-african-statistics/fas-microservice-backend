@@ -12,6 +12,12 @@ export class CreateTeamInput {
   @IsUUID()
   federationId!: string;
 
+  @Field({ nullable: true, description: 'ISO 3166-1 alpha-2 country code' })
+  @IsOptional()
+  @IsString()
+  @Length(2, 2)
+  countryCode?: string;
+
   @Field({ nullable: true })
   @IsOptional()
   @IsString()

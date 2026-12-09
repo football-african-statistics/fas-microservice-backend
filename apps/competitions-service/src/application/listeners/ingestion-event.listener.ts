@@ -31,6 +31,8 @@ import { FixtureOrmEntity } from '@infrastructure/persistence/postgres/entities/
  *   - refereeId   (optional)
  *   - stadiumId   (optional)
  *   - playerMap   (optional JSON string: { "PLAYER NAME": "player-uuid", ... }) to link events
+ *   - competitionFederationId + competitionCountryCode (optional, reviewed
+ *     scope; when absent the competition stays international/unknown)
  */
 @Injectable()
 export class IngestionEventListener implements OnModuleInit {
@@ -149,11 +151,14 @@ export class IngestionEventListener implements OnModuleInit {
 
       // Resolve the fixture from the competition name + this match's date,
       // reusing the same hierarchy helpers as MATCH_SHEET.
-      const fixtureId = await this.resolveFixture({
-        competition: competitionName,
-        matchDate: this.asString(m.date),
-        matchNumber: this.asNumber(m.matchNumber),
-      });
+      const fixtureId = await this.resolveFixture(
+        {
+          competition: competitionName,
+          matchDate: this.asString(m.date),
+          matchNumber: this.asNumber(m.matchNumber),
+        },
+        references,
+      );
       if (!fixtureId) {
         this.logger.warn(
           `Skipping appointment "${homeName} vs ${awayName}": no competition name to build a fixture`,
@@ -233,7 +238,7 @@ export class IngestionEventListener implements OnModuleInit {
 
     // fixtureId is either supplied by the front, or find-or-created from the
     // Season → Competition → Stage → Fixture chain using the match-sheet data.
-    const fixtureId = references.fixtureId || (await this.resolveFixture(data));
+    const fixtureId = references.fixtureId || (await this.resolveFixture(data, references));
     if (!fixtureId) {
       this.logger.warn(
         'MATCH_SHEET approved without a resolvable fixture (no fixtureId and no competition data); skipping match creation',
@@ -292,7 +297,10 @@ export class IngestionEventListener implements OnModuleInit {
    *   - Stage: a single default "Regular Season" ROUND_ROBIN stage per competition.
    *   - Fixture: by matchdayNumber (data.matchNumber, defaulting to 1) under stage.
    */
-  private async resolveFixture(data: Record<string, any>): Promise<string | undefined> {
+  private async resolveFixture(
+    data: Record<string, any>,
+    references: Record<string, string> = {},
+  ): Promise<string | undefined> {
     const competitionName = this.asString(data.competition);
     if (!competitionName) return undefined;
 
@@ -300,7 +308,11 @@ export class IngestionEventListener implements OnModuleInit {
     const year = (kickOff ?? new Date()).getUTCFullYear();
 
     const season = await this.findOrCreateSeason(year);
-    const competition = await this.findOrCreateCompetition(competitionName, season.id);
+    const competition = await this.findOrCreateCompetition(
+      competitionName,
+      season.id,
+      this.competitionScope(references),
+    );
     const stage = await this.findOrCreateStage(competition.id);
     const fixture = await this.findOrCreateFixture(
       stage.id,
@@ -332,13 +344,36 @@ export class IngestionEventListener implements OnModuleInit {
   private async findOrCreateCompetition(
     name: string,
     seasonId: string,
+    scope?: { federationId: string; countryCode: string },
   ): Promise<CompetitionOrmEntity> {
     const existing = await this.competitionRepo
       .createQueryBuilder('c')
       .where('c.seasonId = :seasonId', { seasonId })
       .andWhere('LOWER(c.name) = LOWER(:name)', { name })
       .getOne();
-    if (existing) return existing;
+    if (existing) {
+      // Only fill a missing scope. Never overwrite an explicitly curated
+      // competition (and never infer scope from team names).
+      const canFill = scope && !existing.countryCode && !existing.federationId;
+      const canFillFederation =
+        scope && existing.countryCode === scope.countryCode && !existing.federationId;
+      const canFillCountry =
+        scope && existing.federationId === scope.federationId && !existing.countryCode;
+      if (canFill) {
+        existing.countryCode = scope.countryCode;
+        existing.federationId = scope.federationId;
+        return this.competitionRepo.save(existing);
+      }
+      if (canFillFederation) {
+        existing.federationId = scope.federationId;
+        return this.competitionRepo.save(existing);
+      }
+      if (canFillCountry) {
+        existing.countryCode = scope.countryCode;
+        return this.competitionRepo.save(existing);
+      }
+      return existing;
+    }
 
     // code must be unique across competitions; scope it with the season.
     const code = `${this.slugCode(name)}-${(await this.seasonRepo.findOne({ where: { id: seasonId } }))?.code ?? 'NA'}`;
@@ -349,9 +384,27 @@ export class IngestionEventListener implements OnModuleInit {
         code: code.slice(0, 30),
         competitionType: 'LEAGUE',
         gender: 'MASCULINE',
+        countryCode: scope?.countryCode,
+        federationId: scope?.federationId,
         isActive: true,
       }),
     );
+  }
+
+  /**
+   * Reads the competition scope explicitly confirmed during review. Both
+   * values are required: a federation without its ISO country is ambiguous,
+   * so we leave the competition untouched rather than guessing.
+   */
+  private competitionScope(
+    references: Record<string, string>,
+  ): { federationId: string; countryCode: string } | undefined {
+    const federationId = this.asString(references.competitionFederationId);
+    const countryCode = this.asString(references.competitionCountryCode)?.toUpperCase();
+    if (!federationId || !countryCode || !/^[A-Z]{2}$/.test(countryCode)) {
+      return undefined;
+    }
+    return { federationId, countryCode };
   }
 
   private async findOrCreateStage(competitionId: string): Promise<StageOrmEntity> {
