@@ -10,6 +10,7 @@ import {
 } from './mineru-utils';
 import { MineruTier, MineruV1File, MineruV1Task, MineruV1TaskStatus } from './mineru.types';
 import { readZip } from './zip-reader';
+import { formatError, isTransientNetworkError } from '../error-utils';
 
 const STATUS_MAP: Record<MineruV1TaskStatus, OcrResult['status']> = {
   'waiting-file': 'pending',
@@ -255,22 +256,46 @@ export class MineruAdapter implements OcrProvider {
   }
 
   private async getTask(conn: MineruConnection, taskId: string): Promise<MineruV1Task> {
-    const { data } = await axios.get<MineruV1Task>(`${conn.baseUrl}/v1/tasks/${taskId}`, {
-      headers: conn.headers,
-      // Un arranque en frio del endpoint remoto puede tardar mas de 10s.
-      timeout: 30000,
-    });
-    return data;
+    return this.withTransientRetry(async () => {
+      const { data } = await axios.get<MineruV1Task>(`${conn.baseUrl}/v1/tasks/${taskId}`, {
+        headers: conn.headers,
+        // Un arranque en frio del endpoint remoto puede tardar mas de 10s.
+        timeout: 30000,
+      });
+      return data;
+    }, `GET /v1/tasks/${taskId}`);
   }
 
   /** Same base-URL rebuild as uploadFile, for `result_url`. */
   private async downloadResult(conn: MineruConnection, fileId: string): Promise<Buffer> {
-    const { data } = await axios.get<ArrayBuffer>(`${conn.baseUrl}/v1/files/${fileId}/content`, {
-      headers: conn.headers,
-      responseType: 'arraybuffer',
-      timeout: 60000,
-    });
-    return Buffer.from(data);
+    return this.withTransientRetry(async () => {
+      const { data } = await axios.get<ArrayBuffer>(`${conn.baseUrl}/v1/files/${fileId}/content`, {
+        headers: conn.headers,
+        responseType: 'arraybuffer',
+        timeout: 60000,
+      });
+      return Buffer.from(data);
+    }, `GET /v1/files/${fileId}/content`);
+  }
+
+  /**
+   * Short in-process retry for transient network/TLS failures (Cloudflare
+   * tunnels occasionally reset a keep-alive socket). Permanent HTTP errors
+   * and MinerU task failures are returned immediately.
+   */
+  private async withTransientRetry<T>(operation: () => Promise<T>, label: string): Promise<T> {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await operation();
+      } catch (error) {
+        if (attempt >= 2 || !isTransientNetworkError(error)) throw error;
+        const delay = 500 * 2 ** attempt + Math.floor(Math.random() * 250);
+        this.logger.warn(
+          `${label} fallo transitorio (${attempt + 1}/3): ${formatError(error)}; reintento en ${delay}ms`,
+        );
+        await new Promise((resolve) => setTimeout(resolve, delay));
+      }
+    }
   }
 
   // ─── ZIP content ───

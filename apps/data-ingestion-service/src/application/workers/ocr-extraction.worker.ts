@@ -15,6 +15,8 @@ import { MediaService, AvStatus, redisConnectionOptions } from '@fas/shared';
 import { IngestionDocumentOrmEntity } from '@infrastructure/persistence/postgres/entities/ingestion-document.orm-entity';
 import { DocumentType, DocumentStatus, DocumentProgressStatus } from '@domain/enums';
 import { DocumentQualityService } from '@application/services/document-quality.service';
+import { OcrJobFailureService } from './ocr-job-failure.service';
+import { formatError } from '@infrastructure/adapters/error-utils';
 
 export interface OcrJobData {
   documentId: string;
@@ -41,6 +43,7 @@ export class OcrExtractionWorker implements OnModuleInit {
     @InjectRepository(IngestionDocumentOrmEntity)
     private readonly docRepo: Repository<IngestionDocumentOrmEntity>,
     private readonly config: ConfigService,
+    private readonly jobFailure: OcrJobFailureService,
   ) {}
 
   onModuleInit() {
@@ -57,6 +60,7 @@ export class OcrExtractionWorker implements OnModuleInit {
 
     this.worker.on('failed', (job, err) => {
       this.logger.error(`Job ${job?.id} failed: ${err.message}`);
+      void this.jobFailure.handle(job, err);
     });
 
     this.logger.log('OCR Extraction Worker started');
@@ -362,20 +366,25 @@ export class OcrExtractionWorker implements OnModuleInit {
 
       await this.extractAndFinalize(doc, documentId, imageKeys);
     } catch (error: any) {
-      doc.status = DocumentStatus.EXTRACTED;
-      doc.errorMessage = error.message;
+      // Do not turn a technical failure into a terminal status on every
+      // failed attempt: BullMQ still owns retries (5 attempts). Persist the
+      // error for observability and only let the final attempt mark FAILED
+      // through OcrJobFailureService, so the document can be requeued.
+      const errorMessage = formatError(error);
+      doc.errorMessage = errorMessage;
       await this.docRepo.save(doc);
 
       await this.notifier.notifyProgress({
         documentId,
         documentType: doc.documentType,
-        status: DocumentProgressStatus.FAILED,
-        message: 'Failed process',
-        error: error.message,
+        status: DocumentProgressStatus.PROCESSING,
+        message: 'Processing attempt failed; retry policy is active',
+        error: errorMessage,
         ocrRawText: doc.ocrRawText,
       });
 
-      this.logger.error(`Processing failed for ${documentId}: ${error.message}`);
+      this.logger.error(`Processing attempt failed for ${documentId}: ${errorMessage}`);
+      throw error;
     }
   }
 

@@ -1,6 +1,7 @@
 import { ConfigService } from '@nestjs/config';
 import { TypeOrmModuleAsyncOptions } from '@nestjs/typeorm';
 import { config as dotenvConfig } from 'dotenv';
+import { join } from 'path';
 
 dotenvConfig({ path: '.env' });
 
@@ -20,5 +21,9 @@ export const typeOrmAsyncConfig: TypeOrmModuleAsyncOptions = {
     ...postgresConfig,
     autoLoadEntities: true,
     synchronize: process.env.NODE_ENV === 'development',
+    // Production applies the FAILED enum migration and any future schema
+    // changes explicitly; development keeps the existing synchronize flow.
+    migrationsRun: process.env.NODE_ENV === 'production',
+    migrations: [join(__dirname, '..', 'persistence', 'migrations', '*.{ts,js}')],
   }),
 };

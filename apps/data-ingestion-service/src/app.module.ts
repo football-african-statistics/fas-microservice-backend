@@ -12,6 +12,7 @@ import { Resolvers } from '@interfaces/graphql/resolvers';
 import { CommandHandlers } from '@application/commands';
 import {
   OcrExtractionWorker,
+  OcrJobFailureService,
   MediaConvertEventsWorker,
   AvScanEventsWorker,
 } from '@application/workers';
@@ -65,6 +66,7 @@ import { typeOrmAsyncConfig } from '@infrastructure/config/typeorm.config';
     AvScanPollerService,
     AvResultService,
     IngestionEntityCreatedListener,
+    OcrJobFailureService,
     OcrExtractionWorker,
     MediaConvertEventsWorker,
     AvScanEventsWorker,

@@ -28,13 +28,40 @@ export class ProcessDocumentHandler implements ICommandHandler<ProcessDocumentCo
   async execute(command: ProcessDocumentCommand) {
     const doc = await this.repo.findOne({ where: { id: command.documentId } });
     if (!doc) throw new NotFoundException('Document not found');
-    if (doc.status !== 'UPLOADED')
+    // Requeue is allowed only for a technically failed document. A normal
+    // upload is accepted from UPLOADED; an active/valid document is not
+    // enqueued twice.
+    const isRequeue = doc.status === DocumentStatus.FAILED;
+    if (!isRequeue && doc.status !== DocumentStatus.UPLOADED) {
       throw new BadRequestException('Document already processed or processing');
+    }
 
     // Gate antivirus (FP-76): no se procesa un documento hasta que su objeto S3
     // esté escaneado y limpio. La Lambda (ClamAV) etiqueta av-status al subir;
     // aquí leemos esa tag en el archivo principal y en los adicionales.
     await this.assertClean(doc);
+
+    // A requeue must not interrupt an active/waiting job. Check before changing
+    // the document state so a concurrent worker is never left with an
+    // inconsistent UPLOADED status.
+    const existingJob = await this.queue.getJob(doc.id);
+    if (existingJob) {
+      const state = await existingJob.getState();
+      if (['active', 'waiting', 'delayed', 'prioritized', 'waiting-children'].includes(state)) {
+        throw new BadRequestException('Document is already queued for processing');
+      }
+      // A previous terminal job must be removed, otherwise BullMQ deduplicates
+      // the requeue and the document stays UPLOADED forever.
+      if (['failed', 'completed'].includes(state)) {
+        await existingJob.remove();
+      }
+    }
+
+    if (isRequeue) {
+      doc.status = DocumentStatus.UPLOADED;
+      doc.errorMessage = undefined;
+      await this.repo.save(doc);
+    }
 
     // Enqueue job. 5 intentos con backoff exponencial: cubre el caso de carrera
     // en que el veredicto AV pase a CLEAN justo tras encolar (defensa en

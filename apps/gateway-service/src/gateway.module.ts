@@ -6,6 +6,9 @@ import { RemoteGraphQLDataSource } from '@apollo/gateway';
 import { ResilientIntrospectAndCompose } from './config/resilient-compose';
 import { subgraphs } from './config/subgraphs.config';
 import { PaymentWebhookController } from './controllers/payment-webhook.controller';
+import { configuredMaxDepth, createDepthLimitRule } from './config/graphql-depth-limit';
+
+const graphqlMaxDepth = configuredMaxDepth();
 
 @Module({
   imports: [
@@ -14,6 +17,7 @@ import { PaymentWebhookController } from './controllers/payment-webhook.controll
       driver: ApolloGatewayDriver,
       server: {
         introspection: process.env.NODE_ENV !== 'production',
+        validationRules: [createDepthLimitRule(graphqlMaxDepth)],
       },
       gateway: {
         supergraphSdl: new ResilientIntrospectAndCompose(subgraphs, 10000),

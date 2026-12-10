@@ -62,7 +62,7 @@ export class DocumentNotifierGrpcAdapter implements DocumentNotifier, OnModuleIn
         // de OCR no debe quedarse esperando forever en notifyProgress.
         this.client.NotifyDocumentProgress(
           request,
-          {},
+          new grpc.Metadata(),
           { deadline: Date.now() + 5000 },
           (error: any) => {
             if (error) reject(error);
