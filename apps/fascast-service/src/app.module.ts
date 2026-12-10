@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { CqrsModule } from '@nestjs/cqrs';
 import { GraphQLModule } from '@nestjs/graphql';
 import { ApolloFederationDriver, ApolloFederationDriverConfig } from '@nestjs/apollo';
+import { ScheduleModule } from '@nestjs/schedule';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { SharedModule } from '@fas/shared';
 import { HelpersModule } from '@fas/helpers';
@@ -23,6 +24,10 @@ import { S3FascastStorageAdapter } from '@infrastructure/adapters/s3-fascast-sto
 import { PODCAST_REPOSITORY } from '@domain/ports/podcast-repository.interface';
 import { EPISODE_REPOSITORY } from '@domain/ports/episode-repository.interface';
 import { FASCAST_STORAGE } from '@domain/ports/fascast-storage.interface';
+import {
+  ReferenceReconciliationService,
+  referenceResolverProvider,
+} from '@application/services/reference-reconciliation.service';
 
 @Module({
   imports: [
@@ -35,12 +40,15 @@ import { FASCAST_STORAGE } from '@domain/ports/fascast-storage.interface';
     }),
     TypeOrmModule.forRootAsync(typeOrmAsyncConfig),
     TypeOrmModule.forFeature(Entities),
+    ScheduleModule.forRoot(),
     HelpersModule,
     SharedModule.forRoot(),
   ],
   providers: [
     FascastResolver,
     FascastMediaService,
+    ReferenceReconciliationService,
+    referenceResolverProvider,
     { provide: PODCAST_REPOSITORY, useClass: PodcastTypeOrmRepository },
     { provide: EPISODE_REPOSITORY, useClass: EpisodeTypeOrmRepository },
     { provide: FASCAST_STORAGE, useClass: S3FascastStorageAdapter },
