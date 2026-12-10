@@ -58,6 +58,11 @@ export class AvResultService {
     status: 'CLEAN' | 'INFECTED' | 'ERROR',
     signature?: string,
   ): Promise<boolean> {
+    // Temporary OCR inputs are an implementation detail of the old Textract
+    // path and are not persisted as media assets. They can already be gone by
+    // the time the AV event arrives, so they must not produce warnings.
+    if (s3Key.startsWith('textract-input/')) return true;
+
     const asset = await this.repo.findOne({ where: { s3Key } });
     if (asset) {
       await this.apply(asset, status, signature);

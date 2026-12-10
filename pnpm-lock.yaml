@@ -317,9 +317,6 @@ importers:
       '@aws-sdk/client-sqs':
         specifier: ^3.1161.0
         version: 3.1161.0
-      '@aws-sdk/client-textract':
-        specifier: ^3.1098.0
-        version: 3.1098.0
       '@fas/helpers':
         specifier: workspace:*
         version: link:../../libs/helpers
@@ -1594,10 +1591,6 @@ packages:
 
   '@aws-sdk/client-sqs@3.1161.0':
     resolution: {integrity: sha512-qkSzZC/ZWxmxEJDaajCMLt+xdwmtLGMoACRSryG6zwpWUQLtoVzggY6oIm4S9dJeR5eIoHlbK2n8Dl1wB2yMiA==}
-    engines: {node: '>=20.0.0'}
-
-  '@aws-sdk/client-textract@3.1098.0':
-    resolution: {integrity: sha512-ndNbniU6wuKtiCYl7plFBbfCz1iyUGQjgfm4xExuMACMh3DQG+6kB69Iv19g7doGws8ph3PEBXX/TtrjxNWwTQ==}
     engines: {node: '>=20.0.0'}
 
   '@aws-sdk/cloudfront-signer@3.1149.0':
@@ -8837,17 +8830,6 @@ snapshots:
       '@smithy/fetch-http-handler': 5.8.0
       '@smithy/node-http-handler': 4.14.1
       '@smithy/types': 4.19.0
-      tslib: 2.8.1
-
-  '@aws-sdk/client-textract@3.1098.0':
-    dependencies:
-      '@aws-sdk/core': 3.981.2
-      '@aws-sdk/credential-provider-node': 3.972.99
-      '@aws-sdk/types': 3.975.1
-      '@smithy/core': 3.41.1
-      '@smithy/fetch-http-handler': 5.8.1
-      '@smithy/node-http-handler': 4.14.2
-      '@smithy/types': 4.20.0
       tslib: 2.8.1
 
   '@aws-sdk/cloudfront-signer@3.1149.0':

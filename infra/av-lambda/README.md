@@ -58,7 +58,7 @@ función — sin tocar la CDN de ClamAV ni la infra.
 | Var | Default | Descripción |
 |---|---|---|
 | `QUARANTINE_PREFIX` | `quarantine/` | Prefijo S3 donde se aíslan los infectados. |
-| `SKIP_PREFIXES` | `quarantine/` | Prefijos a ignorar (coma). Útil p.ej. `quarantine/,media/*/hls/` para no re-escanear los segmentos HLS generados por MediaConvert. |
+| `SKIP_PREFIXES` | `quarantine/,textract-input/` | Prefijos a ignorar (coma). `textract-input/` se excluye siempre porque son objetos temporales que pueden borrarse antes del etiquetado. Útil también para `media/*/hls/`. |
 | `MAX_BYTES` | `0` | Si >0, escanea solo los primeros N bytes (escaneo parcial de archivos grandes como video). |
 | `CLAMAV_DB_PATH` | `/var/lib/clamav` | Ruta de la base de firmas dentro de la imagen. |
 

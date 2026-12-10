@@ -229,5 +229,14 @@ describe('AvResultService', () => {
       expect(found).toBe(false);
       expect(commandBus.execute).not.toHaveBeenCalled();
     });
+
+    it('ignora temporales de Textract sin buscar en la BD', async () => {
+      const found = await service.applyByKey('textract-input/textract-123/document.jpg', 'ERROR');
+
+      expect(found).toBe(true);
+      expect(assetRepo.findOne).not.toHaveBeenCalled();
+      expect(docRepo.findOne).not.toHaveBeenCalled();
+      expect(commandBus.execute).not.toHaveBeenCalled();
+    });
   });
 });

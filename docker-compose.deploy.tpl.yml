@@ -142,6 +142,7 @@ services:
       - REDIS_HOST=${REDIS_HOST:-redis}
       - REDIS_PORT=6379
       - WEBSOCKET_GRPC_URL=websocket:50051
+      - AV_SCAN_EVENTS_CONSUMER_ENABLED=true
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:3005/graphql --post-data='{\"query\":\"{__typename}\"}' --header='Content-Type: application/json' || exit 1"]
       interval: 15s

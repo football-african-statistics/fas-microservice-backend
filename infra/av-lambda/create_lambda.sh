@@ -44,7 +44,7 @@ if ! aws lambda get-function --profile "$PROFILE" --region "$REGION" --function-
     --timeout 300 \
     --memory-size 3008 \
     --ephemeral-storage Size=2048 \
-    --environment "Variables={QUARANTINE_PREFIX=quarantine/,SKIP_PREFIXES=quarantine/,MAX_BYTES=0,AV_EVENTS_QUEUE_URL=${AV_EVENTS_QUEUE_URL:-}}" >/dev/null
+    --environment "Variables={QUARANTINE_PREFIX=quarantine/,SKIP_PREFIXES=quarantine/\,textract-input/,MAX_BYTES=0,AV_EVENTS_QUEUE_URL=${AV_EVENTS_QUEUE_URL:-}}" >/dev/null
   echo "==> Función $FUNCTION creada."
   aws lambda wait function-active-v2 --profile "$PROFILE" --region "$REGION" --function-name "$FUNCTION"
 fi

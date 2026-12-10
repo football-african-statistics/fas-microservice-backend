@@ -1,5 +1,9 @@
 import { Injectable, Logger } from '@nestjs/common';
-import sharp from 'sharp';
+// CommonJS interop: `sharp` is a callable export. A default import becomes
+// `undefined` under this service's TypeScript settings (seen in production).
+import type { Sharp } from 'sharp';
+type SharpFactory = (input?: Buffer | string, options?: Record<string, any>) => Sharp;
+const sharp = require('sharp') as SharpFactory;
 
 export interface QualityCheckResult {
   valid: boolean;

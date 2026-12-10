@@ -29,7 +29,19 @@ s3 = boto3.client("s3")
 CLAMAV_DB_PATH = os.environ.get("CLAMAV_DB_PATH", "/var/lib/clamav")
 QUARANTINE_PREFIX = os.environ.get("QUARANTINE_PREFIX", "quarantine/")
 MAX_BYTES = int(os.environ.get("MAX_BYTES", "0"))
-SKIP_PREFIXES = [p.strip() for p in os.environ.get("SKIP_PREFIXES", "quarantine/").split(",") if p.strip()]
+# Temp prefixes must never trigger AV. Textract (removed from the backend) used
+# `textract-input/` objects that could disappear before PutObjectTagging.
+DEFAULT_SKIP_PREFIXES = "quarantine/,textract-input/"
+SKIP_PREFIXES = [
+    p.strip()
+    for p in os.environ.get("SKIP_PREFIXES", DEFAULT_SKIP_PREFIXES).split(",")
+    if p.strip()
+]
+# Even if a deployed Lambda still has the old SKIP_PREFIXES value, enforce the
+# temporary-input exclusions locally.
+for _required_prefix in ("textract-input/",):
+    if _required_prefix not in SKIP_PREFIXES:
+        SKIP_PREFIXES.append(_required_prefix)
 
 # OBS-13 (event-driven): si AV_EVENTS_QUEUE_URL está definido, tras escanear se
 # publica el veredicto en esa cola SQS para que el backend reaccione al instante

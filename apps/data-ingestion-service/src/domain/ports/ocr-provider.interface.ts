@@ -24,4 +24,3 @@ export interface OcrProvider {
 }
 
 export const OCR_PROVIDER = 'OCR_PROVIDER';
-export const TEXTRACT_OCR_PROVIDER = 'TEXTRACT_OCR_PROVIDER';

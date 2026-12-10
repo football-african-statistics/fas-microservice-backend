@@ -12,7 +12,7 @@ import { DocumentStatus } from '@domain/enums';
  * Reconciliación de respaldo del veredicto antivirus (OBS-13). El camino
  * principal es event-driven: la Lambda ClamAV publica el resultado en SQS y
  * AvScanEventsWorker lo aplica al instante. Este poller corre con un intervalo
- * largo (5 min) solo para recuperar assets cuyo evento se haya perdido: lee la
+ * corto (60 s) solo para recuperar assets cuyo evento se haya perdido: lee la
  * tag `av-status` de S3 de los assets todavía en PENDING y aplica el veredicto.
  *
  * La lógica de transición (incluido el disparo del transcode tras CLEAN) vive
@@ -34,7 +34,7 @@ export class AvScanPollerService {
 
   /**
    * Bulk imports with skipAv have no AV event to trigger them: pick them up
-   * quickly so they start the OCR pipeline without waiting 5 minutes.
+   * quickly so they start the OCR pipeline without waiting for the full scan.
    */
   @Interval('skip-av-poll', 10_000)
   async pollSkipAv(): Promise<void> {
@@ -49,8 +49,8 @@ export class AvScanPollerService {
     }
   }
 
-  // Respaldo de reconciliación: 5 min. El tiempo real lo da el worker de eventos.
-  @Interval('av-scan-poll', 300_000)
+  // Respaldo de reconciliación: 60 s. El tiempo real lo da el worker de eventos.
+  @Interval('av-scan-poll', 60_000)
   async poll(): Promise<void> {
     if (this.running) return;
     this.running = true;

@@ -3,12 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { ConfigService } from '@nestjs/config';
 import { Worker, Job } from 'bullmq';
-import {
-  OcrProvider,
-  OcrImage,
-  OCR_PROVIDER,
-  TEXTRACT_OCR_PROVIDER,
-} from '@domain/ports/ocr-provider.interface';
+import { OcrProvider, OcrImage, OCR_PROVIDER } from '@domain/ports/ocr-provider.interface';
 import { LlmExtractor, LLM_EXTRACTOR } from '@domain/ports/llm-extractor.interface';
 import { DocumentNotifier, DOCUMENT_NOTIFIER } from '@domain/ports/document-notifier.interface';
 import { MediaService, AvStatus, redisConnectionOptions } from '@fas/shared';
@@ -24,8 +19,6 @@ export interface OcrJobData {
   skipOcr?: boolean;
   /** Bulk import with no AV verdict: skip the AV gate (doc.skipAv is authoritative). */
   skipAv?: boolean;
-  /** Force a specific OCR provider for this job (overrides the global split). */
-  ocrProvider?: 'mineru' | 'textract';
 }
 
 @Injectable()
@@ -35,7 +28,6 @@ export class OcrExtractionWorker implements OnModuleInit {
 
   constructor(
     @Inject(OCR_PROVIDER) private readonly ocrProvider: OcrProvider,
-    @Inject(TEXTRACT_OCR_PROVIDER) private readonly textractProvider: OcrProvider,
     @Inject(LLM_EXTRACTOR) private readonly llmExtractor: LlmExtractor,
     @Inject(DOCUMENT_NOTIFIER) private readonly notifier: DocumentNotifier,
     private readonly mediaService: MediaService,
@@ -181,7 +173,6 @@ export class OcrExtractionWorker implements OnModuleInit {
       let combinedMarkdown = '';
       let allImages: OcrImage[] = [];
       let mainTaskId = '';
-      let useTextract = false;
 
       if (isPlainText) {
         combinedMarkdown = allBuffers.map((f) => f.buffer.toString('utf-8')).join('\n\n---\n\n');
@@ -194,77 +185,37 @@ export class OcrExtractionWorker implements OnModuleInit {
           ocrRawText: combinedMarkdown,
         });
       } else {
-        // Reparto entre Textract y las GPUs segun disponibilidad, sin mirar el
-        // tipo. Si solo responde 1 endpoint MinerU, su cuota se reduce a la
-        // mitad; si no responde ninguno, todo va a Textract.
-        const textractEnabled = this.config.get('OCR_TEXTRACT_ENABLED', 'true') !== 'false';
-        const share = Number(this.config.get('OCR_TEXTRACT_SHARE', 0.5));
-        let healthyGpus = 2;
-        try {
-          const probe = (this.ocrProvider as any).availableCount;
-          if (typeof probe === 'function') healthyGpus = await probe.call(this.ocrProvider);
-        } catch {
-          healthyGpus = 0;
-        }
-        const gpuPerMille = Math.round(share * 1000 * Math.min(1, healthyGpus / 2));
-        const hash = [...job.data.documentId].reduce(
-          (acc, ch) => (acc * 31 + ch.charCodeAt(0)) >>> 0,
-          7,
-        );
-        // Un job puede forzar MinerU sin cambiar la configuracion global.
-        useTextract =
-          job.data.ocrProvider !== 'mineru' && textractEnabled && hash % 1000 >= gpuPerMille;
-
         for (const file of allBuffers) {
-          const runOcr = async (provider: OcrProvider) => {
-            const taskId = await provider.submitTask(file.buffer, file.filename, file.contentType);
-            if (!mainTaskId) mainTaskId = taskId;
+          const taskId = await this.ocrProvider.submitTask(
+            file.buffer,
+            file.filename,
+            file.contentType,
+          );
+          if (!mainTaskId) mainTaskId = taskId;
 
-            await this.notifier.notifyProgress({
-              documentId,
-              documentType: doc.documentType,
-              status: DocumentProgressStatus.OCR_SUBMITTED,
-              message: `OCR in queue (${allBuffers.indexOf(file) + 1}/${allBuffers.length})`,
-            });
+          await this.notifier.notifyProgress({
+            documentId,
+            documentType: doc.documentType,
+            status: DocumentProgressStatus.OCR_SUBMITTED,
+            message: `OCR in queue (${allBuffers.indexOf(file) + 1}/${allBuffers.length})`,
+          });
 
-            let result = await provider.getTaskStatus(taskId);
-            let attempts = 0;
-            while (result.status !== 'completed' && result.status !== 'failed' && attempts < 90) {
-              await this.delay(5000);
-              result = await provider.getTaskStatus(taskId);
-              attempts++;
-            }
-            if (result.status === 'failed') {
-              throw new Error(`OCR failed on file ${file.filename}: ${result.error}`);
-            }
-            return provider.getTaskResult(taskId);
-          };
-
-          let fileResult;
-          try {
-            fileResult = await runOcr(useTextract ? this.textractProvider : this.ocrProvider);
-          } catch (err: any) {
-            if (!useTextract) throw err;
-            this.logger.warn(`Textract fallo para ${file.filename}, usando MinerU: ${err.message}`);
-            fileResult = await runOcr(this.ocrProvider);
+          let result = await this.ocrProvider.getTaskStatus(taskId);
+          let attempts = 0;
+          while (result.status !== 'completed' && result.status !== 'failed' && attempts < 90) {
+            await this.delay(5000);
+            result = await this.ocrProvider.getTaskStatus(taskId);
+            attempts++;
           }
+          if (result.status === 'failed') {
+            throw new Error(`OCR failed on file ${file.filename}: ${result.error}`);
+          }
+          const fileResult = await this.ocrProvider.getTaskResult(taskId);
           combinedMarkdown += (fileResult.markdownContent || '') + '\n\n---\n\n';
           if (fileResult.images) {
             allImages = [...allImages, ...fileResult.images];
           }
         }
-      }
-
-      // Los CV/perfiles necesitan fotos para el recortador. Si el OCR lo hizo
-      // Textract (que no devuelve imagenes), pedir solo las fotos a MinerU en
-      // una segunda pasada ligera; el texto ya extraido no se toca.
-      if (
-        useTextract &&
-        allImages.length === 0 &&
-        (doc.documentType === DocumentType.PLAYER_CV ||
-          doc.documentType === DocumentType.COACH_PROFILE)
-      ) {
-        allImages = await this.extractPhotosFromMinerU(allBuffers);
       }
 
       doc.mineruTaskId = mainTaskId;
@@ -500,41 +451,6 @@ export class OcrExtractionWorker implements OnModuleInit {
     });
 
     this.logger.log(`Document ${documentId} ready for review (type ${doc.documentType})`);
-  }
-
-  /**
-   * Segunda pasada sobre los archivos originales para obtener solo las fotos
-   * que Textract no devuelve. El texto de MinerU se ignora.
-   */
-  private async extractPhotosFromMinerU(
-    files: { buffer: Buffer; filename: string; contentType: string }[],
-  ): Promise<OcrImage[]> {
-    const images: OcrImage[] = [];
-    for (const file of files) {
-      try {
-        const taskId = await this.ocrProvider.submitTask(
-          file.buffer,
-          file.filename,
-          file.contentType,
-        );
-        let result = await this.ocrProvider.getTaskStatus(taskId);
-        let attempts = 0;
-        while (result.status !== 'completed' && result.status !== 'failed' && attempts < 60) {
-          await this.delay(5000);
-          result = await this.ocrProvider.getTaskStatus(taskId);
-          attempts++;
-        }
-        if (result.status === 'completed') {
-          const final = await this.ocrProvider.getTaskResult(taskId);
-          if (final.images) images.push(...final.images);
-        } else {
-          this.logger.warn(`MinerU foto no completada para ${file.filename}: ${result.error}`);
-        }
-      } catch (err: any) {
-        this.logger.warn(`No se pudieron extraer fotos de ${file.filename}: ${err.message}`);
-      }
-    }
-    return images;
   }
 
   /** Descarga de S3 con reintentos: fetch falla a veces con 16 jobs en paralelo. */

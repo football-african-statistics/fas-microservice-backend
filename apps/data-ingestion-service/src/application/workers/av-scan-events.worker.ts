@@ -4,6 +4,7 @@ import {
   SQSClient,
   ReceiveMessageCommand,
   DeleteMessageCommand,
+  ChangeMessageVisibilityCommand,
   Message,
 } from '@aws-sdk/client-sqs';
 import { AvResultService } from '@application/services/av-result.service';
@@ -14,7 +15,7 @@ import { AvResultService } from '@application/services/av-result.service';
  * asset al instante (CLEAN → dispara transcode; INFECTED/ERROR → bloquea), en
  * lugar de sondear la tag `av-status` de S3.
  *
- * El AvScanPollerService se mantiene como reconciliación de respaldo (5 min).
+ * El AvScanPollerService se mantiene como reconciliación de respaldo (60 s).
  * Tolerante a infra ausente: sin AV_SCAN_EVENTS_QUEUE_URL el worker no arranca.
  * Idempotente (SQS es "al menos una vez"): AvResultService ignora reaplicar el
  * mismo veredicto.
@@ -34,7 +35,11 @@ export class AvScanEventsWorker implements OnModuleInit, OnModuleDestroy {
     private readonly config: ConfigService,
     private readonly avResult: AvResultService,
   ) {
-    this.queueUrl = this.config.get<string>('AV_SCAN_EVENTS_QUEUE_URL');
+    const consumerEnabled =
+      String(this.config.get('AV_SCAN_EVENTS_CONSUMER_ENABLED', 'false')).toLowerCase() === 'true';
+    this.queueUrl = consumerEnabled
+      ? this.config.get<string>('AV_SCAN_EVENTS_QUEUE_URL')
+      : undefined;
     if (this.queueUrl) {
       this.client = new SQSClient({
         region: this.config.get('AWS_REGION', 'eu-west-3'),
@@ -51,9 +56,9 @@ export class AvScanEventsWorker implements OnModuleInit, OnModuleDestroy {
 
   onModuleInit() {
     if (!this.client || !this.queueUrl) {
-      this.logger.warn(
-        'AV_SCAN_EVENTS_QUEUE_URL no configurado: worker de eventos antivirus ' +
-          'desactivado (el AvScanPollerService sigue como respaldo).',
+      this.logger.log(
+        'AV scan events consumer disabled (set AV_SCAN_EVENTS_CONSUMER_ENABLED=true ' +
+          'to enable it); the AvScanPollerService remains as fallback.',
       );
       return;
     }
@@ -98,9 +103,24 @@ export class AvScanEventsWorker implements OnModuleInit, OnModuleDestroy {
       ev?.key &&
       (ev.avStatus === 'CLEAN' || ev.avStatus === 'INFECTED' || ev.avStatus === 'ERROR')
     ) {
-      await this.avResult.applyByKey(ev.key, ev.avStatus, ev.avSignature);
+      const applied = await this.avResult.applyByKey(ev.key, ev.avStatus, ev.avSignature);
+      if (!applied) {
+        // Do not delete an event that this environment could not apply: it may
+        // belong to another environment sharing the queue (or arrive before
+        // the document row is visible). Let SQS retry and eventually DLQ it.
+        this.logger.warn(`Evento AV sin destino para key ${ev.key}; se deja para reintento`);
+        await this.client!.send(
+          new ChangeMessageVisibilityCommand({
+            QueueUrl: this.queueUrl!,
+            ReceiptHandle: msg.ReceiptHandle!,
+            VisibilityTimeout: 5,
+          }),
+        );
+        return;
+      }
     } else {
       this.logger.warn(`Evento AV ignorado (formato inesperado): ${msg.Body.slice(0, 200)}`);
+      return;
     }
     await this.client!.send(
       new DeleteMessageCommand({ QueueUrl: this.queueUrl!, ReceiptHandle: msg.ReceiptHandle! }),
