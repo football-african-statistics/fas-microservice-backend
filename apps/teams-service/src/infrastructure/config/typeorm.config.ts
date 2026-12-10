@@ -3,6 +3,7 @@ import { TypeOrmModuleAsyncOptions } from '@nestjs/typeorm';
 import { DataSource, DataSourceOptions } from 'typeorm';
 import { config as dotenvConfig } from 'dotenv';
 import { join } from 'path';
+import { Entities } from '../persistence/postgres/entities';
 
 dotenvConfig({ path: '.env' });
 
@@ -31,6 +32,8 @@ export const typeOrmAsyncConfig: TypeOrmModuleAsyncOptions = {
 
 export const connectionSource = new DataSource({
   ...postgresConfig,
-  entities: ['src/infrastructure/persistence/postgres/entities/*.ts'],
+  // Use the same explicit registry as the running service. Globbing the
+  // directory would also load Jest specs during CLI/seed executions.
+  entities: Entities,
   migrations: ['src/infrastructure/persistence/migrations/*.ts'],
 } as DataSourceOptions);
