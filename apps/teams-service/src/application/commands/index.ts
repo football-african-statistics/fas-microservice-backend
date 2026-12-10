@@ -33,8 +33,14 @@ import { DeleteTeamHandler } from '@application/commands/team/handler/delete-tea
 import { UpdateTeamHandler } from '@application/commands/team/handler/update-team.handler';
 import { LinkTeamUserHandler } from '@application/commands/team/handler/link-team-user.handler';
 import { LinkCoachUserHandler } from '@application/commands/coach/handler/link-coach-user.handler';
+import { CreateAcademyHandler } from '@application/commands/academy/handler/create-academy.handler';
+import { UpdateAcademyHandler } from '@application/commands/academy/handler/update-academy.handler';
+import { DeleteAcademyHandler } from '@application/commands/academy/handler/delete-academy.handler';
 
 export const CommandHandlers = [
+  CreateAcademyHandler,
+  UpdateAcademyHandler,
+  DeleteAcademyHandler,
   CreateTeamHandler,
   UpdateTeamHandler,
   DeleteTeamHandler,

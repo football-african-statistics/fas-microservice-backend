@@ -389,6 +389,9 @@ export class OcrExtractionWorker implements OnModuleInit {
       case DocumentType.REFEREE_EVALUATION:
         extractedData = (await this.llmExtractor.extractRefereeEvaluationData(text)).data;
         break;
+      case DocumentType.ACADEMY:
+        extractedData = (await this.llmExtractor.extractAcademyData(text)).data;
+        break;
       case DocumentType.UNCLASSIFIED:
         extractedData = (await this.llmExtractor.extractUnclassifiedData(text)).data;
         // If the LLM guessed a concrete type, adopt it so the review shows the right form.

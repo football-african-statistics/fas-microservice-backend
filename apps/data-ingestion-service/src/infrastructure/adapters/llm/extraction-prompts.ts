@@ -341,6 +341,40 @@ ${text}
 JSON:`;
 }
 
+// ─── ACADEMY (institutional profile) ────────────────────────────────────────
+export function buildAcademyPrompt(text: string): string {
+  return `You are a football data extraction assistant specializing in youth academies. Extract an academy's institutional profile and return ONLY valid JSON (no explanation, no markdown fences).
+
+Shape:
+{
+  "name": string,
+  "countryCode": string or null,       // ISO 3166-1 alpha-2 (e.g. "CM", "GH", "SN")
+  "countryName": string or null,
+  "city": string or null,
+  "founded": number or null,           // year
+  "founder": string or null,
+  "website": string or null,
+  "gender": "MALE"|"FEMALE"|"MIXED"|"UNKNOWN",
+  "ageGroups": number[],               // e.g. [13,15,17,19,21]
+  "description": string or null,
+  "seniorTeam": string or null,        // senior club linked to the academy, if explicitly stated
+  "leagues": string[],                 // competitions the academy plays in
+  "source": string or null             // document/source name if visible
+}
+
+RULES:
+- Extract the academy's own identity, not an individual player or a match.
+- countryCode must be alpha-2. If only the country name is visible, fill countryName and set countryCode to null.
+- ageGroups: convert U13/U-13/under-13 → 13; "cadets" may map to 17 only when clearly stated.
+- seniorTeam only when the document explicitly links the academy to a senior club; otherwise null.
+- Never invent facts. Use null for missing values.
+
+Document:
+${text}
+
+JSON:`;
+}
+
 // ─── UNCLASSIFIED images/documents (1 call) ─────────────────────────────────
 export function buildUnclassifiedPrompt(text: string): string {
   return `You are a football data extraction assistant. The document type is unknown. Read the text below and return ONLY valid JSON (no explanation, no markdown fences) describing whatever football-related data it contains.

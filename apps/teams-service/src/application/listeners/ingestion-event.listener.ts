@@ -1,7 +1,7 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { CommandBus } from '@nestjs/cqrs';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Raw, Repository } from 'typeorm';
 import {
   EventBusService,
   EVENTS,
@@ -17,6 +17,8 @@ import {
 import { CreateCoachCommand } from '@application/commands/coach/create-coach.command';
 import { CreateRefereeCommand } from '@application/commands/referee/create-referee.command';
 import { CreateRefereeEvaluationCommand } from '@application/commands/referee-evaluation/create-referee-evaluation.command';
+import { CreateAcademyCommand } from '@application/commands/academy/create-academy.command';
+import { UpdateAcademyCommand } from '@application/commands/academy/update-academy.command';
 import { CreatePlayerInput } from '@interfaces/graphql/inputs/create-player.input';
 import { CreateCoachInput } from '@interfaces/graphql/inputs/create-coach.input';
 import { CreateRefereeInput } from '@interfaces/graphql/inputs/create-referee.input';
@@ -28,6 +30,7 @@ import { PlayerAttributeOrmEntity } from '@infrastructure/persistence/postgres/e
 import { PlayerAttributeScoreOrmEntity } from '@infrastructure/persistence/postgres/entities/player-attribute-score.orm-entity';
 import { CoachOrmEntity } from '@infrastructure/persistence/postgres/entities/coach.orm-entity';
 import { RefereeOrmEntity } from '@infrastructure/persistence/postgres/entities/referee.orm-entity';
+import { AcademyOrmEntity } from '@infrastructure/persistence/postgres/entities/academy.orm-entity';
 import { parseProfileImageCrop } from './profile-image-crop';
 
 type PlayerRole = 'GOALKEEPER' | 'DEFENDER' | 'MIDFIELDER' | 'FORWARD';
@@ -54,6 +57,8 @@ export class IngestionEventListener implements OnModuleInit {
     private readonly coachRepo: Repository<CoachOrmEntity>,
     @InjectRepository(RefereeOrmEntity)
     private readonly refereeRepo: Repository<RefereeOrmEntity>,
+    @InjectRepository(AcademyOrmEntity)
+    private readonly academyRepo: Repository<AcademyOrmEntity>,
   ) {}
 
   onModuleInit() {
@@ -90,6 +95,9 @@ export class IngestionEventListener implements OnModuleInit {
         case 'REFEREE_EVALUATION':
           await this.createRefereeEvaluations(extractedData, resolvedReferences);
           break;
+        case 'ACADEMY':
+          entityId = await this.upsertAcademy(extractedData, resolvedReferences);
+          break;
         default:
           this.logger.warn(
             `Unhandled ingestion.approved for documentType "${documentType}" (may require another service)`,
@@ -110,6 +118,126 @@ export class IngestionEventListener implements OnModuleInit {
         `Failed to create entity from ingestion ${payload.documentId} (${documentType}): ${err.message}`,
       );
     }
+  }
+
+  /**
+   * Creates or updates an academy from an approved ACADEMY document.
+   *
+   * Academies are not clubs: an academy may optionally point to a senior team,
+   * but a name containing "Academy" must not create or merge a Team.
+   */
+  private async upsertAcademy(
+    data: Record<string, any>,
+    references: Record<string, string>,
+  ): Promise<string> {
+    const name = this.asString(data.name);
+    if (!name) throw new Error('Academy document has no name');
+
+    const countryCode =
+      this.normalizeCountryCode(data.countryCode) ??
+      this.normalizeCountryCode(references.federationCountryCode) ??
+      this.normalizeCountryCode(references.countryCode);
+    if (!countryCode) throw new Error(`Academy "${name}" has no valid country code`);
+
+    const payload = {
+      name,
+      countryCode,
+      federationId: this.isUuid(references.federationId) ? references.federationId : undefined,
+      city: this.asString(data.city),
+      founded: this.asNumber(data.founded),
+      founder: this.asString(data.founder),
+      website: this.asString(data.website),
+      gender: this.normalizeGender(data.gender),
+      ageGroups: this.toAgeGroups(data.ageGroups),
+      description: this.asString(data.description),
+      logoUrl: this.asString(data.logoUrl),
+      seniorTeamId: this.resolveSeniorTeam(data, references),
+    };
+
+    const existingId = this.isUuid(references.academyId) ? references.academyId : undefined;
+    if (existingId) {
+      const updated = await this.commandBus.execute(
+        new UpdateAcademyCommand({ id: existingId, ...payload }),
+      );
+      await this.academyRepo.update(
+        { id: existingId },
+        { sourceDocumentId: this.currentDocumentId },
+      );
+      return updated.id;
+    }
+
+    const byDocument = this.currentDocumentId
+      ? await this.academyRepo.findOne({
+          where: { sourceDocumentId: this.currentDocumentId },
+        })
+      : null;
+    if (byDocument) {
+      const updated = await this.commandBus.execute(
+        new UpdateAcademyCommand({ id: byDocument.id, ...payload }),
+      );
+      return updated.id;
+    }
+
+    const existing = await this.academyRepo.findOne({
+      where: {
+        name: Raw((alias) => `LOWER(${alias}) = :name`, { name: name.toLowerCase() }),
+        countryCode,
+      },
+    });
+    if (existing) {
+      const updated = await this.commandBus.execute(
+        new UpdateAcademyCommand({ id: existing.id, ...payload }),
+      );
+      await this.academyRepo.update(
+        { id: existing.id },
+        { sourceDocumentId: this.currentDocumentId },
+      );
+      this.logger.log(`Reusing existing ACADEMY ${existing.id} (${name})`);
+      return updated.id;
+    }
+
+    const created = await this.commandBus.execute(new CreateAcademyCommand(payload));
+    if (this.currentDocumentId) {
+      await this.academyRepo.update(
+        { id: created.id },
+        { sourceDocumentId: this.currentDocumentId },
+      );
+    }
+    this.logger.log(`Created ACADEMY ${created.id} from ACADEMY document`);
+    return created.id;
+  }
+
+  private resolveSeniorTeam(
+    data: Record<string, any>,
+    references: Record<string, string>,
+  ): string | undefined {
+    if (this.isUuid(references.seniorTeamId)) return references.seniorTeamId;
+    if (this.isUuid(references.seniorTeam)) return references.seniorTeam;
+    const teamMap = this.parseTeamMap(references.teamMap);
+    const seniorName = this.asString(data.seniorTeam);
+    return seniorName ? this.resolveTeam(teamMap, seniorName) : undefined;
+  }
+
+  private normalizeCountryCode(value: unknown): string | undefined {
+    const raw = this.asString(value);
+    if (!raw) return undefined;
+    const upper = raw.toUpperCase();
+    return /^[A-Z]{2}$/.test(upper) ? upper : undefined;
+  }
+
+  private normalizeGender(value: unknown): string {
+    const raw = this.asString(value)?.toUpperCase();
+    if (raw === 'MALE' || raw === 'M') return 'MALE';
+    if (raw === 'FEMALE' || raw === 'F') return 'FEMALE';
+    if (raw === 'MIXED') return 'MIXED';
+    return 'UNKNOWN';
+  }
+
+  private toAgeGroups(value: unknown): number[] {
+    if (!Array.isArray(value)) return [];
+    return [
+      ...new Set(value.map(Number).filter((age) => Number.isInteger(age) && age >= 5 && age <= 23)),
+    ].sort((a, b) => a - b);
   }
 
   private async upsertPlayer(data: Record<string, any>, references: Record<string, string>) {

@@ -1,0 +1,1823 @@
+[
+ {
+  "id": "academia-de-futebol-de-angola",
+  "name": "Academia de Futebol de Angola",
+  "iso": "AO",
+  "city": "Luanda",
+  "founded": null,
+  "founder": null,
+  "website": "afa.co.ao",
+  "gender": null,
+  "leagues": [],
+  "ageGroups": [],
+  "squad": [],
+  "club": null,
+  "description": "Academia de Futebol de Angola or A.F.A. is an Angolan youth academy in Luanda, Angola.",
+  "wiki": "https://en.wikipedia.org/wiki/Academia_de_Futebol_de_Angola",
+  "revised": "2025-06-10"
+ },
+ {
+  "id": "academie-ny-antsika",
+  "name": "Academie Ny Antsika",
+  "iso": "MG",
+  "city": null,
+  "founded": "2000",
+  "founder": null,
+  "website": "www.academie-jmg.com",
+  "gender": null,
+  "leagues": [
+   "THB Champions League"
+  ],
+  "ageGroups": [],
+  "squad": [],
+  "club": null,
+  "description": "Académie Ny Antsika is a football club in Antsirabe, Vakinankaratra, Madagascar. In January 2009, an Academie Ny Antsika match against US Stade Tamponnaise was canceled due to the 2009 political violence.",
+  "wiki": "https://en.wikipedia.org/wiki/Academie_Ny_Antsika",
+  "revised": "2023-09-08"
+ },
+ {
+  "id": "akim-oda-sunderland-football-academy",
+  "name": "Akim Oda Sunderland Football Academy",
+  "iso": "GH",
+  "city": "Oda Sports Stadium (gh)",
+  "founded": "2010",
+  "founder": null,
+  "website": null,
+  "gender": null,
+  "leagues": [
+   "GAFCOA"
+  ],
+  "ageGroups": [],
+  "squad": [],
+  "club": null,
+  "description": "Akim Oda Sunderland Football Academy is a Ghanaian association football club and academy based in Akim Oda, Ghana. They are competing in the GAFCOA.",
+  "wiki": "https://en.wikipedia.org/wiki/Akim_Oda_Sunderland_Football_Academy",
+  "revised": "2023-03-10"
+ },
+ {
+  "id": "apejes-academy",
+  "name": "APEJES Academy",
+  "iso": "CM",
+  "city": "Stade Ahmadou Ahidjo",
+  "founded": null,
+  "founder": "Ambroise Ngandjong",
+  "website": null,
+  "gender": null,
+  "leagues": [
+   "Elite One"
+  ],
+  "ageGroups": [],
+  "squad": [],
+  "club": null,
+  "description": "APEJES Academy de Mfou is a Cameroonian football club based in Yaounde. They are a member of the Cameroonian Football Federation and Elite One, the topflight football league of Cameroon.",
+  "wiki": "https://en.wikipedia.org/wiki/APEJES_Academy",
+  "revised": "2026-07-20"
+ },
+ {
+  "id": "ascent-academy",
+  "name": "Ascent Academy",
+  "iso": "MW",
+  "city": null,
+  "founded": "2015",
+  "founder": null,
+  "website": "www.facebook.com/ascentsoccer",
+  "gender": null,
+  "leagues": [],
+  "ageGroups": [],
+  "squad": [],
+  "club": null,
+  "description": "Ascent Soccer is a Malawian football academy and club. It was founded in 2015 and several leading international players are alumni.",
+  "wiki": "https://en.wikipedia.org/wiki/Ascent_Academy",
+  "revised": "2026-08-19"
+ },
+ {
+  "id": "asec-mimosas",
+  "name": "ASEC Mimosas",
+  "iso": "CI",
+  "city": "Robert Champroux Stadium",
+  "founded": null,
+  "founder": "Cédric Kouamé",
+  "website": null,
+  "gender": null,
+  "leagues": [
+   "Ligue 1"
+  ],
+  "ageGroups": [],
+  "squad": [
+   [
+    "1",
+    "GK",
+    "CIV",
+    "Amine Diakite"
+   ],
+   [
+    "2",
+    "DF",
+    "CIV",
+    "Mohamed Ali Yabré"
+   ],
+   [
+    "3",
+    "DF",
+    "CIV",
+    "Beugré Martin Gbakré"
+   ],
+   [
+    "4",
+    "DF",
+    "CIV",
+    "Abdoul Yvann Diallo"
+   ],
+   [
+    "7",
+    "MF",
+    "CIV",
+    "Armand Dagrou"
+   ],
+   [
+    "8",
+    "MF",
+    "CIV",
+    "Hassan Aziz Sanogo"
+   ],
+   [
+    "9",
+    "FW",
+    "CIV",
+    "Célestin Ecua"
+   ],
+   [
+    "10",
+    "FW",
+    "BFA",
+    "Salifou Diarrassouba"
+   ],
+   [
+    "11",
+    "MF",
+    "CIV",
+    "Josphat Arthur Bada"
+   ],
+   [
+    "12",
+    "MF",
+    "CIV",
+    "Seydou Sacko"
+   ],
+   [
+    "13",
+    "DF",
+    "CIV",
+    "Bi Anthony Tra"
+   ],
+   [
+    "14",
+    "MF",
+    "CIV",
+    "Kamara Cheick Issouf"
+   ],
+   [
+    "15",
+    "MF",
+    "CIV",
+    "Koffi Dakoi"
+   ],
+   [
+    "16",
+    "GK",
+    "CIV",
+    "Ruben Yelo"
+   ],
+   [
+    "17",
+    "FW",
+    "CIV",
+    "Nadrey Dago"
+   ],
+   [
+    "19",
+    "MF",
+    "CIV",
+    "Essis Aka"
+   ],
+   [
+    "20",
+    "FW",
+    "CIV",
+    "Diby Béranger Gautier"
+   ],
+   [
+    "21",
+    "GK",
+    "CIV",
+    "Charles Folly Ayayi"
+   ],
+   [
+    "22",
+    "MF",
+    "CIV",
+    "Romaric Amoussou"
+   ],
+   [
+    "23",
+    "FW",
+    "CIV",
+    "Razack Cissé"
+   ],
+   [
+    "24",
+    "DF",
+    "CIV",
+    "Romeo Kouame"
+   ],
+   [
+    "25",
+    "MF",
+    "TOG",
+    "Youssifou Atté"
+   ],
+   [
+    "26",
+    "DF",
+    "CIV",
+    "Franck Zouzou"
+   ],
+   [
+    "27",
+    "FW",
+    "CIV",
+    "Thierry Kassi"
+   ],
+   [
+    "28",
+    "DF",
+    "CIV",
+    "Ibrahim Doumbia"
+   ],
+   [
+    "30",
+    "DF",
+    "CIV",
+    "Salif Coulibaly"
+   ],
+   [
+    "31",
+    "DF",
+    "CIV",
+    "Bazoumana Toure"
+   ],
+   [
+    "32",
+    "DF",
+    "CIV",
+    "Bi Kader Yameogo"
+   ],
+   [
+    "33",
+    "MF",
+    "CIV",
+    "Abdoul Fatahou Ouattara"
+   ],
+   [
+    "34",
+    "MF",
+    "CIV",
+    "Tidiane Malick Siaka"
+   ],
+   [
+    "35",
+    "DF",
+    "CIV",
+    "Ibrahim Diakité"
+   ]
+  ],
+  "club": {
+   "league": "ci-d1",
+   "leagueName": "Ligue 1",
+   "club": "asec-mimosas",
+   "clubName": "ASEC Mimosas"
+  },
+  "description": "ASEC Mimosas (short for Association Sportive des Employés de Commerce Mimosas; ) is an Ivorian professional football club based in Abidjan. The club is also known as ASEC Abidjan, especially in international club competitions.",
+  "wiki": "https://en.wikipedia.org/wiki/ASEC_Mimosas",
+  "revised": "2026-08-22"
+ },
+ {
+  "id": "attram-de-visser-soccer-academy",
+  "name": "Attram De Visser Soccer Academy",
+  "iso": "GH",
+  "city": "ADVSA Park",
+  "founded": null,
+  "founder": "Godwin Attram & Piet de Visser",
+  "website": "www.attramdevisseracademy.com",
+  "gender": null,
+  "leagues": [
+   "Ghana Division Two League"
+  ],
+  "ageGroups": [],
+  "squad": [],
+  "club": null,
+  "description": "Attram De Visser Soccer Academy (ADVSA) is a Ghanaian professional football club based near Sowutuom in the Greater Accra Region that was founded by Ghanaian international footballer Godwin Attram and Dutch coach Piet de Visser. They compete in the Division Two League and the MTN FA Cup.",
+  "wiki": "https://en.wikipedia.org/wiki/Attram_De_Visser_Soccer_Academy",
+  "revised": "2026-04-11"
+ },
+ {
+  "id": "blessed-stars-football-academy",
+  "name": "Blessed Stars Football Academy",
+  "iso": "NG",
+  "city": null,
+  "founded": null,
+  "founder": null,
+  "website": null,
+  "gender": null,
+  "leagues": [],
+  "ageGroups": [],
+  "squad": [],
+  "club": null,
+  "description": "Blessed Stars Football Academy also known as Blessed Stars Football Club is a Nigerian professional football club based in Uyo, Akwa Ibom state. The club competes in the Nigeria Nationwide League (NLO), the third tier of club football in Nigeria.",
+  "wiki": "https://en.wikipedia.org/wiki/Blessed_Stars_Football_Academy",
+  "revised": "2026-02-05"
+ },
+ {
+  "id": "box2box-fc",
+  "name": "Box2Box FC",
+  "iso": "NG",
+  "city": null,
+  "founded": "2013",
+  "founder": "Akeem Shira Yusuf & Babatunde Ariyo Igbayilola",
+  "website": null,
+  "gender": null,
+  "leagues": [],
+  "ageGroups": [],
+  "squad": [],
+  "club": null,
+  "description": "Box2Box FC is a football talent development hub and a youth football club based in Surulere, Lagos, Nigeria, focused on football development in the country. The football club operates a youth football training system with the goal of preparing talented footballers for a professional football career.",
+  "wiki": "https://en.wikipedia.org/wiki/Box2Box_FC",
+  "revised": "2026-05-02"
+ },
+ {
+  "id": "diambars-fc",
+  "name": "Diambars FC",
+  "iso": "SN",
+  "city": "Stade Fodé Wade",
+  "founded": "2003",
+  "founder": "Saer Seck",
+  "website": "www.diambars.org",
+  "gender": null,
+  "leagues": [
+   "Senegal League 2"
+  ],
+  "ageGroups": [],
+  "squad": [],
+  "club": null,
+  "description": "Diambars FC de Saly is a football academy in Saly, Senegal, which plays in the Senegalese National League 1. It's also a part of Diambars, a non-profit organisation certified by UNESCO.",
+  "wiki": "https://en.wikipedia.org/wiki/Diambars_FC",
+  "revised": "2026-09-20"
+ },
+ {
+  "id": "ecofoot-katumbi",
+  "name": "Ecofoot Katumbi",
+  "iso": "CD",
+  "city": "TP Mazembe Stadium",
+  "founded": "2010",
+  "founder": null,
+  "website": "www.tpmazembe.com",
+  "gender": null,
+  "leagues": [
+   "Lubumbashi Urban Football League (EUFLU)"
+  ],
+  "ageGroups": [],
+  "squad": [],
+  "club": null,
+  "description": "The Katumbi Football Academy (French: Académie de football Katumbi) is the reserve team of TP Mazembe, created in 2010. The team plays at the TP Mazembe Stadium, a stadium with a capacity of 18,500 located in Lubumbashi, which is also the home of TP Mazembe.",
+  "wiki": "https://en.wikipedia.org/wiki/Ecofoot_Katumbi",
+  "revised": "2026-06-22"
+ },
+ {
+  "id": "fc-hearts",
+  "name": "FC Hearts",
+  "iso": "NG",
+  "city": null,
+  "founded": null,
+  "founder": null,
+  "website": null,
+  "gender": null,
+  "leagues": [],
+  "ageGroups": [],
+  "squad": [],
+  "club": null,
+  "description": "FC Hearts is a Nigerian football Academy based in Abuja. The Academy is owned by Adam Mouktar Mohammed.",
+  "wiki": "https://en.wikipedia.org/wiki/FC_Hearts",
+  "revised": "2026-10-02"
+ },
+ {
+  "id": "feyenoord-academy-ghana",
+  "name": "Feyenoord Academy Ghana",
+  "iso": "GH",
+  "city": "Academy grounds",
+  "founded": "1998",
+  "founder": "Karel Brokken",
+  "website": null,
+  "gender": null,
+  "leagues": [
+   "Central Regional Division 2 League"
+  ],
+  "ageGroups": [],
+  "squad": [
+   [
+    "1",
+    "GK",
+    "Ghana",
+    "Theophilus Jackson"
+   ],
+   [
+    "2",
+    "DF",
+    "CIV",
+    "Lassana Bi Coulibaly"
+   ],
+   [
+    "3",
+    "DF",
+    "Ghana",
+    "Bernard Mensah"
+   ],
+   [
+    "4",
+    "MF",
+    "Ghana",
+    "Felix Annan"
+   ],
+   [
+    "5",
+    "DF",
+    "Ghana",
+    "Kakra Boakye-Mensah"
+   ],
+   [
+    "6",
+    "DF",
+    "Ghana",
+    "Ibrahim Adamu"
+   ],
+   [
+    "7",
+    "DF",
+    "Ghana",
+    "Isaac Addai"
+   ],
+   [
+    "8",
+    "MF",
+    "Ghana",
+    "Joe Amoah"
+   ],
+   [
+    "9",
+    "FW",
+    "Ghana",
+    "Emmanuel Oti Essigba"
+   ],
+   [
+    "10",
+    "MF",
+    "Burkina Faso",
+    "Abdoul Basit Zongo"
+   ],
+   [
+    "11",
+    "MF",
+    "Ghana",
+    "Abubakar Sulemana"
+   ],
+   [
+    "12",
+    "DF",
+    "Ghana",
+    "Kweku Seth Osei"
+   ],
+   [
+    "13",
+    "GK",
+    "Burkina Faso",
+    "Abdouraziz Guire"
+   ],
+   [
+    "14",
+    "MF",
+    "Ghana",
+    "Panin Boakye-Mensah"
+   ],
+   [
+    "15",
+    "FW",
+    "Ghana",
+    "Alhassan Manan"
+   ],
+   [
+    "16",
+    "MF",
+    "Ghana",
+    "Richmond Lamptey"
+   ],
+   [
+    "17",
+    "DF",
+    "Burkina Faso",
+    "Abdoul Nikiema"
+   ],
+   [
+    "18",
+    "FW",
+    "Ghana",
+    "Ali Mohamed"
+   ],
+   [
+    "19",
+    "FW",
+    "Burkina Faso",
+    "Louck Ouedtraogo"
+   ],
+   [
+    "20",
+    "DF",
+    "Ghana",
+    "Zakaria Seidu"
+   ],
+   [
+    "21",
+    "MF",
+    "Ghana",
+    "Basit Masawudu"
+   ],
+   [
+    "22",
+    "GK",
+    "Ghana",
+    "George Owusu"
+   ],
+   [
+    "23",
+    "FW",
+    "Ghana",
+    "Charles Boateng"
+   ],
+   [
+    "24",
+    "DF",
+    "Ghana",
+    "Gideon Waja"
+   ],
+   [
+    "25",
+    "MF",
+    "Ghana",
+    "Mumuni Zakaria"
+   ],
+   [
+    "26",
+    "DF",
+    "Ghana",
+    "Martin Atnwi"
+   ],
+   [
+    "27",
+    "FW",
+    "Ghana",
+    "Iddrisu Kato"
+   ],
+   [
+    "28",
+    "MF",
+    "Niger",
+    "Mohammed Wonkoye"
+   ],
+   [
+    "29",
+    "FW",
+    "Ghana",
+    "Samuel Tetteh"
+   ]
+  ],
+  "club": null,
+  "description": "Feyenoord Academy was a Ghanaian football club and the biggest football academy in Ghana based in Goma Fetteh, and was founded by Feyenoord from Rotterdam. They played in the Ghanaian Premier League.",
+  "wiki": "https://en.wikipedia.org/wiki/Feyenoord_Academy_Ghana",
+  "revised": "2026-07-17"
+ },
+ {
+  "id": "generation-foot",
+  "name": "Génération Foot",
+  "iso": "SN",
+  "city": null,
+  "founded": "2000",
+  "founder": null,
+  "website": null,
+  "gender": null,
+  "leagues": [],
+  "ageGroups": [],
+  "squad": [
+   [
+    "2",
+    "DF",
+    "SEN",
+    "Thibaut Aubertin"
+   ],
+   [
+    "6",
+    "MF",
+    "SEN",
+    "Ousmane Sow"
+   ],
+   [
+    "14",
+    "DF",
+    "SEN",
+    "Mor Talla Mbaye"
+   ],
+   [
+    "16",
+    "GK",
+    "SEN",
+    "Pape Sy"
+   ],
+   [
+    "17",
+    "MF",
+    "SEN",
+    "Jean Diouf"
+   ],
+   [
+    "21",
+    "GK",
+    "SEN",
+    "Cherif Gueye"
+   ],
+   [
+    "25",
+    "DF",
+    "SEN",
+    "Cheikhou Ndiaye"
+   ],
+   [
+    "28",
+    "FW",
+    "SEN",
+    "Malick Mbaye"
+   ],
+   [
+    "37",
+    "FW",
+    "SEN",
+    "Akhibou Ly"
+   ],
+   [
+    "61",
+    "GK",
+    "SEN",
+    "Khalifa Ababacar Sarry"
+   ],
+   [
+    null,
+    "GK",
+    "MLI",
+    "Mohamed Niare"
+   ],
+   [
+    null,
+    "DF",
+    "MLI",
+    "Ismaila Simpara"
+   ],
+   [
+    null,
+    "MF",
+    "MTN",
+    "Samba Diop"
+   ],
+   [
+    null,
+    "FW",
+    "SEN",
+    "Ousmane Cissé"
+   ],
+   [
+    null,
+    "FW",
+    "SEN",
+    "Pape Badji"
+   ]
+  ],
+  "club": {
+   "league": "sn-d1",
+   "leagueName": "Ligue 1",
+   "club": "generation-foot",
+   "clubName": "Génération Foot"
+  },
+  "description": "Académie Génération Foot, also called Association Sportive Génération Foot is an association football club founded in 2000 in Dakar, Senegal. The Stade Lat-Dior, which has a capacity of 8,712, is their home stadium.",
+  "wiki": "https://en.wikipedia.org/wiki/G%C3%A9n%C3%A9ration_Foot",
+  "revised": "2026-09-15"
+ },
+ {
+  "id": "jmg-academy-abidjan",
+  "name": "JMG Academy (Abidjan)",
+  "iso": "CI",
+  "city": "Abidjan",
+  "founded": "2002",
+  "founder": "Jean-Marc Guillou",
+  "website": null,
+  "gender": null,
+  "leagues": [],
+  "ageGroups": [],
+  "squad": [],
+  "club": null,
+  "description": "The JMG Academy is an African and Asian sports organization and training company established by French international football player Jean-Marc Guillou.",
+  "wiki": "https://en.wikipedia.org/wiki/JMG_Academy",
+  "revised": "2026-09-13"
+ },
+ {
+  "id": "jmg-academy-accra",
+  "name": "JMG Academy (Accra)",
+  "iso": "GH",
+  "city": "Accra",
+  "founded": "2002",
+  "founder": "Jean-Marc Guillou",
+  "website": null,
+  "gender": null,
+  "leagues": [],
+  "ageGroups": [],
+  "squad": [],
+  "club": null,
+  "description": "The JMG Academy is an African and Asian sports organization and training company established by French international football player Jean-Marc Guillou.",
+  "wiki": "https://en.wikipedia.org/wiki/JMG_Academy",
+  "revised": "2026-09-13"
+ },
+ {
+  "id": "jmg-academy-bamako",
+  "name": "JMG Academy (Bamako)",
+  "iso": "ML",
+  "city": "Bamako",
+  "founded": "2002",
+  "founder": "Jean-Marc Guillou",
+  "website": null,
+  "gender": null,
+  "leagues": [],
+  "ageGroups": [],
+  "squad": [],
+  "club": null,
+  "description": "The JMG Academy is an African and Asian sports organization and training company established by French international football player Jean-Marc Guillou.",
+  "wiki": "https://en.wikipedia.org/wiki/JMG_Academy",
+  "revised": "2026-09-13"
+ },
+ {
+  "id": "jvw-girls",
+  "name": "JVW Girls",
+  "iso": "ZA",
+  "city": null,
+  "founded": "2012",
+  "founder": "Janine Van Wyk and Lauren Duncan",
+  "website": "www.jvw5.co.za",
+  "gender": "F",
+  "leagues": [
+   "Sasol Women's League",
+   "Gauteng Women's Development League"
+  ],
+  "ageGroups": [
+   13,
+   14,
+   15,
+   16,
+   17,
+   20
+  ],
+  "squad": [
+   [
+    "1",
+    "GK",
+    "RSA",
+    "Casey Gordon"
+   ],
+   [
+    null,
+    "GK",
+    "RSA",
+    "Skyla Coutinho"
+   ],
+   [
+    null,
+    "DF",
+    "RSA",
+    "Taylor Berkovic"
+   ],
+   [
+    null,
+    "DF",
+    "RSA",
+    "Sibiya Mahomed"
+   ],
+   [
+    null,
+    "DF",
+    "RSA",
+    "Gabriela Kelly-Niemack"
+   ],
+   [
+    null,
+    "DF",
+    "RSA",
+    "Katlego Mohale"
+   ],
+   [
+    null,
+    "DF",
+    "RSA",
+    "Meka Rademeyer"
+   ],
+   [
+    null,
+    "DF",
+    "RSA",
+    "Sinonhlanhla Nkosi"
+   ],
+   [
+    null,
+    "MF",
+    "RSA",
+    "Mmabatho Mogale"
+   ],
+   [
+    null,
+    "MF",
+    "RSA",
+    "Bonolo Mokoma"
+   ],
+   [
+    "9",
+    "MF",
+    "RSA",
+    "Julia Goncalves"
+   ],
+   [
+    null,
+    "MF",
+    "RSA",
+    "Mmamohloding Selolo"
+   ],
+   [
+    null,
+    "MF",
+    "RSA",
+    "Reitumetse Mosude"
+   ],
+   [
+    null,
+    "MF",
+    "RSA",
+    "Unathi Phakathi"
+   ],
+   [
+    "21",
+    "FW",
+    "RSA",
+    "Tanna Hollis"
+   ],
+   [
+    null,
+    "FW",
+    "RSA",
+    "Tatiana Correia"
+   ],
+   [
+    null,
+    "FW",
+    "RSA",
+    "Cameron Hall"
+   ],
+   [
+    null,
+    "FW",
+    "RSA",
+    "Thorisho Mphelo"
+   ],
+   [
+    null,
+    "FW",
+    "RSA",
+    "Ofentse Maphepha"
+   ],
+   [
+    null,
+    "FW",
+    "RSA",
+    "Musa Mashaba"
+   ]
+  ],
+  "club": null,
+  "description": "JVW Girls also known as JVW Sapphires or JVW Gems is a women's soccer academy based in Bedfordview, Gauteng. The U/20 team competes in the Sasol Women's League, the second tier women's league in South Africa while the U/14 and U/16 teams compete in the Gauteng Women's Development League, the Gauteng regional women's football league for U/14 and U/16 teams in the province.",
+  "wiki": "https://en.wikipedia.org/wiki/JVW_Girls",
+  "revised": "2026-07-25"
+ },
+ {
+  "id": "kadji-sports-academy",
+  "name": "Kadji Sports Academy",
+  "iso": "CM",
+  "city": "Stade Akwa",
+  "founded": "1996",
+  "founder": null,
+  "website": "www.ksacademies.com",
+  "gender": null,
+  "leagues": [
+   "MTN Elite One"
+  ],
+  "ageGroups": [],
+  "squad": [],
+  "club": null,
+  "description": "Kadji Sport Academy, commonly known as KSA, is a sports academy and association football team from Békoko, Douala in Cameroon. The academy was founded in 1996 by businessman Gilbert Kadji.",
+  "wiki": "https://en.wikipedia.org/wiki/Kadji_Sports_Academy",
+  "revised": "2026-01-04"
+ },
+ {
+  "id": "kaizer-chiefs-development",
+  "name": "Kaizer Chiefs Development",
+  "iso": "ZA",
+  "city": "Kaizer Chiefs Village",
+  "founded": null,
+  "founder": "Kaizer Motaung",
+  "website": null,
+  "gender": null,
+  "leagues": [
+   "PSL Reserve League",
+   "Gauteng Development League"
+  ],
+  "ageGroups": [
+   13,
+   14,
+   15,
+   17,
+   20,
+   21
+  ],
+  "squad": [],
+  "club": null,
+  "description": "Kaizer Chiefs Development is a South African football reserve team based in Johannesburg. The U/23 team plays in the PSL Reserve League and the junior teams in the Gauteng Development Leagues.",
+  "wiki": "https://en.wikipedia.org/wiki/Kaizer_Chiefs_Development",
+  "revised": "2026-07-25"
+ },
+ {
+  "id": "kcca-soccer-academy",
+  "name": "KCCA Soccer Academy",
+  "iso": "UG",
+  "city": "MTN Omondi Stadium",
+  "founded": "2024",
+  "founder": "Kampala Capital City Authority FC",
+  "website": "www.kccafc.co.ug",
+  "gender": "mixed",
+  "leagues": [
+   "FUFA Juniors League"
+  ],
+  "ageGroups": [],
+  "squad": [],
+  "club": {
+   "league": "ug-d1",
+   "leagueName": "Uganda Premier League",
+   "club": "kcca-fc",
+   "clubName": "KCCA FC"
+  },
+  "description": "KCCA Soccer Academy is the official youth development program of Kampala Capital City Authority FC in Uganda. The academy identifies, trains, and nurtures young players to create a pathway into professional football.",
+  "wiki": "https://en.wikipedia.org/wiki/KCCA_Soccer_Academy",
+  "revised": "2025-10-23"
+ },
+ {
+  "id": "kwara-football-academy",
+  "name": "Kwara Football Academy",
+  "iso": "NG",
+  "city": null,
+  "founded": null,
+  "founder": null,
+  "website": null,
+  "gender": null,
+  "leagues": [],
+  "ageGroups": [],
+  "squad": [],
+  "club": null,
+  "description": "Kwara Football Academy (KFA), an initiative within North Central Nigeria by the Kwara State Government . It was opened by the President of the Confederation of African Football (CAF) Issa Hayatou in 2005.",
+  "wiki": "https://en.wikipedia.org/wiki/Kwara_Football_Academy",
+  "revised": "2026-06-16"
+ },
+ {
+  "id": "ligi-ndogo-s-c-academy",
+  "name": "Ligi Ndogo S.C. Academy",
+  "iso": "KE",
+  "city": "Ligi Ndogo Grounds",
+  "founded": "2002",
+  "founder": "Chris Amimo",
+  "website": null,
+  "gender": "mixed",
+  "leagues": [],
+  "ageGroups": [
+   13,
+   17,
+   19
+  ],
+  "squad": [],
+  "club": null,
+  "description": "The Ligi Ndogo Soccer Club Academy, commonly known as simply Ligi Ndogo, is the youth team of Ligi Ndogo Sports Club, and acts as a feeder program for the senior team. The academy director and under-17 head coach is Ibrahim Mbikalo.",
+  "wiki": "https://en.wikipedia.org/wiki/Ligi_Ndogo_S.C._Academy",
+  "revised": "2026-03-29"
+ },
+ {
+  "id": "mamelodi-sundowns-academy",
+  "name": "Mamelodi Sundowns Academy",
+  "iso": "ZA",
+  "city": "Pretoria",
+  "founded": "2011",
+  "founder": "Patrice Motsepe",
+  "website": "sundownsfc.co.za",
+  "gender": "M",
+  "leagues": [
+   "PSL Reserve League",
+   "Gauteng Development League"
+  ],
+  "ageGroups": [
+   13,
+   14,
+   15,
+   17,
+   20
+  ],
+  "squad": [],
+  "club": {
+   "league": "za-d1",
+   "leagueName": "Betway Premiership",
+   "club": "mamelodi-sundowns",
+   "clubName": "Mamelodi Sundowns"
+  },
+  "description": "{| class=\"infobox\" style=\"font-size: 88%; width: 22em; text-align: center\" ! colspan=3 style=\"font-size: 125%; background-color: #fff203; color: #080808; border:1px solid #fff203; text-align:center;\"| Active departments of, Mamelodi Sundowns |- ! width=\"33%\" style=\"text-align:center;\" |30px ! width=\"33%\" style=\"text-align:center;\" |30px |- ! style=\"text-align:center;\" |Football (Men's) ! style=\"te",
+  "wiki": "https://en.wikipedia.org/wiki/Mamelodi_Sundowns_Academy",
+  "revised": "2026-04-11"
+ },
+ {
+  "id": "mamelodi-sundowns-ladies-academy",
+  "name": "Mamelodi Sundowns Ladies Academy",
+  "iso": "ZA",
+  "city": null,
+  "founded": "2021",
+  "founder": "Patrice Motsepe",
+  "website": "www.sundownsfc.co.za",
+  "gender": "F",
+  "leagues": [
+   "Sasol Women's League"
+  ],
+  "ageGroups": [
+   13,
+   15,
+   17,
+   20
+  ],
+  "squad": [],
+  "club": null,
+  "description": "Mamelodi Sundowns Ladies Academy is a women's soccer academy based in Pretoria, South Africa. The U/20 team competes in the Sasol Women's League, the second tier women's league in South Africa while the academy teams compete in the Gauteng Women's Development League, the Gauteng regional women's football league for U/19 teams in the province.",
+  "wiki": "https://en.wikipedia.org/wiki/Mamelodi_Sundowns_Ladies_Academy",
+  "revised": "2026-08-30"
+ },
+ {
+  "id": "mohammed-vi-football-academy",
+  "name": "Mohammed VI Football Academy",
+  "iso": "MA",
+  "city": "Salé",
+  "founded": "2009",
+  "founder": "Royal Moroccan Football Federation",
+  "website": "amf.ac.ma",
+  "gender": null,
+  "leagues": [],
+  "ageGroups": [],
+  "squad": [],
+  "club": null,
+  "description": "The Mohammed VI Football Academy (AMF; ) is a football academy located in Salé, Morocco. It was inaugurated in 2009 by king Mohammed VI as part of a national initiative to promote and modernize football infrastructure in the country.",
+  "wiki": "https://en.wikipedia.org/wiki/Mohammed_VI_Football_Academy",
+  "revised": "2026-06-18"
+ },
+ {
+  "id": "monrovia-football-academy",
+  "name": "Monrovia Football Academy",
+  "iso": "LR",
+  "city": "Monrovia",
+  "founded": "2015",
+  "founder": null,
+  "website": "monroviafa.com",
+  "gender": null,
+  "leagues": [],
+  "ageGroups": [],
+  "squad": [],
+  "club": null,
+  "description": "Founded in 2015, Monrovia Football Academy is the first school in Liberia to combine formal education with football development.",
+  "wiki": "https://en.wikipedia.org/wiki/Monrovia_Football_Academy",
+  "revised": "2026-09-29"
+ },
+ {
+  "id": "raja-ca-academy",
+  "name": "Raja CA Academy",
+  "iso": "MA",
+  "city": "Bouskoura",
+  "founded": "2022",
+  "founder": "Raja Club Athletic",
+  "website": null,
+  "gender": null,
+  "leagues": [],
+  "ageGroups": [
+   17,
+   21
+  ],
+  "squad": [],
+  "club": {
+   "league": "ma-d1",
+   "leagueName": "Botola Pro",
+   "club": "raja-ca",
+   "clubName": "Raja CA"
+  },
+  "description": "Raja Club Athletic Academy (Raja CA Academy or simply Raja Academy) is the training ground and academy headquarters of Moroccan football club Raja Club Athletic. The construction was eventually completed in 2021, having been delayed due to the COVID-19 pandemic.",
+  "wiki": "https://en.wikipedia.org/wiki/Raja_CA_Academy",
+  "revised": "2026-08-30"
+ },
+ {
+  "id": "rays-of-grace-academy",
+  "name": "Rays of Grace Academy",
+  "iso": "UG",
+  "city": "Njeru",
+  "founded": null,
+  "founder": null,
+  "website": null,
+  "gender": null,
+  "leagues": [],
+  "ageGroups": [],
+  "squad": [],
+  "club": null,
+  "description": "The Rays of Grace Academy is a Ugandan association football academy based in Njeru Municipality of Buikwe District. Rays of Grace Academy were crowned the inaugural winners of the FUFA Primary Schools championship Odilo Champions in August 2019 as well in 2022 they defended the title emerging the winners of the 2022 edition.",
+  "wiki": "https://en.wikipedia.org/wiki/Rays_of_Grace_Academy",
+  "revised": "2026-08-28"
+ },
+ {
+  "id": "right-to-dream-academy",
+  "name": "Right to Dream Academy",
+  "iso": "GH",
+  "city": "Eastern Region",
+  "founded": "1999",
+  "founder": "Tom Vernon",
+  "website": null,
+  "gender": null,
+  "leagues": [],
+  "ageGroups": [
+   15,
+   17,
+   18
+  ],
+  "squad": [],
+  "club": null,
+  "description": "Right to Dream is a youth football academy system based in Ghana. It started in 1999 as a residential school and training centre in Accra.",
+  "wiki": "https://en.wikipedia.org/wiki/Right_to_Dream_Academy",
+  "revised": "2026-07-14"
+ },
+ {
+  "id": "springsoca-united-academy",
+  "name": "Springsoca United Academy",
+  "iso": "NG",
+  "city": "NIS PITCH",
+  "founded": "2015",
+  "founder": "Emmanuel Oladapo",
+  "website": "springsocaunitedfc.org",
+  "gender": null,
+  "leagues": [
+   "Nigeria Nationwide League Div II"
+  ],
+  "ageGroups": [
+   19
+  ],
+  "squad": [],
+  "club": null,
+  "description": "Springsoca United Academy is a Nigerian football academy based in Lagos, Nigeria. The academy was established in 2015 and trains at the NIS Pitch, National Stadium in Surulere, Lagos.",
+  "wiki": "https://en.wikipedia.org/wiki/Springsoca_United_Academy",
+  "revised": "2026-10-02"
+ },
+ {
+  "id": "tanzania-soccer-academy",
+  "name": "Tanzania Soccer Academy",
+  "iso": "TZ",
+  "city": "Dar-es-Salaam",
+  "founded": "2008",
+  "founder": "Tanzania Football Federation",
+  "website": null,
+  "gender": null,
+  "leagues": [],
+  "ageGroups": [],
+  "squad": [],
+  "club": null,
+  "description": "Tanzania Soccer Academy (TSA) is a national academy and development platform for young football players in the United Republic of Tanzania. TSA is a youth soccer league in Tanzania and Zanzibar, that is managed, organized, and controlled by Tanzania Football Federation.",
+  "wiki": "https://en.wikipedia.org/wiki/Tanzania_Soccer_Academy",
+  "revised": "2025-09-06"
+ },
+ {
+  "id": "tripple-44-football-academy",
+  "name": "Tripple 44 Football Academy",
+  "iso": "NG",
+  "city": null,
+  "founded": "2017",
+  "founder": "Samuel Olatunji Okuku",
+  "website": "www.tripple44fc.com",
+  "gender": null,
+  "leagues": [],
+  "ageGroups": [
+   15
+  ],
+  "squad": [],
+  "club": null,
+  "description": "Tripple 44 Football Academy is a football talent development hub and a youth football club in Ibadan, Nigeria.",
+  "wiki": "https://en.wikipedia.org/wiki/Tripple_44_Football_Academy",
+  "revised": "2026-07-21"
+ },
+ {
+  "id": "west-african-football-academy",
+  "name": "West African Football Academy",
+  "iso": "GH",
+  "city": "WAFA Stadium",
+  "founded": "2014",
+  "founder": "Karel Brokken",
+  "website": "www.westafricanfootballacademy.com",
+  "gender": null,
+  "leagues": [],
+  "ageGroups": [],
+  "squad": [
+   [
+    "1",
+    "GK",
+    "GHA",
+    "Anthony Brebo"
+   ],
+   [
+    "4",
+    "MF",
+    "GHA",
+    "Derrick Mensah"
+   ],
+   [
+    "6",
+    "MF",
+    "BFA",
+    "Faad Sana"
+   ],
+   [
+    "7",
+    "FW",
+    "GHA",
+    "Godwin Agbevor"
+   ],
+   [
+    "8",
+    "MF",
+    "GHA",
+    "Ransford Appah"
+   ],
+   [
+    "9",
+    "FW",
+    "GHA",
+    "Marvin Owusu"
+   ],
+   [
+    "11",
+    "MF",
+    "GHA",
+    "Emmanuel Agyeman Ofori"
+   ],
+   [
+    "12",
+    "DF",
+    "GHA",
+    "Francis Boateng"
+   ],
+   [
+    "13",
+    "FW",
+    "GHA",
+    "Emmanuel Agyemang"
+   ],
+   [
+    "14",
+    "FW",
+    "GHA",
+    "Eric Asamany"
+   ],
+   [
+    "15",
+    "DF",
+    "GHA",
+    "Mohammed Karim Samed Abdul"
+   ],
+   [
+    "16",
+    "GK",
+    "GHA",
+    "Boliver Sarfo Owusu"
+   ],
+   [
+    "17",
+    "DF",
+    "GHA",
+    "Ransford Darko"
+   ],
+   [
+    "19",
+    "DF",
+    "GHA",
+    "Seidu Faisal"
+   ],
+   [
+    "22",
+    "MF",
+    "GHA",
+    "Michael Danso Agyemang"
+   ],
+   [
+    "23",
+    "GK",
+    "GHA",
+    "Sabi Acquah Ferdinand"
+   ],
+   [
+    "28",
+    "FW",
+    "GHA",
+    "Awudu Mohammed"
+   ],
+   [
+    "30",
+    "DF",
+    "GHA",
+    "Razak Simpson"
+   ],
+   [
+    "32",
+    "FW",
+    "GHA",
+    "Justus Torsutsey"
+   ],
+   [
+    "33",
+    "MF",
+    "GHA",
+    "Derrick Mensah Antwi"
+   ],
+   [
+    "36",
+    "FW",
+    "GHA",
+    "Issah Abdul Basit"
+   ],
+   [
+    "40",
+    "GK",
+    "GHA",
+    "Kwadwo Bonsu"
+   ],
+   [
+    null,
+    "FW",
+    "TOG",
+    "Josue Doke"
+   ]
+  ],
+  "club": null,
+  "description": "West African Football Academy Sporting Club or WAFA for short, is a Ghanaian professional football club based near Sogakope in the Volta Region. They are competing in the Ghana Premier League.",
+  "wiki": "https://en.wikipedia.org/wiki/West_African_Football_Academy",
+  "revised": "2026-08-26"
+ },
+ {
+  "id": "kabwe-youth-soccer-academy-f-c",
+  "name": "Kabwe Youth Soccer Academy F.C.",
+  "iso": "ZM",
+  "city": null,
+  "founded": 2015,
+  "founder": null,
+  "website": null,
+  "gender": null,
+  "leagues": [],
+  "ageGroups": [],
+  "squad": [],
+  "club": null,
+  "description": null,
+  "wiki": "https://en.wikipedia.org/wiki/Kabwe_Youth_Soccer_Academy_F.C.",
+  "revised": null,
+  "source": "wikidata"
+ },
+ {
+  "id": "young-sports-academy-bamenda",
+  "name": "Young Sports Academy Bamenda",
+  "iso": "CM",
+  "city": "Bamenda",
+  "founded": 2004,
+  "founder": null,
+  "website": null,
+  "gender": null,
+  "leagues": [],
+  "ageGroups": [],
+  "squad": [],
+  "club": null,
+  "description": null,
+  "wiki": "https://en.wikipedia.org/wiki/Yong_Sports_Academy",
+  "revised": null,
+  "source": "wikidata"
+ },
+ {
+  "id": "raja-club-athletic-academy",
+  "name": "Raja Club Athletic Academy",
+  "iso": "MA",
+  "city": "Casablanca",
+  "founded": 2016,
+  "founder": null,
+  "website": null,
+  "gender": null,
+  "leagues": [],
+  "ageGroups": [],
+  "squad": [],
+  "club": null,
+  "description": null,
+  "wiki": null,
+  "revised": null,
+  "source": "wikidata"
+ },
+ {
+  "id": "kumasi-sports-academy-ladies-f-c",
+  "name": "Kumasi Sports Academy Ladies F.C.",
+  "iso": "GH",
+  "city": null,
+  "founded": null,
+  "founder": null,
+  "website": null,
+  "gender": "F",
+  "leagues": [],
+  "ageGroups": [],
+  "squad": [],
+  "club": null,
+  "description": null,
+  "wiki": "https://en.wikipedia.org/wiki/Kumasi_Sports_Academy_Ladies_F.C.",
+  "revised": null,
+  "source": "wikidata"
+ },
+ {
+  "id": "proline-soccer-academy",
+  "name": "Proline Soccer Academy",
+  "iso": "UG",
+  "city": "Kampala District",
+  "founded": null,
+  "founder": null,
+  "website": null,
+  "gender": null,
+  "leagues": [],
+  "ageGroups": [],
+  "squad": [],
+  "club": null,
+  "description": null,
+  "wiki": null,
+  "revised": null,
+  "source": "wikidata"
+ },
+ {
+  "id": "pepsi-football-academy",
+  "name": "Pepsi Football Academy",
+  "iso": "NG",
+  "city": null,
+  "founded": 1992,
+  "founder": null,
+  "website": null,
+  "gender": null,
+  "leagues": [],
+  "ageGroups": [],
+  "squad": [],
+  "club": null,
+  "description": null,
+  "wiki": "https://en.wikipedia.org/wiki/Pepsi_Football_Academy",
+  "revised": null,
+  "source": "wikidata"
+ },
+ {
+  "id": "isra-academy-women-fc",
+  "name": "Isra Academy Women FC",
+  "iso": "UG",
+  "city": "Jinja District",
+  "founded": null,
+  "founder": null,
+  "website": null,
+  "gender": "F",
+  "leagues": [],
+  "ageGroups": [],
+  "squad": [],
+  "club": null,
+  "description": null,
+  "wiki": null,
+  "revised": null,
+  "source": "wikidata"
+ },
+ {
+  "id": "academie-de-foot-amadou-diallo",
+  "name": "Academie de Foot Amadou Diallo",
+  "iso": "CI",
+  "city": "Abidjan",
+  "founded": 2005,
+  "founder": null,
+  "website": "afad.ci",
+  "gender": null,
+  "leagues": [],
+  "ageGroups": [],
+  "squad": [],
+  "club": null,
+  "description": null,
+  "wiki": "https://en.wikipedia.org/wiki/Academie_de_Foot_Amadou_Diallo",
+  "revised": null,
+  "source": "wikidata"
+ },
+ {
+  "id": "sportive-and-academic-center-of-mbankomo",
+  "name": "Sportive and academic center of Mbankomo",
+  "iso": "CM",
+  "city": "Mbankomo",
+  "founded": 2010,
+  "founder": null,
+  "website": null,
+  "gender": null,
+  "leagues": [],
+  "ageGroups": [],
+  "squad": [],
+  "club": null,
+  "description": null,
+  "wiki": "https://en.wikipedia.org/wiki/Mbankomo_Centre_of_Excellence",
+  "revised": null,
+  "source": "wikidata"
+ },
+ {
+  "id": "academico-83",
+  "name": "Academico 83",
+  "iso": "CV",
+  "city": "Porto Inglês",
+  "founded": 1983,
+  "founder": null,
+  "website": "academico83.com",
+  "gender": null,
+  "leagues": [],
+  "ageGroups": [],
+  "squad": [],
+  "club": null,
+  "description": null,
+  "wiki": "https://en.wikipedia.org/wiki/Acad%C3%A9mico_83_do_Porto_Ingl%C3%AAs",
+  "revised": null,
+  "source": "wikidata"
+ },
+ {
+  "id": "academica-de-ingore",
+  "name": "Academica De Ingore",
+  "iso": "GW",
+  "city": null,
+  "founded": null,
+  "founder": null,
+  "website": null,
+  "gender": null,
+  "leagues": [],
+  "ageGroups": [],
+  "squad": [],
+  "club": null,
+  "description": null,
+  "wiki": "https://en.wikipedia.org/wiki/Academica_De_Ingore",
+  "revised": null,
+  "source": "wikidata"
+ },
+ {
+  "id": "alfa-football-academy",
+  "name": "Alfa Football Academy",
+  "iso": "UG",
+  "city": null,
+  "founded": null,
+  "founder": null,
+  "website": null,
+  "gender": null,
+  "leagues": [],
+  "ageGroups": [],
+  "squad": [],
+  "club": null,
+  "description": null,
+  "wiki": null,
+  "revised": null,
+  "source": "wikidata"
+ },
+ {
+  "id": "isra-soccer-academy",
+  "name": "Isra Soccer Academy",
+  "iso": "UG",
+  "city": null,
+  "founded": null,
+  "founder": null,
+  "website": null,
+  "gender": null,
+  "leagues": [],
+  "ageGroups": [],
+  "squad": [],
+  "club": null,
+  "description": null,
+  "wiki": null,
+  "revised": null,
+  "source": "wikidata"
+ },
+ {
+  "id": "kasese-bronken-sports-academy",
+  "name": "Kasese Bronken Sports Academy",
+  "iso": "UG",
+  "city": null,
+  "founded": null,
+  "founder": null,
+  "website": null,
+  "gender": null,
+  "leagues": [],
+  "ageGroups": [],
+  "squad": [],
+  "club": null,
+  "description": null,
+  "wiki": null,
+  "revised": null,
+  "source": "wikidata"
+ },
+ {
+  "id": "lion-sport-soccer-academy",
+  "name": "Lion Sport Soccer Academy",
+  "iso": "UG",
+  "city": null,
+  "founded": null,
+  "founder": null,
+  "website": null,
+  "gender": null,
+  "leagues": [],
+  "ageGroups": [],
+  "squad": [],
+  "club": null,
+  "description": null,
+  "wiki": null,
+  "revised": null,
+  "source": "wikidata"
+ },
+ {
+  "id": "rays-of-grace-junior-academy",
+  "name": "Rays of Grace Junior Academy",
+  "iso": "UG",
+  "city": null,
+  "founded": null,
+  "founder": null,
+  "website": null,
+  "gender": null,
+  "leagues": [],
+  "ageGroups": [],
+  "squad": [],
+  "club": null,
+  "description": null,
+  "wiki": null,
+  "revised": null,
+  "source": "wikidata"
+ },
+ {
+  "id": "sparta-09-football-academy",
+  "name": "Sparta 09 Football Academy",
+  "iso": "UG",
+  "city": null,
+  "founded": null,
+  "founder": null,
+  "website": null,
+  "gender": null,
+  "leagues": [],
+  "ageGroups": [],
+  "squad": [],
+  "club": null,
+  "description": null,
+  "wiki": null,
+  "revised": null,
+  "source": "wikidata"
+ },
+ {
+  "id": "parkhurst-academy",
+  "name": "Parkhurst Academy",
+  "iso": "ZA",
+  "city": null,
+  "founded": null,
+  "founder": null,
+  "website": null,
+  "gender": null,
+  "leagues": [],
+  "ageGroups": [],
+  "squad": [],
+  "club": null,
+  "description": null,
+  "wiki": "https://en.wikipedia.org/wiki/Parkhurst_Academy",
+  "revised": null,
+  "source": "wikidata"
+ },
+ {
+  "id": "palace-super-falcons-women-s-academy",
+  "name": "Palace Super Falcons Women's Academy",
+  "iso": "ZA",
+  "city": null,
+  "founded": 2012,
+  "founder": null,
+  "website": null,
+  "gender": "F",
+  "leagues": [],
+  "ageGroups": [],
+  "squad": [],
+  "club": null,
+  "description": null,
+  "wiki": "https://en.wikipedia.org/wiki/Palace_Super_Falcons_Women%27s_Academy",
+  "revised": null,
+  "source": "wikidata"
+ },
+ {
+  "id": "venda-football-academy-f-c",
+  "name": "Venda Football Academy F.C.",
+  "iso": "ZA",
+  "city": null,
+  "founded": null,
+  "founder": null,
+  "website": null,
+  "gender": null,
+  "leagues": [],
+  "ageGroups": [],
+  "squad": [],
+  "club": null,
+  "description": null,
+  "wiki": "https://en.wikipedia.org/wiki/Venda_F.C.",
+  "revised": null,
+  "source": "wikidata"
+ },
+ {
+  "id": "njala-quan-sports-academy",
+  "name": "Njala Quan Sports Academy",
+  "iso": "CM",
+  "city": null,
+  "founded": null,
+  "founder": null,
+  "website": "nqsacademy.com",
+  "gender": null,
+  "leagues": [],
+  "ageGroups": [],
+  "squad": [],
+  "club": null,
+  "description": null,
+  "wiki": "https://en.wikipedia.org/wiki/Njalla_Quan_Sports_Academy",
+  "revised": null,
+  "source": "wikidata"
+ },
+ {
+  "id": "paa-grant-soccer-academy",
+  "name": "Paa Grant Soccer Academy",
+  "iso": "GH",
+  "city": null,
+  "founded": 2009,
+  "founder": null,
+  "website": null,
+  "gender": null,
+  "leagues": [],
+  "ageGroups": [],
+  "squad": [],
+  "club": null,
+  "description": null,
+  "wiki": "https://en.wikipedia.org/wiki/Paa_Grant_Soccer_Academy",
+  "revised": null,
+  "source": "wikidata"
+ },
+ {
+  "id": "future-stars-football-academy",
+  "name": "Future Stars Football Academy",
+  "iso": "SS",
+  "city": "Juba",
+  "founded": 2020,
+  "founder": null,
+  "website": "futurestarsjuba.org",
+  "gender": null,
+  "leagues": [],
+  "ageGroups": [],
+  "squad": [],
+  "club": null,
+  "description": null,
+  "wiki": null,
+  "revised": null,
+  "source": "wikidata"
+ },
+ {
+  "id": "cano-sport-academy",
+  "name": "Cano Sport Academy",
+  "iso": "GQ",
+  "city": null,
+  "founded": null,
+  "founder": null,
+  "website": null,
+  "gender": null,
+  "leagues": [],
+  "ageGroups": [],
+  "squad": [],
+  "club": null,
+  "description": null,
+  "wiki": "https://en.wikipedia.org/wiki/Cano_Sport_Academy",
+  "revised": null,
+  "source": "wikidata"
+ }
+]

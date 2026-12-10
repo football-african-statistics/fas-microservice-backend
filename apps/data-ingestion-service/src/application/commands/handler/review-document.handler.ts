@@ -27,6 +27,14 @@ export class ReviewDocumentHandler implements ICommandHandler<ReviewDocumentComm
     if (doc.status !== DocumentStatus.REVIEW)
       throw new BadRequestException('Document is not in REVIEW status');
 
+    if (decision === 'APPROVED') {
+      this.assertApprovable(
+        doc.documentType,
+        correctedData ?? doc.extractedData,
+        resolvedReferences,
+      );
+    }
+
     doc.status = decision === 'APPROVED' ? DocumentStatus.APPROVED : DocumentStatus.REJECTED;
     doc.reviewedBy = reviewedBy;
     doc.reviewedAt = new Date();
@@ -56,6 +64,30 @@ export class ReviewDocumentHandler implements ICommandHandler<ReviewDocumentComm
     return doc;
   }
 
+  /**
+   * Rejects approvals that would produce an invalid downstream entity. An
+   * ACADEMY needs an ISO alpha-2 country, either extracted or supplied by the
+   * federation resolved during review (never inferred from the academy name).
+   */
+  private assertApprovable(
+    type: DocumentType,
+    data: Record<string, any> | undefined,
+    references?: Record<string, string>,
+  ) {
+    if (type !== DocumentType.ACADEMY) return;
+    const isIso = (value: unknown) =>
+      /^[A-Z]{2}$/.test(
+        String(value ?? '')
+          .trim()
+          .toUpperCase(),
+      );
+    if (!isIso(data?.countryCode) && !isIso(references?.federationCountryCode)) {
+      throw new BadRequestException(
+        'ACADEMY approval requires countryCode or a federation with an ISO country',
+      );
+    }
+  }
+
   private entityLabel(
     type: DocumentType,
     data: Record<string, any> | undefined,
@@ -77,6 +109,8 @@ export class ReviewDocumentHandler implements ICommandHandler<ReviewDocumentComm
         return `List (${Array.isArray(data.referees) ? data.referees.length : 0} referees)`;
       case DocumentType.REFEREE_EVALUATION:
         return data.competition ?? undefined;
+      case DocumentType.ACADEMY:
+        return data.name ?? undefined;
       default:
         return undefined;
     }
@@ -93,6 +127,7 @@ export class ReviewDocumentHandler implements ICommandHandler<ReviewDocumentComm
       DocumentType.REFEREE_APPOINTMENT,
       DocumentType.REFEREE_LIST,
       DocumentType.REFEREE_EVALUATION,
+      DocumentType.ACADEMY,
     ].includes(documentType);
   }
 

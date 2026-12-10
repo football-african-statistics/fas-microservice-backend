@@ -10,8 +10,10 @@ import { SquadResolver } from './squad.resolver';
 import { SquadCallUpResolver } from './squad-call-up.resolver';
 import { SearchResolver } from './search.resolver';
 import { RefereeEvaluationResolver } from './referee-evaluation.resolver';
+import { AcademyResolver } from './academy.resolver';
 
 export const Resolvers = [
+  AcademyResolver,
   TeamResolver,
   PlayerResolver,
   CoachResolver,

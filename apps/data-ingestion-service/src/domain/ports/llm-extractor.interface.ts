@@ -13,6 +13,7 @@ export interface LlmExtractor {
   extractRefereeAppointmentsData(markdownText: string): Promise<ExtractionResult>;
   extractRefereeListData(markdownText: string): Promise<ExtractionResult>;
   extractRefereeEvaluationData(markdownText: string): Promise<ExtractionResult>;
+  extractAcademyData(markdownText: string): Promise<ExtractionResult>;
   extractUnclassifiedData(markdownText: string): Promise<ExtractionResult>;
 }
 

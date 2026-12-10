@@ -24,8 +24,12 @@ import { GetRefereeEvaluationSummaryHandler } from '@application/queries/referee
 import { GetSquadCallUpsHandler } from '@application/queries/squad-call-up/handler/get-squad-call-ups.handler';
 import { GetSquadCallUpByIdHandler } from '@application/queries/squad-call-up/handler/get-squad-call-up-by-id.handler';
 import { SearchHandler } from '@application/queries/search/handler/search.handler';
+import { GetAcademiesHandler } from '@application/queries/academy/handler/get-academies.handler';
+import { GetAcademyByIdHandler } from '@application/queries/academy/handler/get-academy-by-id.handler';
 
 export const QueryHandlers = [
+  GetAcademiesHandler,
+  GetAcademyByIdHandler,
   GetTeamsHandler,
   GetTeamByIdHandler,
   GetPlayersHandler,
