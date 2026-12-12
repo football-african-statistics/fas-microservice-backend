@@ -63,7 +63,7 @@ async def startup() -> None:
         "--model", GGUF,
         "--mmproj", MMPROJ,
         "--host", "0.0.0.0", "--port", str(VLM_PORT),
-        "-ngl", "99", "-c", "8192", "-np", "1",
+        "-ngl", "99", "-c", "8192", "-np", "3",
         "--alias", "mineru", "--special",
     ]))
     wait_http(f"http://127.0.0.1:{VLM_PORT}/health")
@@ -71,9 +71,9 @@ async def startup() -> None:
     procs.append(subprocess.Popen([
         "mineru-kit", "api-server",
         "--host", "0.0.0.0", "--port", str(API_PORT),
-        "--tier", "advanced", "--concurrency", "2",
+        "--tier", "advanced", "--concurrency", "3",
         "--vlm-server-url", f"http://127.0.0.1:{VLM_PORT}/v1",
-        "--vlm-model", "mineru", "--vlm-max-concurrency", "1",
+        "--vlm-model", "mineru", "--vlm-max-concurrency", "3",
     ]))
     wait_http(f"http://127.0.0.1:{API_PORT}/v1/health")
 

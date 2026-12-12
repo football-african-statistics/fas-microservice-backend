@@ -44,10 +44,11 @@ token = modal.Secret.from_name("fas-mineru-token")
     secrets=[token],
     timeout=900,
     max_containers=1,          # el estado de los tasks vive en memoria del proceso
-    scaledown_window=120,      # 2 min sin peticiones antes de apagar (evita cold starts en tandas)
+    scaledown_window=600,      # 10 min sin peticiones antes de apagar (evita cold starts en tandas largas)
     region="eu",               # cómputo en el Espacio Económico Europeo (no región AWS concreta)
     routing_region="eu-west",  # entrada de peticiones por Dublín (UE)
 )
+@modal.concurrent(max_inputs=3)  # 3 OCR tasks can run in one T4 container
 @modal.asgi_app()
 def web_app_eu():
     import sys
