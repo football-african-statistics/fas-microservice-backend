@@ -6,6 +6,7 @@ import { AssociationResolver } from './association.resolver';
 import { ContinentMapResolver } from './continent-map.resolver';
 import { CityResolver } from './city.resolver';
 import { StadiumResolver } from './stadium.resolver';
+import { FeaturedCountryResolver } from './featured-country.resolver';
 
 export const Resolvers = [
   CountryResolver,
@@ -16,4 +17,5 @@ export const Resolvers = [
   ContinentMapResolver,
   CityResolver,
   StadiumResolver,
+  FeaturedCountryResolver,
 ];

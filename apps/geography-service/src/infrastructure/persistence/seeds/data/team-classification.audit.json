@@ -1,0 +1,1682 @@
+[
+  {
+    "team_id": "48289a4e-ec19-4505-a831-d5911b72c29d",
+    "current_country_code": "CI",
+    "name": "STADE MALIEN",
+    "decision": "EXCLUDE",
+    "reason": "club/equipo de ML registrado como CI; excluir del país actual sin reasignación automática",
+    "confidence": "HIGH",
+    "suggested_country_code": "ML",
+    "evidence": "matches=3; standings=0; competition=CHAMPIONNAT LIGUE 1 PRO/ ORANGE SAISON 2026-2027; evidencia documental/deportiva directa en auditoría previa; categoria=club_pais_mal_asignado"
+  },
+  {
+    "team_id": "737e8edd-7c0e-4444-90a8-e668c46c3d82",
+    "current_country_code": "CM",
+    "name": "AMEVOR KOUASSI JEAN STÉPHAN",
+    "decision": "EXCLUDE",
+    "reason": "nombre de persona/OCR usado como equipo",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "source_document_id=9919cef8-0244-4cc7-a3ec-3a5753aa3d6f; evidencia documental/deportiva directa en auditoría previa; categoria=placeholder_o_identidad_no_club"
+  },
+  {
+    "team_id": "bf175559-4c79-44ab-bf6d-4b815141b958",
+    "current_country_code": "CM",
+    "name": "AS FAR",
+    "decision": "REVIEW",
+    "reason": "nombre asociado a club marroquí; podría ser homónimo camerunés",
+    "confidence": "REVIEW",
+    "suggested_country_code": null,
+    "evidence": "evidencia documental/deportiva directa en auditoría previa; categoria=dudoso"
+  },
+  {
+    "team_id": "0907db2f-4bab-4813-b315-7feaf9edd64a",
+    "current_country_code": "CM",
+    "name": "Cameroun",
+    "decision": "EXCLUDE",
+    "reason": "nombre exacto de país/selección, no de club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "evidencia documental/deportiva directa en auditoría previa; categoria=nombre_pais_seleccion"
+  },
+  {
+    "team_id": "f551cb10-9e23-41dd-9be0-28fb54e0a934",
+    "current_country_code": "CM",
+    "name": "GUINÉE",
+    "decision": "EXCLUDE",
+    "reason": "nombre exacto de país/selección, no de club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "evidencia documental/deportiva directa en auditoría previa; categoria=nombre_pais_seleccion"
+  },
+  {
+    "team_id": "69424f3d-acc0-4f68-8c1f-743ab60d3bff",
+    "current_country_code": "CM",
+    "name": "MCHENI",
+    "decision": "REVIEW",
+    "reason": "aparece con Namibia U20 XI; posible club namibio/botsuano, país CM dudoso",
+    "confidence": "REVIEW",
+    "suggested_country_code": null,
+    "evidence": "source_document_id=30e9157d-dc26-40c8-b962-ad6e0bfa7cb4; evidencia documental/deportiva directa en auditoría previa; categoria=dudoso"
+  },
+  {
+    "team_id": "b66134ef-5692-4852-b7f7-0ff0ed68ae67",
+    "current_country_code": "CM",
+    "name": "NAMIBIA U20 XI",
+    "decision": "EXCLUDE",
+    "reason": "selección nacional de categoría (U20)",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "source_document_id=30e9157d-dc26-40c8-b962-ad6e0bfa7cb4; evidencia documental/deportiva directa en auditoría previa; categoria=seleccion_categoria"
+  },
+  {
+    "team_id": "13b2b128-ae68-4559-acdf-fe424b4db7c3",
+    "current_country_code": "EG",
+    "name": "RWANDA",
+    "decision": "EXCLUDE",
+    "reason": "nombre exacto de país/selección, no de club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "evidencia documental/deportiva directa en auditoría previa; categoria=nombre_pais_seleccion"
+  },
+  {
+    "team_id": "5bea59a5-77f4-41f4-8301-82ffef10c267",
+    "current_country_code": "GN",
+    "name": "Guangyan Fc",
+    "decision": "REVIEW",
+    "reason": "nombre anómalo/transliterado; identidad y país por verificar",
+    "confidence": "REVIEW",
+    "suggested_country_code": null,
+    "evidence": "source_document_id=7de9a64c-74b3-4b4d-9062-acdc72e5932a; evidencia documental/deportiva directa en auditoría previa; categoria=dudoso"
+  },
+  {
+    "team_id": "da7938f2-1381-4058-8be9-2879ed213e37",
+    "current_country_code": "GN",
+    "name": "Shaogwen SE",
+    "decision": "REVIEW",
+    "reason": "nombre anómalo/transliterado; identidad y país por verificar",
+    "confidence": "REVIEW",
+    "suggested_country_code": null,
+    "evidence": "source_document_id=7de9a64c-74b3-4b4d-9062-acdc72e5932a; evidencia documental/deportiva directa en auditoría previa; categoria=dudoso"
+  },
+  {
+    "team_id": "99bdcb69-7e0e-41d1-92e4-7890ceb60179",
+    "current_country_code": "LR",
+    "name": "FOOTBALL CLUB",
+    "decision": "REVIEW",
+    "reason": "nombre genérico; la evidencia no permite distinguir club real de placeholder",
+    "confidence": "REVIEW",
+    "suggested_country_code": null,
+    "evidence": "evidencia documental/deportiva directa en auditoría previa; categoria=dudoso"
+  },
+  {
+    "team_id": "25236993-d8d0-4440-9464-91fad4b97413",
+    "current_country_code": "LY",
+    "name": "ÉQUIPE INCONNUE - DOC f3b7392d",
+    "decision": "EXCLUDE",
+    "reason": "OCR placeholder: equipo desconocido",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "source_document_id=f3b7392d-0c5d-4787-886d-ce8a991a78d7; evidencia documental/deportiva directa en auditoría previa; categoria=placeholder_o_identidad_no_club"
+  },
+  {
+    "team_id": "66a83408-a162-4d65-95e6-9c9442cd1baa",
+    "current_country_code": "MR",
+    "name": "ÉQUIPE A - DOC 1826a2d0",
+    "decision": "EXCLUDE",
+    "reason": "OCR placeholder Équipe A",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "source_document_id=1826a2d0-4c35-48d2-914b-b5101af890c2; evidencia documental/deportiva directa en auditoría previa; categoria=placeholder_o_identidad_no_club"
+  },
+  {
+    "team_id": "0c893c8d-44a7-4eda-85f7-e6484a101500",
+    "current_country_code": "MR",
+    "name": "ÉQUIPE A - DOC 4a6b6ad0",
+    "decision": "EXCLUDE",
+    "reason": "OCR placeholder Équipe A",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "source_document_id=4a6b6ad0-02ab-4268-8c82-ec61f1199ffc; evidencia documental/deportiva directa en auditoría previa; categoria=placeholder_o_identidad_no_club"
+  },
+  {
+    "team_id": "d84c964e-6265-4b1f-81eb-b4a07240d09a",
+    "current_country_code": "MR",
+    "name": "ÉQUIPE A - DOC 4aa82ae2",
+    "decision": "EXCLUDE",
+    "reason": "OCR placeholder Équipe A",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "source_document_id=4aa82ae2-9314-4ccb-a0ca-9efd358b394b; evidencia documental/deportiva directa en auditoría previa; categoria=placeholder_o_identidad_no_club"
+  },
+  {
+    "team_id": "2a52eba8-13db-4b9a-868e-3fab16338410",
+    "current_country_code": "MR",
+    "name": "ÉQUIPE A - DOC 77cb11ce",
+    "decision": "EXCLUDE",
+    "reason": "OCR placeholder Équipe A",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "source_document_id=77cb11ce-98d2-4380-9155-4564bbcdb356; evidencia documental/deportiva directa en auditoría previa; categoria=placeholder_o_identidad_no_club"
+  },
+  {
+    "team_id": "708e8df0-a9e0-4405-b8c2-88fd3bd74240",
+    "current_country_code": "MR",
+    "name": "ÉQUIPE A - DOC 9fc95d76",
+    "decision": "EXCLUDE",
+    "reason": "OCR placeholder Équipe A",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "source_document_id=9fc95d76-3636-4c07-b10b-33ba88adfa3d; evidencia documental/deportiva directa en auditoría previa; categoria=placeholder_o_identidad_no_club"
+  },
+  {
+    "team_id": "4819b2ca-ab0c-46b2-8963-b6bf6f032681",
+    "current_country_code": "MR",
+    "name": "ÉQUIPE B - DOC 1826a2d0",
+    "decision": "EXCLUDE",
+    "reason": "OCR placeholder Équipe B",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "source_document_id=1826a2d0-4c35-48d2-914b-b5101af890c2; evidencia documental/deportiva directa en auditoría previa; categoria=placeholder_o_identidad_no_club"
+  },
+  {
+    "team_id": "4077d457-8969-44b0-9f63-9dabd8d82eea",
+    "current_country_code": "MR",
+    "name": "ÉQUIPE B - DOC 4a6b6ad0",
+    "decision": "EXCLUDE",
+    "reason": "OCR placeholder Équipe B",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "source_document_id=4a6b6ad0-02ab-4268-8c82-ec61f1199ffc; evidencia documental/deportiva directa en auditoría previa; categoria=placeholder_o_identidad_no_club"
+  },
+  {
+    "team_id": "bfe16209-ee05-42e9-bbd5-ee4ef5887504",
+    "current_country_code": "MR",
+    "name": "ÉQUIPE B - DOC 4aa82ae2",
+    "decision": "EXCLUDE",
+    "reason": "OCR placeholder Équipe B",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "source_document_id=4aa82ae2-9314-4ccb-a0ca-9efd358b394b; evidencia documental/deportiva directa en auditoría previa; categoria=placeholder_o_identidad_no_club"
+  },
+  {
+    "team_id": "dbce7f0d-e811-4b39-8de1-1120e95fbcbd",
+    "current_country_code": "MR",
+    "name": "ÉQUIPE B - DOC 77cb11ce",
+    "decision": "EXCLUDE",
+    "reason": "OCR placeholder Équipe B",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "source_document_id=77cb11ce-98d2-4380-9155-4564bbcdb356; evidencia documental/deportiva directa en auditoría previa; categoria=placeholder_o_identidad_no_club"
+  },
+  {
+    "team_id": "9aad2905-88db-4056-af41-8788d1631398",
+    "current_country_code": "MR",
+    "name": "ÉQUIPE B - DOC 9fc95d76",
+    "decision": "EXCLUDE",
+    "reason": "OCR placeholder Équipe B",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "source_document_id=9fc95d76-3636-4c07-b10b-33ba88adfa3d; evidencia documental/deportiva directa en auditoría previa; categoria=placeholder_o_identidad_no_club"
+  },
+  {
+    "team_id": "14e89ab6-3f72-4a4d-bbc0-4264b137e510",
+    "current_country_code": "RW",
+    "name": "ALGERIA",
+    "decision": "EXCLUDE",
+    "reason": "nombre exacto de país/selección, no de club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "evidencia documental/deportiva directa en auditoría previa; categoria=nombre_pais_seleccion"
+  },
+  {
+    "team_id": "d28686f0-7a65-47d2-af90-ce1f792e81f0",
+    "current_country_code": "RW",
+    "name": "Al Hilal SC",
+    "decision": "REVIEW",
+    "reason": "identidad asociada a un club de Sudán (SD), pero la evidencia directa lo vincula a BK Pro League de RW; confirmar país antes de excluir o reasignar",
+    "confidence": "REVIEW",
+    "suggested_country_code": "SD",
+    "evidence": "matches=5; standings=2; competition=BK PRO LEAGUE 2025-2026; evidencia documental/deportiva directa en auditoría previa; categoria=club_pais_mal_asignado; conflicto nombre/país vs competencia doméstica RW"
+  },
+  {
+    "team_id": "b915ecfc-be07-484d-9f52-d33b6cbbbc4b",
+    "current_country_code": "RW",
+    "name": "AL MERRIKH SC",
+    "decision": "REVIEW",
+    "reason": "identidad asociada a un club de Sudán (SD), pero la evidencia directa lo vincula a BK Pro League de RW; confirmar país antes de excluir o reasignar",
+    "confidence": "REVIEW",
+    "suggested_country_code": "SD",
+    "evidence": "matches=4; standings=1; competition=BK PRO LEAGUE 2025-2026; evidencia documental/deportiva directa en auditoría previa; categoria=club_pais_mal_asignado; conflicto nombre/país vs competencia doméstica RW"
+  },
+  {
+    "team_id": "1370393d-b1a6-481b-a8d2-710609c02780",
+    "current_country_code": "RW",
+    "name": "ANGOLA",
+    "decision": "EXCLUDE",
+    "reason": "nombre exacto de país/selección, no de club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "evidencia documental/deportiva directa en auditoría previa; categoria=nombre_pais_seleccion"
+  },
+  {
+    "team_id": "3cdffaf0-92da-4d6f-8aae-699ece9f0e73",
+    "current_country_code": "RW",
+    "name": "AV ZIAMA",
+    "decision": "EXCLUDE",
+    "reason": "club de GN registrado como RW; excluir del país actual sin reasignación automática",
+    "confidence": "HIGH",
+    "suggested_country_code": "GN",
+    "evidence": "source_document_id=fd8ab395-d98a-4df7-8cdb-68cd756f5558; matches=0; standings=0; evidencia documental/deportiva directa en auditoría previa; categoria=club_pais_mal_asignado"
+  },
+  {
+    "team_id": "bbaba4dc-3bb5-48b0-baa3-17af15513493",
+    "current_country_code": "RW",
+    "name": "AV ZIHMA",
+    "decision": "EXCLUDE",
+    "reason": "club de GN registrado como RW; excluir del país actual sin reasignación automática",
+    "confidence": "HIGH",
+    "suggested_country_code": "GN",
+    "evidence": "source_document_id=d4f4baa2-0bae-4d88-8271-bc68e5016bfd; matches=0; standings=0; evidencia documental/deportiva directa en auditoría previa; categoria=club_pais_mal_asignado"
+  },
+  {
+    "team_id": "6feed323-3615-40c3-83f3-79249a05dd19",
+    "current_country_code": "RW",
+    "name": "Belgium",
+    "decision": "EXCLUDE",
+    "reason": "nombre exacto de país/selección, no de club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "evidencia documental/deportiva directa en auditoría previa; categoria=nombre_pais_seleccion"
+  },
+  {
+    "team_id": "b4719b62-9193-415a-8a75-863a9dde0419",
+    "current_country_code": "RW",
+    "name": "BOTSWANA",
+    "decision": "EXCLUDE",
+    "reason": "nombre exacto de país/selección, no de club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "source_document_id=87ba76bd-e249-41cc-a237-592a32ace0e4; evidencia documental/deportiva directa en auditoría previa; categoria=nombre_pais_seleccion"
+  },
+  {
+    "team_id": "1a2f1586-0f01-4608-8be4-2762b74bcfdc",
+    "current_country_code": "RW",
+    "name": "Brazil",
+    "decision": "EXCLUDE",
+    "reason": "nombre exacto de país/selección, no de club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "evidencia documental/deportiva directa en auditoría previa; categoria=nombre_pais_seleccion"
+  },
+  {
+    "team_id": "86c66b4d-28f8-4c7f-8267-18af745a9860",
+    "current_country_code": "RW",
+    "name": "BURUNDI",
+    "decision": "EXCLUDE",
+    "reason": "nombre exacto de país/selección, no de club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "evidencia documental/deportiva directa en auditoría previa; categoria=nombre_pais_seleccion"
+  },
+  {
+    "team_id": "263b8a52-4385-455a-952a-5949d99b43eb",
+    "current_country_code": "RW",
+    "name": "Cameroon",
+    "decision": "EXCLUDE",
+    "reason": "nombre exacto de país/selección, no de club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "evidencia documental/deportiva directa en auditoría previa; categoria=nombre_pais_seleccion"
+  },
+  {
+    "team_id": "995bd018-7992-425d-8ad9-cec43d2a1624",
+    "current_country_code": "RW",
+    "name": "CENTER FOR CHAMPIONS",
+    "decision": "EXCLUDE",
+    "reason": "centro de desarrollo en Rwanda Elite Premier League U-20 Girls, no club senior",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "source_document_id=cc2ea13a-c760-4531-8197-aad2bea81236; evidencia documental/deportiva directa en auditoría previa; categoria=academia_categoria_u20"
+  },
+  {
+    "team_id": "689b0e13-3f63-4c58-969d-0b784f798d27",
+    "current_country_code": "RW",
+    "name": "Chile",
+    "decision": "EXCLUDE",
+    "reason": "nombre exacto de país/selección, no de club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "evidencia documental/deportiva directa en auditoría previa; categoria=nombre_pais_seleccion"
+  },
+  {
+    "team_id": "50cf3f51-00ad-4e23-94a6-d6be8cdc51cf",
+    "current_country_code": "RW",
+    "name": "China PR",
+    "decision": "EXCLUDE",
+    "reason": "nombre exacto de país/selección, no de club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "evidencia documental/deportiva directa en auditoría previa; categoria=nombre_pais_seleccion"
+  },
+  {
+    "team_id": "7d8b9d35-22b5-481e-b93f-84347363a2f8",
+    "current_country_code": "RW",
+    "name": "CLUB OMNISPORTS DE KORHOGO",
+    "decision": "EXCLUDE",
+    "reason": "club/equipo de CI registrado como RW; excluir del país actual sin reasignación automática",
+    "confidence": "HIGH",
+    "suggested_country_code": "CI",
+    "evidence": "source_document_id=fb893069-eab8-4e16-9ffd-ba1efb2ef160; matches=0; standings=0; evidencia documental/deportiva directa en auditoría previa; categoria=club_pais_mal_asignado"
+  },
+  {
+    "team_id": "5b08d839-1fa2-4ba1-90f9-e1d32143d4cc",
+    "current_country_code": "RW",
+    "name": "COASTAL UNION",
+    "decision": "EXCLUDE",
+    "reason": "club/equipo de TZ registrado como RW; excluir del país actual sin reasignación automática",
+    "confidence": "HIGH",
+    "suggested_country_code": "TZ",
+    "evidence": "matches=1; standings=0; competition=NBC Premier League 2025-2026; evidencia documental/deportiva directa en auditoría previa; categoria=club_pais_mal_asignado"
+  },
+  {
+    "team_id": "04982932-645e-4e6b-8342-212633e7707d",
+    "current_country_code": "RW",
+    "name": "Colombia",
+    "decision": "EXCLUDE",
+    "reason": "nombre exacto de país/selección, no de club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "evidencia documental/deportiva directa en auditoría previa; categoria=nombre_pais_seleccion"
+  },
+  {
+    "team_id": "55cfb687-809b-45f2-97c3-292f4f0b6b79",
+    "current_country_code": "RW",
+    "name": "COMOROS",
+    "decision": "EXCLUDE",
+    "reason": "nombre exacto de país/selección, no de club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "evidencia documental/deportiva directa en auditoría previa; categoria=nombre_pais_seleccion"
+  },
+  {
+    "team_id": "0ea8c37c-e6c8-4215-838b-3118960e1f42",
+    "current_country_code": "RW",
+    "name": "Croatia",
+    "decision": "EXCLUDE",
+    "reason": "nombre exacto de país/selección, no de club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "evidencia documental/deportiva directa en auditoría previa; categoria=nombre_pais_seleccion"
+  },
+  {
+    "team_id": "2a29c6d1-ed82-4068-87bc-c73a2a28c5f8",
+    "current_country_code": "RW",
+    "name": "Cuba",
+    "decision": "EXCLUDE",
+    "reason": "nombre exacto de país/selección, no de club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "source_document_id=ddf788d9-b7db-4010-aa0f-15db5f9729c4; evidencia documental/deportiva directa en auditoría previa; categoria=nombre_pais_seleccion"
+  },
+  {
+    "team_id": "954e4fa9-fc8b-49b0-b86e-db3ac23e0296",
+    "current_country_code": "RW",
+    "name": "EGYPT",
+    "decision": "EXCLUDE",
+    "reason": "nombre exacto de país/selección, no de club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "evidencia documental/deportiva directa en auditoría previa; categoria=nombre_pais_seleccion"
+  },
+  {
+    "team_id": "66e498e4-ff32-4cd8-9239-d698e3feb2c5",
+    "current_country_code": "RW",
+    "name": "ETHIOPIA",
+    "decision": "EXCLUDE",
+    "reason": "nombre exacto de país/selección, no de club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "evidencia documental/deportiva directa en auditoría previa; categoria=nombre_pais_seleccion"
+  },
+  {
+    "team_id": "19025136-5731-4173-8a19-e7eb7967016e",
+    "current_country_code": "RW",
+    "name": "FC Masar",
+    "decision": "EXCLUDE",
+    "reason": "club/equipo de EG registrado como RW; excluir del país actual sin reasignación automática",
+    "confidence": "HIGH",
+    "suggested_country_code": "EG",
+    "evidence": "matches=1; standings=1; competition=WCL FINAL 2026; evidencia documental/deportiva directa en auditoría previa; categoria=club_pais_mal_asignado"
+  },
+  {
+    "team_id": "d86e917a-2e32-4c43-bc82-002d71bd2e65",
+    "current_country_code": "RW",
+    "name": "FC SAN PEDRO",
+    "decision": "EXCLUDE",
+    "reason": "club/equipo de CI registrado como RW; excluir del país actual sin reasignación automática",
+    "confidence": "HIGH",
+    "suggested_country_code": "CI",
+    "evidence": "matches=4; standings=1; competition=CL 2026/27; evidencia documental/deportiva directa en auditoría previa; categoria=club_pais_mal_asignado"
+  },
+  {
+    "team_id": "5673a3b2-6c1f-4e8d-930b-58d89d529fc2",
+    "current_country_code": "RW",
+    "name": "FOUNTAIN GATE FC",
+    "decision": "EXCLUDE",
+    "reason": "club de TZ registrado como RW; excluir del país actual sin reasignación automática",
+    "confidence": "HIGH",
+    "suggested_country_code": "TZ",
+    "evidence": "matches=3; standings=0; competition=NBC PREMIER LEAGUE; evidencia documental/deportiva directa en auditoría previa; categoria=club_pais_mal_asignado"
+  },
+  {
+    "team_id": "5004a181-07c2-4ba2-9880-268d9b177b0c",
+    "current_country_code": "RW",
+    "name": "Gangan FC be Kindin",
+    "decision": "REVIEW",
+    "reason": "posible club guineano; confirmar país",
+    "confidence": "REVIEW",
+    "suggested_country_code": null,
+    "evidence": "source_document_id=315d4b6c-3312-44fb-bbdc-13c102a5ff62; evidencia documental/deportiva directa en auditoría previa; categoria=dudoso"
+  },
+  {
+    "team_id": "a62f4e38-a545-411f-8041-142f8c7cf0c6",
+    "current_country_code": "RW",
+    "name": "GARDE REPUBLICAINE (DJIBOUTI)",
+    "decision": "EXCLUDE",
+    "reason": "club/equipo de DJ registrado como RW; excluir del país actual sin reasignación automática",
+    "confidence": "HIGH",
+    "suggested_country_code": "DJ",
+    "evidence": "source_document_id=9f85e2a5-305a-4973-9826-79aa1e59a9e4; matches=1; standings=0; competition=CECAFA KAGAME CUP 2026; evidencia documental/deportiva directa en auditoría previa; categoria=club_pais_mal_asignado"
+  },
+  {
+    "team_id": "76d7be17-fee5-4dd6-acfb-0e46fa1f2a69",
+    "current_country_code": "RW",
+    "name": "GUINEA BISSAU",
+    "decision": "EXCLUDE",
+    "reason": "nombre exacto de país/selección, no de club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "source_document_id=58f0b010-a719-48d2-8846-91e928fc6dda; evidencia documental/deportiva directa en auditoría previa; categoria=nombre_pais_seleccion"
+  },
+  {
+    "team_id": "2a320f86-d7c9-4900-b090-719a058b9a03",
+    "current_country_code": "RW",
+    "name": "Haiti",
+    "decision": "EXCLUDE",
+    "reason": "nombre exacto de país/selección, no de club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "evidencia documental/deportiva directa en auditoría previa; categoria=nombre_pais_seleccion"
+  },
+  {
+    "team_id": "a4e2e152-2f59-4b8c-b984-45f46d0e6519",
+    "current_country_code": "RW",
+    "name": "HILAL ALSAHIL",
+    "decision": "EXCLUDE",
+    "reason": "club/equipo de SD registrado como RW; excluir del país actual sin reasignación automática",
+    "confidence": "HIGH",
+    "suggested_country_code": "SD",
+    "evidence": "source_document_id=1cdf87d9-a3fc-4065-a709-7089b88fcca0; matches=0; standings=0; evidencia documental/deportiva directa en auditoría previa; categoria=club_pais_mal_asignado"
+  },
+  {
+    "team_id": "f1d42603-6c8d-4ba5-8d62-85f018ab9fe4",
+    "current_country_code": "RW",
+    "name": "Honduras",
+    "decision": "EXCLUDE",
+    "reason": "nombre exacto de país/selección, no de club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "evidencia documental/deportiva directa en auditoría previa; categoria=nombre_pais_seleccion"
+  },
+  {
+    "team_id": "35016792-b6a6-418f-a5d6-4096de35261b",
+    "current_country_code": "RW",
+    "name": "Horoya AC",
+    "decision": "EXCLUDE",
+    "reason": "club/equipo de GN registrado como RW; excluir del país actual sin reasignación automática",
+    "confidence": "HIGH",
+    "suggested_country_code": "GN",
+    "evidence": "matches=3; standings=1; competition=CL 2026/27; evidencia documental/deportiva directa en auditoría previa; categoria=club_pais_mal_asignado"
+  },
+  {
+    "team_id": "f2cf4905-2b95-4a27-a33f-657430f1853c",
+    "current_country_code": "RW",
+    "name": "Italy",
+    "decision": "EXCLUDE",
+    "reason": "nombre exacto de país/selección, no de club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "evidencia documental/deportiva directa en auditoría previa; categoria=nombre_pais_seleccion"
+  },
+  {
+    "team_id": "728eb2e0-38ed-40ba-a6d5-9dfdd4b0d7c0",
+    "current_country_code": "RW",
+    "name": "Jamaica",
+    "decision": "EXCLUDE",
+    "reason": "nombre exacto de país/selección, no de club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "source_document_id=da9046e0-7010-4ef3-9e5d-09d71d8c5d2d; evidencia documental/deportiva directa en auditoría previa; categoria=nombre_pais_seleccion"
+  },
+  {
+    "team_id": "271152cc-977d-43ed-aa75-79f006f8cca8",
+    "current_country_code": "RW",
+    "name": "JKT TANZANIA",
+    "decision": "EXCLUDE",
+    "reason": "club/equipo de TZ registrado como RW; excluir del país actual sin reasignación automática",
+    "confidence": "HIGH",
+    "suggested_country_code": "TZ",
+    "evidence": "matches=1; standings=0; competition=NBC Premier League 2026/2027; evidencia documental/deportiva directa en auditoría previa; categoria=club_pais_mal_asignado"
+  },
+  {
+    "team_id": "c370221f-a39b-45e5-966a-369ca6cfff0b",
+    "current_country_code": "RW",
+    "name": "JS SAOURA",
+    "decision": "EXCLUDE",
+    "reason": "club de DZ registrado como RW; excluir del país actual sin reasignación automática",
+    "confidence": "HIGH",
+    "suggested_country_code": "DZ",
+    "evidence": "source_document_id=e9f7557c-f11e-42c3-8c4b-7427dafb5d5b; matches=1; standings=1; competition=TOTALENERGIES CAF CHAMPIONS LEAGUE 2026/27; evidencia documental/deportiva directa en auditoría previa; categoria=club_pais_mal_asignado"
+  },
+  {
+    "team_id": "5162b450-544f-41aa-b959-01c08e4c3ed0",
+    "current_country_code": "RW",
+    "name": "KAWEMPE MUSLIM LADIES FC",
+    "decision": "REVIEW",
+    "reason": "reasignación muy probable, pero sin documento/partido/clasificación enlazado directamente; requiere confirmación humana",
+    "confidence": "REVIEW",
+    "suggested_country_code": "UG",
+    "evidence": "matches=0; standings=0; sin documento/partido/clasificación enlazado directamente; categoria=club_pais_mal_asignado"
+  },
+  {
+    "team_id": "a1978477-6ccb-48db-a627-c922fc5af503",
+    "current_country_code": "RW",
+    "name": "KENYA POLICE BULLETS FC",
+    "decision": "EXCLUDE",
+    "reason": "club/equipo de KE registrado como RW; excluir del país actual sin reasignación automática",
+    "confidence": "HIGH",
+    "suggested_country_code": "KE",
+    "evidence": "matches=1; standings=1; competition=WCL 2024; evidencia documental/deportiva directa en auditoría previa; categoria=club_pais_mal_asignado"
+  },
+  {
+    "team_id": "f6c042a9-2c52-431f-bc8c-9f840507e650",
+    "current_country_code": "RW",
+    "name": "Kolombacla AS",
+    "decision": "REVIEW",
+    "reason": "posible club guineano (Kolombada?); confirmar país",
+    "confidence": "REVIEW",
+    "suggested_country_code": null,
+    "evidence": "source_document_id=315d4b6c-3312-44fb-bbdc-13c102a5ff62; evidencia documental/deportiva directa en auditoría previa; categoria=dudoso"
+  },
+  {
+    "team_id": "21851fec-969b-411f-9b78-8dd77eb25d81",
+    "current_country_code": "RW",
+    "name": "LEKIE FOOTBALL FILLES",
+    "decision": "REVIEW",
+    "reason": "reasignación muy probable, pero sin documento/partido/clasificación enlazado directamente; requiere confirmación humana",
+    "confidence": "REVIEW",
+    "suggested_country_code": "CM",
+    "evidence": "matches=0; standings=0; sin documento/partido/clasificación enlazado directamente; categoria=club_pais_mal_asignado"
+  },
+  {
+    "team_id": "ee5b63ad-bbba-4be4-b4c2-69c0734fe53b",
+    "current_country_code": "RW",
+    "name": "LESOTHO",
+    "decision": "EXCLUDE",
+    "reason": "nombre exacto de país/selección, no de club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "evidencia documental/deportiva directa en auditoría previa; categoria=nombre_pais_seleccion"
+  },
+  {
+    "team_id": "a078748b-6784-4ed0-a298-0480763ff731",
+    "current_country_code": "RW",
+    "name": "MADAGASCAR",
+    "decision": "EXCLUDE",
+    "reason": "nombre exacto de país/selección, no de club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "source_document_id=58f0b010-a719-48d2-8846-91e928fc6dda; evidencia documental/deportiva directa en auditoría previa; categoria=nombre_pais_seleccion"
+  },
+  {
+    "team_id": "de61a4bc-6c66-40c5-9dc0-f2a515e6a570",
+    "current_country_code": "RW",
+    "name": "Mamelodi Sundowns",
+    "decision": "EXCLUDE",
+    "reason": "club/equipo de ZA registrado como RW; excluir del país actual sin reasignación automática",
+    "confidence": "HIGH",
+    "suggested_country_code": "ZA",
+    "evidence": "matches=2; standings=1; competition=WCL FINAL 2026; evidencia documental/deportiva directa en auditoría previa; categoria=club_pais_mal_asignado"
+  },
+  {
+    "team_id": "4a535998-e975-42cf-bc0a-705e98c08d60",
+    "current_country_code": "RW",
+    "name": "Maroc",
+    "decision": "EXCLUDE",
+    "reason": "nombre exacto de país/selección, no de club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "evidencia documental/deportiva directa en auditoría previa; categoria=nombre_pais_seleccion"
+  },
+  {
+    "team_id": "0753329f-856a-48e6-89f9-1936e3357bb0",
+    "current_country_code": "RW",
+    "name": "MOGADISHU CC",
+    "decision": "EXCLUDE",
+    "reason": "club de SO registrado como RW; excluir del país actual sin reasignación automática",
+    "confidence": "HIGH",
+    "suggested_country_code": "SO",
+    "evidence": "source_document_id=f95db6c4-4ae4-4f52-b6d1-da6899dd96af; matches=0; standings=0; evidencia documental/deportiva directa en auditoría previa; categoria=club_pais_mal_asignado"
+  },
+  {
+    "team_id": "4884c1a6-282f-482d-abd4-40ffb723a50f",
+    "current_country_code": "RW",
+    "name": "MOZAMBIQUE",
+    "decision": "EXCLUDE",
+    "reason": "nombre exacto de país/selección, no de club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "evidencia documental/deportiva directa en auditoría previa; categoria=nombre_pais_seleccion"
+  },
+  {
+    "team_id": "f8f4c900-063f-4762-ab7c-867e0f1e7efb",
+    "current_country_code": "RW",
+    "name": "MTIBWA SUGAR",
+    "decision": "EXCLUDE",
+    "reason": "club/equipo de TZ registrado como RW; excluir del país actual sin reasignación automática",
+    "confidence": "HIGH",
+    "suggested_country_code": "TZ",
+    "evidence": "matches=1; standings=0; competition=NBC PREMIER LEAGUE; evidencia documental/deportiva directa en auditoría previa; categoria=club_pais_mal_asignado"
+  },
+  {
+    "team_id": "3a9e1753-c9e5-490e-893d-dddcba628dd4",
+    "current_country_code": "RW",
+    "name": "NAMIBIA",
+    "decision": "EXCLUDE",
+    "reason": "nombre exacto de país/selección, no de club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "evidencia documental/deportiva directa en auditoría previa; categoria=nombre_pais_seleccion"
+  },
+  {
+    "team_id": "1bdd8326-bc06-49ec-b397-64928da508f1",
+    "current_country_code": "RW",
+    "name": "New Zealand",
+    "decision": "EXCLUDE",
+    "reason": "nombre exacto de país/selección, no de club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "evidencia documental/deportiva directa en auditoría previa; categoria=nombre_pais_seleccion"
+  },
+  {
+    "team_id": "672a65da-1772-4ab3-8954-2668839dbf97",
+    "current_country_code": "RW",
+    "name": "NIGERIA",
+    "decision": "EXCLUDE",
+    "reason": "nombre exacto de país/selección, no de club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "evidencia documental/deportiva directa en auditoría previa; categoria=nombre_pais_seleccion"
+  },
+  {
+    "team_id": "61daad95-18d9-490f-b503-db69d0c58545",
+    "current_country_code": "RW",
+    "name": "Pyramids FC",
+    "decision": "EXCLUDE",
+    "reason": "club/equipo de EG registrado como RW; excluir del país actual sin reasignación automática",
+    "confidence": "HIGH",
+    "suggested_country_code": "EG",
+    "evidence": "matches=2; standings=1; competition=CL 2026/27; evidencia documental/deportiva directa en auditoría previa; categoria=club_pais_mal_asignado"
+  },
+  {
+    "team_id": "8b9b9676-aab2-4558-99f1-249ee3e05992",
+    "current_country_code": "RW",
+    "name": "Raja CA",
+    "decision": "EXCLUDE",
+    "reason": "club/equipo de MA registrado como RW; excluir del país actual sin reasignación automática",
+    "confidence": "HIGH",
+    "suggested_country_code": "MA",
+    "evidence": "matches=1; standings=0; competition=CC 2026/27; evidencia documental/deportiva directa en auditoría previa; categoria=club_pais_mal_asignado"
+  },
+  {
+    "team_id": "ea8f9204-2b86-4c77-b8ea-68b284d7ac2f",
+    "current_country_code": "RW",
+    "name": "Republic of Ireland",
+    "decision": "EXCLUDE",
+    "reason": "nombre exacto de país/selección, no de club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "evidencia documental/deportiva directa en auditoría previa; categoria=nombre_pais_seleccion"
+  },
+  {
+    "team_id": "61a6b75f-1592-4d37-8d2e-b4b1cb0db48f",
+    "current_country_code": "RW",
+    "name": "Romania",
+    "decision": "EXCLUDE",
+    "reason": "nombre exacto de país/selección, no de club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "evidencia documental/deportiva directa en auditoría previa; categoria=nombre_pais_seleccion"
+  },
+  {
+    "team_id": "a28d07dc-1d17-472e-879a-470aec4063de",
+    "current_country_code": "RW",
+    "name": "RS Berkane",
+    "decision": "EXCLUDE",
+    "reason": "club/equipo de MA registrado como RW; excluir del país actual sin reasignación automática",
+    "confidence": "HIGH",
+    "suggested_country_code": "MA",
+    "evidence": "matches=2; standings=1; competition=CL 2026/27; evidencia documental/deportiva directa en auditoría previa; categoria=club_pais_mal_asignado"
+  },
+  {
+    "team_id": "6b281265-abae-4697-b990-a68b975c13df",
+    "current_country_code": "RW",
+    "name": "Senegal",
+    "decision": "EXCLUDE",
+    "reason": "nombre exacto de país/selección, no de club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "evidencia documental/deportiva directa en auditoría previa; categoria=nombre_pais_seleccion"
+  },
+  {
+    "team_id": "8218a1b3-89f4-4830-a086-791f9f1f8a8a",
+    "current_country_code": "RW",
+    "name": "Serbia",
+    "decision": "EXCLUDE",
+    "reason": "nombre exacto de país/selección, no de club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "evidencia documental/deportiva directa en auditoría previa; categoria=nombre_pais_seleccion"
+  },
+  {
+    "team_id": "e16eecef-573e-4df6-9d31-57d30a91e902",
+    "current_country_code": "RW",
+    "name": "Simba QFC",
+    "decision": "EXCLUDE",
+    "reason": "club/equipo de TZ registrado como RW; excluir del país actual sin reasignación automática",
+    "confidence": "HIGH",
+    "suggested_country_code": "TZ",
+    "evidence": "source_document_id=8838bfe2-cd7d-4d48-9a33-433ae1352031; matches=1; standings=1; competition=WCL 2024; evidencia documental/deportiva directa en auditoría previa; categoria=club_pais_mal_asignado"
+  },
+  {
+    "team_id": "8dc8be48-5542-41bc-ad7b-fd9157802c0c",
+    "current_country_code": "RW",
+    "name": "Simba SC",
+    "decision": "EXCLUDE",
+    "reason": "club/equipo de TZ registrado como RW; excluir del país actual sin reasignación automática",
+    "confidence": "HIGH",
+    "suggested_country_code": "TZ",
+    "evidence": "matches=2; standings=1; competition=CL 2026/27; evidencia documental/deportiva directa en auditoría previa; categoria=club_pais_mal_asignado"
+  },
+  {
+    "team_id": "640e65fe-09bb-4364-b118-a067322dc41d",
+    "current_country_code": "RW",
+    "name": "Singida Black Stars FC",
+    "decision": "EXCLUDE",
+    "reason": "club/equipo de TZ registrado como RW; excluir del país actual sin reasignación automática",
+    "confidence": "HIGH",
+    "suggested_country_code": "TZ",
+    "evidence": "matches=1; standings=0; competition=CECAFA KAGAME CUP; evidencia documental/deportiva directa en auditoría previa; categoria=club_pais_mal_asignado"
+  },
+  {
+    "team_id": "5db203f6-f051-4f89-aa1f-48644045ae81",
+    "current_country_code": "RW",
+    "name": "Soar Academy",
+    "decision": "EXCLUDE",
+    "reason": "club/equipo de GN registrado como RW; excluir del país actual sin reasignación automática",
+    "confidence": "HIGH",
+    "suggested_country_code": "GN",
+    "evidence": "source_document_id=c638eb5c-06b7-4c17-8f0c-b9052cff89f9; matches=0; standings=0; evidencia documental/deportiva directa en auditoría previa; categoria=club_pais_mal_asignado"
+  },
+  {
+    "team_id": "8d026819-abac-430c-b990-e7a42574881d",
+    "current_country_code": "RW",
+    "name": "SOUTH SUDAN",
+    "decision": "EXCLUDE",
+    "reason": "nombre exacto de país/selección, no de club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "evidencia documental/deportiva directa en auditoría previa; categoria=nombre_pais_seleccion"
+  },
+  {
+    "team_id": "2257d573-6503-40bf-95ce-c0712fb18d5b",
+    "current_country_code": "RW",
+    "name": "Spain",
+    "decision": "EXCLUDE",
+    "reason": "nombre exacto de país/selección, no de club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "evidencia documental/deportiva directa en auditoría previa; categoria=nombre_pais_seleccion"
+  },
+  {
+    "team_id": "852aba64-d9cf-4e65-a4a9-4c08d848e4a6",
+    "current_country_code": "RW",
+    "name": "STAR SPORT ACADEMY",
+    "decision": "EXCLUDE",
+    "reason": "club de LR registrado como RW; excluir del país actual sin reasignación automática",
+    "confidence": "HIGH",
+    "suggested_country_code": "LR",
+    "evidence": "source_document_id=f2540188-e668-4692-98b7-ec8328e41f5c; matches=1; standings=1; competition=TOTALENERGIES CAF CHAMPIONS LEAGUE 2026/27; evidencia documental/deportiva directa en auditoría previa; categoria=club_pais_mal_asignado"
+  },
+  {
+    "team_id": "0af67541-3c06-4ac3-8756-4718e4cd9655",
+    "current_country_code": "RW",
+    "name": "SUDAN",
+    "decision": "EXCLUDE",
+    "reason": "nombre exacto de país/selección, no de club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "evidencia documental/deportiva directa en auditoría previa; categoria=nombre_pais_seleccion"
+  },
+  {
+    "team_id": "feffc08f-2cab-4101-b95d-c99820344022",
+    "current_country_code": "RW",
+    "name": "TANZANIA",
+    "decision": "EXCLUDE",
+    "reason": "nombre exacto de país/selección, no de club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "evidencia documental/deportiva directa en auditoría previa; categoria=nombre_pais_seleccion"
+  },
+  {
+    "team_id": "5ef9c18c-04e7-4db8-a1d5-850f93256141",
+    "current_country_code": "RW",
+    "name": "TUNISIA",
+    "decision": "EXCLUDE",
+    "reason": "nombre exacto de país/selección, no de club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "source_document_id=87ba76bd-e249-41cc-a237-592a32ace0e4; evidencia documental/deportiva directa en auditoría previa; categoria=nombre_pais_seleccion"
+  },
+  {
+    "team_id": "0494eae4-3699-4f39-afcd-244815288cd8",
+    "current_country_code": "RW",
+    "name": "UGANDA",
+    "decision": "EXCLUDE",
+    "reason": "nombre exacto de país/selección, no de club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "evidencia documental/deportiva directa en auditoría previa; categoria=nombre_pais_seleccion"
+  },
+  {
+    "team_id": "a217f056-c32f-453e-aab0-25ec8540ce7a",
+    "current_country_code": "RW",
+    "name": "Uzbekistan",
+    "decision": "EXCLUDE",
+    "reason": "nombre exacto de país/selección, no de club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "evidencia documental/deportiva directa en auditoría previa; categoria=nombre_pais_seleccion"
+  },
+  {
+    "team_id": "936469c5-5be4-436c-a931-6b9adb07cfad",
+    "current_country_code": "RW",
+    "name": "Vietnam",
+    "decision": "EXCLUDE",
+    "reason": "nombre exacto de país/selección, no de club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "evidencia documental/deportiva directa en auditoría previa; categoria=nombre_pais_seleccion"
+  },
+  {
+    "team_id": "f2cd39a0-6bd9-49ce-a250-9f7959c02274",
+    "current_country_code": "RW",
+    "name": "VIPERS SC (UGANDA)",
+    "decision": "EXCLUDE",
+    "reason": "club/equipo de UG registrado como RW; excluir del país actual sin reasignación automática",
+    "confidence": "HIGH",
+    "suggested_country_code": "UG",
+    "evidence": "source_document_id=9f85e2a5-305a-4973-9826-79aa1e59a9e4; matches=5; standings=0; competition=CECAFA KAGAME CUP; evidencia documental/deportiva directa en auditoría previa; categoria=club_pais_mal_asignado"
+  },
+  {
+    "team_id": "0392674f-ce02-4356-b295-18c86c0697d3",
+    "current_country_code": "RW",
+    "name": "WELWALO ADIGRAT UNIVERSITY SC",
+    "decision": "EXCLUDE",
+    "reason": "club/equipo de ET registrado como RW; excluir del país actual sin reasignación automática",
+    "confidence": "HIGH",
+    "suggested_country_code": "ET",
+    "evidence": "source_document_id=1cdf87d9-a3fc-4065-a709-7089b88fcca0; matches=0; standings=0; evidencia documental/deportiva directa en auditoría previa; categoria=club_pais_mal_asignado"
+  },
+  {
+    "team_id": "c0d56e97-1d3b-490a-b640-3369acecca1b",
+    "current_country_code": "RW",
+    "name": "YOUNG AFRICANS",
+    "decision": "EXCLUDE",
+    "reason": "club de TZ registrado como RW; excluir del país actual sin reasignación automática",
+    "confidence": "HIGH",
+    "suggested_country_code": "TZ",
+    "evidence": "matches=3; standings=0; competition=CAF Champions League 2026/27; evidencia documental/deportiva directa en auditoría previa; categoria=club_pais_mal_asignado"
+  },
+  {
+    "team_id": "889c77a7-349e-4fd8-ab3d-c3a13d4b1712",
+    "current_country_code": "TG",
+    "name": "AGIR DE GUIBEROUA",
+    "decision": "EXCLUDE",
+    "reason": "club/equipo de CI registrado como TG; excluir del país actual sin reasignación automática",
+    "confidence": "HIGH",
+    "suggested_country_code": "CI",
+    "evidence": "source_document_id=2451d6dc-8747-4cfc-b21e-a8eb8713254f; matches=1; standings=0; competition=LIGUE 2; evidencia documental/deportiva directa en auditoría previa; categoria=club_pais_mal_asignado"
+  },
+  {
+    "team_id": "368df7f8-a394-4e25-8572-171123a2ec5e",
+    "current_country_code": "TG",
+    "name": "ASEC MIMOSAS",
+    "decision": "EXCLUDE",
+    "reason": "club/equipo de CI registrado como TG; excluir del país actual sin reasignación automática",
+    "confidence": "HIGH",
+    "suggested_country_code": "CI",
+    "evidence": "matches=5; standings=0; competition=LIGUE 1; evidencia documental/deportiva directa en auditoría previa; categoria=club_pais_mal_asignado"
+  },
+  {
+    "team_id": "9e201c53-dee1-4b94-b28a-85bfadaa8ab5",
+    "current_country_code": "TG",
+    "name": "BENIN",
+    "decision": "EXCLUDE",
+    "reason": "nombre exacto de país/selección, no de club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "evidencia documental/deportiva directa en auditoría previa; categoria=nombre_pais_seleccion"
+  },
+  {
+    "team_id": "36a4c256-9dac-4e11-8d85-dbc0ae165f9e",
+    "current_country_code": "TG",
+    "name": "BOUAKE FC",
+    "decision": "EXCLUDE",
+    "reason": "club/equipo de CI registrado como TG; excluir del país actual sin reasignación automática",
+    "confidence": "HIGH",
+    "suggested_country_code": "CI",
+    "evidence": "matches=1; standings=0; competition=LIGUE 1; evidencia documental/deportiva directa en auditoría previa; categoria=club_pais_mal_asignado"
+  },
+  {
+    "team_id": "c8a1f614-dcb4-4084-a862-e08136398d6d",
+    "current_country_code": "TG",
+    "name": "Club Sportif Sfaxien",
+    "decision": "REVIEW",
+    "reason": "reasignación muy probable, pero sin documento/partido/clasificación enlazado directamente; requiere confirmación humana",
+    "confidence": "REVIEW",
+    "suggested_country_code": "TN",
+    "evidence": "matches=0; standings=0; sin documento/partido/clasificación enlazado directamente; categoria=club_pais_mal_asignado"
+  },
+  {
+    "team_id": "6b1d7639-9e84-48d6-9d11-d8be21f86e92",
+    "current_country_code": "TG",
+    "name": "CO KORHOGO",
+    "decision": "EXCLUDE",
+    "reason": "club/equipo de CI registrado como TG; excluir del país actual sin reasignación automática",
+    "confidence": "HIGH",
+    "suggested_country_code": "CI",
+    "evidence": "matches=2; standings=0; competition=Coupe Nationale; evidencia documental/deportiva directa en auditoría previa; categoria=club_pais_mal_asignado"
+  },
+  {
+    "team_id": "523940cd-23a3-431d-8726-8ac759d489b1",
+    "current_country_code": "TG",
+    "name": "Côte d'Ivoire",
+    "decision": "EXCLUDE",
+    "reason": "nombre exacto de país/selección, no de club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "evidencia documental/deportiva directa en auditoría previa; categoria=nombre_pais_seleccion"
+  },
+  {
+    "team_id": "e828ce23-5134-4331-adf6-f29290ac13b7",
+    "current_country_code": "TG",
+    "name": "DJOLIBA AC",
+    "decision": "EXCLUDE",
+    "reason": "club/equipo de ML registrado como TG; excluir del país actual sin reasignación automática",
+    "confidence": "HIGH",
+    "suggested_country_code": "ML",
+    "evidence": "matches=2; standings=0; competition=CHAMPIONNAT PROFESSIONNEL DE LIGUE 1 ORANGE; evidencia documental/deportiva directa en auditoría previa; categoria=club_pais_mal_asignado"
+  },
+  {
+    "team_id": "9ffadfb2-6f7f-40c1-b241-76beca651e55",
+    "current_country_code": "TG",
+    "name": "Enugu Rangers",
+    "decision": "EXCLUDE",
+    "reason": "club/equipo de NG registrado como TG; excluir del país actual sin reasignación automática",
+    "confidence": "HIGH",
+    "suggested_country_code": "NG",
+    "evidence": "source_document_id=f29b27d1-0f93-40c4-bfab-55e3d66254fd; matches=1; standings=0; competition=CAF Champions League; evidencia documental/deportiva directa en auditoría previa; categoria=club_pais_mal_asignado"
+  },
+  {
+    "team_id": "029a7ca4-80b9-4a49-8ca5-a4889a4220a9",
+    "current_country_code": "TG",
+    "name": "ES AGBOVILLE",
+    "decision": "EXCLUDE",
+    "reason": "club/equipo de CI registrado como TG; excluir del país actual sin reasignación automática",
+    "confidence": "HIGH",
+    "suggested_country_code": "CI",
+    "evidence": "matches=4; standings=0; competition=LIGUE 1; evidencia documental/deportiva directa en auditoría previa; categoria=club_pais_mal_asignado"
+  },
+  {
+    "team_id": "ad0c2d18-2f89-42dd-81d8-27cdf502746c",
+    "current_country_code": "TG",
+    "name": "ES BINGERVILLE",
+    "decision": "EXCLUDE",
+    "reason": "club/equipo de CI registrado como TG; excluir del país actual sin reasignación automática",
+    "confidence": "HIGH",
+    "suggested_country_code": "CI",
+    "evidence": "matches=2; standings=0; competition=LIGUE 2; evidencia documental/deportiva directa en auditoría previa; categoria=club_pais_mal_asignado"
+  },
+  {
+    "team_id": "623fc15b-4346-45b9-aa54-e8b346578332",
+    "current_country_code": "TG",
+    "name": "E.S. Yimbaya",
+    "decision": "EXCLUDE",
+    "reason": "club/equipo de GN registrado como TG; excluir del país actual sin reasignación automática",
+    "confidence": "HIGH",
+    "suggested_country_code": "GN",
+    "evidence": "source_document_id=9b9111c1-6d0a-4e70-9eee-55b0020c2fe3; matches=0; standings=0; evidencia documental/deportiva directa en auditoría previa; categoria=club_pais_mal_asignado"
+  },
+  {
+    "team_id": "4e854f54-3516-4e25-b57a-35e8dd7fa3f2",
+    "current_country_code": "TG",
+    "name": "GABON",
+    "decision": "EXCLUDE",
+    "reason": "nombre exacto de país/selección, no de club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "evidencia documental/deportiva directa en auditoría previa; categoria=nombre_pais_seleccion"
+  },
+  {
+    "team_id": "34ceca4c-6f24-4a7e-977b-e128ecfc006e",
+    "current_country_code": "TG",
+    "name": "Horo Ya Athletic club",
+    "decision": "EXCLUDE",
+    "reason": "club/equipo de GN registrado como TG; excluir del país actual sin reasignación automática",
+    "confidence": "HIGH",
+    "suggested_country_code": "GN",
+    "evidence": "source_document_id=9b9111c1-6d0a-4e70-9eee-55b0020c2fe3; matches=0; standings=0; evidencia documental/deportiva directa en auditoría previa; categoria=club_pais_mal_asignado"
+  },
+  {
+    "team_id": "22dd6630-3738-47f6-9f38-a09821c387d2",
+    "current_country_code": "TG",
+    "name": "JS Pobè",
+    "decision": "EXCLUDE",
+    "reason": "club/equipo de BJ registrado como TG; excluir del país actual sin reasignación automática",
+    "confidence": "HIGH",
+    "suggested_country_code": "BJ",
+    "evidence": "source_document_id=6cb9e982-3c97-4468-a6db-f1ecee356cb4; matches=1; standings=1; competition=D1 Bénin; evidencia documental/deportiva directa en auditoría previa; categoria=club_pais_mal_asignado"
+  },
+  {
+    "team_id": "810f84c6-c51e-43d6-a803-5d6a6bdd9afb",
+    "current_country_code": "TG",
+    "name": "Kenya",
+    "decision": "EXCLUDE",
+    "reason": "nombre exacto de país/selección, no de club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "evidencia documental/deportiva directa en auditoría previa; categoria=nombre_pais_seleccion"
+  },
+  {
+    "team_id": "ecb18093-c331-40ca-803d-7e9d723d01a8",
+    "current_country_code": "TG",
+    "name": "LANFIARA SPORT",
+    "decision": "EXCLUDE",
+    "reason": "club/equipo de CI registrado como TG; excluir del país actual sin reasignación automática",
+    "confidence": "HIGH",
+    "suggested_country_code": "CI",
+    "evidence": "source_document_id=2451d6dc-8747-4cfc-b21e-a8eb8713254f; matches=1; standings=0; competition=LIGUE 2; evidencia documental/deportiva directa en auditoría previa; categoria=club_pais_mal_asignado"
+  },
+  {
+    "team_id": "8c4eab29-1ed6-446a-ae42-c99362f90906",
+    "current_country_code": "TG",
+    "name": "LYS SASSANDRA",
+    "decision": "EXCLUDE",
+    "reason": "club/equipo de CI registrado como TG; excluir del país actual sin reasignación automática",
+    "confidence": "HIGH",
+    "suggested_country_code": "CI",
+    "evidence": "source_document_id=5a5ca275-9866-4466-bd7d-fab71a7dfb75; matches=2; standings=0; competition=LIGUE 2; evidencia documental/deportiva directa en auditoría previa; categoria=club_pais_mal_asignado"
+  },
+  {
+    "team_id": "7b7eec5f-bbb5-4a04-a2bd-e9e620d95eb7",
+    "current_country_code": "TG",
+    "name": "Mali",
+    "decision": "EXCLUDE",
+    "reason": "nombre exacto de país/selección, no de club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "evidencia documental/deportiva directa en auditoría previa; categoria=nombre_pais_seleccion"
+  },
+  {
+    "team_id": "9ed009c9-f282-4457-9939-9d534c31e944",
+    "current_country_code": "TG",
+    "name": "Morocco",
+    "decision": "EXCLUDE",
+    "reason": "nombre exacto de país/selección, no de club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "evidencia documental/deportiva directa en auditoría previa; categoria=nombre_pais_seleccion"
+  },
+  {
+    "team_id": "6d64ee71-367d-4569-9642-d98843091981",
+    "current_country_code": "TG",
+    "name": "Mouloudia",
+    "decision": "EXCLUDE",
+    "reason": "club/equipo de DZ registrado como TG; excluir del país actual sin reasignación automática",
+    "confidence": "HIGH",
+    "suggested_country_code": "DZ",
+    "evidence": "source_document_id=f29b27d1-0f93-40c4-bfab-55e3d66254fd; matches=1; standings=0; competition=CAF Champions League; evidencia documental/deportiva directa en auditoría previa; categoria=club_pais_mal_asignado"
+  },
+  {
+    "team_id": "dc670925-4d75-447c-90f7-ff9141137185",
+    "current_country_code": "TG",
+    "name": "NOUR FC",
+    "decision": "EXCLUDE",
+    "reason": "club/equipo de CI registrado como TG; excluir del país actual sin reasignación automática",
+    "confidence": "HIGH",
+    "suggested_country_code": "CI",
+    "evidence": "matches=2; standings=0; competition=LIGUE 2; evidencia documental/deportiva directa en auditoría previa; categoria=club_pais_mal_asignado"
+  },
+  {
+    "team_id": "311d6368-cc5e-44fc-8b5e-cbb04ebc4907",
+    "current_country_code": "TG",
+    "name": "OFC ADIAKE",
+    "decision": "EXCLUDE",
+    "reason": "club/equipo de CI registrado como TG; excluir del país actual sin reasignación automática",
+    "confidence": "HIGH",
+    "suggested_country_code": "CI",
+    "evidence": "matches=3; standings=0; competition=LIGUE 1; evidencia documental/deportiva directa en auditoría previa; categoria=club_pais_mal_asignado"
+  },
+  {
+    "team_id": "738806c6-ce62-4b85-8c63-2a4ee16d6b25",
+    "current_country_code": "TG",
+    "name": "PLATEAU SOA",
+    "decision": "EXCLUDE",
+    "reason": "club de CI registrado como TG; excluir del país actual sin reasignación automática",
+    "confidence": "HIGH",
+    "suggested_country_code": "CI",
+    "evidence": "source_document_id=b10a95da-5e73-4b0e-99e9-535df18113ec; matches=1; standings=0; competition=LIGUE 1; evidencia documental/deportiva directa en auditoría previa; categoria=club_pais_mal_asignado"
+  },
+  {
+    "team_id": "c6ee0485-a1fd-40a6-904e-733b0651169c",
+    "current_country_code": "TG",
+    "name": "Racing Club Abidjan",
+    "decision": "REVIEW",
+    "reason": "reasignación muy probable, pero sin documento/partido/clasificación enlazado directamente; requiere confirmación humana",
+    "confidence": "REVIEW",
+    "suggested_country_code": "CI",
+    "evidence": "matches=0; standings=0; sin documento/partido/clasificación enlazado directamente; categoria=club_pais_mal_asignado"
+  },
+  {
+    "team_id": "d0097543-3a5a-4c52-bfb5-e319ff2c6b09",
+    "current_country_code": "TG",
+    "name": "RANGERS INTERNATIONAL FC, ENUGU",
+    "decision": "EXCLUDE",
+    "reason": "club/equipo de NG registrado como TG; excluir del país actual sin reasignación automática",
+    "confidence": "HIGH",
+    "suggested_country_code": "NG",
+    "evidence": "matches=1; standings=0; competition=TOTALENERGIES CAF CHAMPIONS LEAGUE 2026/27; evidencia documental/deportiva directa en auditoría previa; categoria=club_pais_mal_asignado"
+  },
+  {
+    "team_id": "fb360a0d-e6ef-4db1-b80c-aa7e3933ec1b",
+    "current_country_code": "TG",
+    "name": "SELECTION LIGUE CENTRALE DE FOOTBALL",
+    "decision": "EXCLUDE",
+    "reason": "selección de liga regional (MIXX Challenge U17), no club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "source_document_id=7eb77166-1102-424e-8ddb-a3103d10d1e0; evidencia documental/deportiva directa en auditoría previa; categoria=seleccion_regional"
+  },
+  {
+    "team_id": "185723b5-da43-4bd9-9da5-ec2bd1d7fb25",
+    "current_country_code": "TG",
+    "name": "SELECTION LIGUE DE FOOTBALL LOME GOLFE",
+    "decision": "EXCLUDE",
+    "reason": "selección de liga regional (MIXX Challenge U17), no club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "source_document_id=7eb77166-1102-424e-8ddb-a3103d10d1e0; evidencia documental/deportiva directa en auditoría previa; categoria=seleccion_regional"
+  },
+  {
+    "team_id": "a37ea8cb-0e42-418a-983b-9529c7141c56",
+    "current_country_code": "TG",
+    "name": "SELECTION LIGUE DE FOOTBALL PLATEAU EST",
+    "decision": "EXCLUDE",
+    "reason": "selección de liga regional (MIXX Challenge U17), no club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "source_document_id=b2ed17e7-5a41-4c5d-abde-35b80f8716d3; evidencia documental/deportiva directa en auditoría previa; categoria=seleccion_regional"
+  },
+  {
+    "team_id": "82e1ad75-4ceb-4458-9750-dfd3f3538f54",
+    "current_country_code": "TG",
+    "name": "SELECTION LIGUE DE FOOTBALL SAVANE 1",
+    "decision": "EXCLUDE",
+    "reason": "selección de liga regional (MIXX Challenge U17), no club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "source_document_id=a4739da0-bb0e-4ab2-9d14-c1db6ceeef73; evidencia documental/deportiva directa en auditoría previa; categoria=seleccion_regional"
+  },
+  {
+    "team_id": "0118e9a4-3038-427e-9eae-fc73a496f2a6",
+    "current_country_code": "TG",
+    "name": "SELECTION LIGUE DE FOOTBALL SAVANE 2",
+    "decision": "EXCLUDE",
+    "reason": "selección de liga regional (MIXX Challenge U17), no club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "source_document_id=a1e8b85a-87b1-40a8-9994-d13db43bbcdc; evidencia documental/deportiva directa en auditoría previa; categoria=seleccion_regional"
+  },
+  {
+    "team_id": "965ad820-e426-45e0-b4e3-e75f00fd2aa3",
+    "current_country_code": "TG",
+    "name": "SELECTION LIGUE KARA",
+    "decision": "EXCLUDE",
+    "reason": "selección de liga regional (MIXX Challenge U17), no club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "source_document_id=a1e8b85a-87b1-40a8-9994-d13db43bbcdc; evidencia documental/deportiva directa en auditoría previa; categoria=seleccion_regional"
+  },
+  {
+    "team_id": "2ea539e0-b2e2-417e-b2bf-88b470aa78df",
+    "current_country_code": "TG",
+    "name": "SELECTION LIGUE KARA DE FOOTBALL",
+    "decision": "EXCLUDE",
+    "reason": "selección de liga regional (MIXX Challenge U17), no club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "source_document_id=b2ed17e7-5a41-4c5d-abde-35b80f8716d3; evidencia documental/deportiva directa en auditoría previa; categoria=seleccion_regional"
+  },
+  {
+    "team_id": "37365478-4384-4821-88f6-a74d30793e53",
+    "current_country_code": "TG",
+    "name": "SELECTION LIGUE KARA DE FOOTBALL 1",
+    "decision": "EXCLUDE",
+    "reason": "selección de liga regional (MIXX Challenge U17), no club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "evidencia documental/deportiva directa en auditoría previa; categoria=seleccion_regional"
+  },
+  {
+    "team_id": "2cc553aa-a4d8-48fd-9c77-856f0e4a7beb",
+    "current_country_code": "TG",
+    "name": "SIERRA LEONE",
+    "decision": "EXCLUDE",
+    "reason": "nombre exacto de país/selección, no de club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "evidencia documental/deportiva directa en auditoría previa; categoria=nombre_pais_seleccion"
+  },
+  {
+    "team_id": "0b156cc0-5cd8-4f4a-9148-cb0f98a41743",
+    "current_country_code": "TG",
+    "name": "SOUTH AFRICA",
+    "decision": "EXCLUDE",
+    "reason": "nombre exacto de país/selección, no de club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "evidencia documental/deportiva directa en auditoría previa; categoria=nombre_pais_seleccion"
+  },
+  {
+    "team_id": "d80f4c6b-5b59-4ca3-83d6-0f03e6cd2dc9",
+    "current_country_code": "TG",
+    "name": "STADE D'ABIDJAN",
+    "decision": "EXCLUDE",
+    "reason": "club/equipo de CI registrado como TG; excluir del país actual sin reasignación automática",
+    "confidence": "HIGH",
+    "suggested_country_code": "CI",
+    "evidence": "matches=3; standings=0; competition=LIGUE 1; evidencia documental/deportiva directa en auditoría previa; categoria=club_pais_mal_asignado"
+  },
+  {
+    "team_id": "d11410a0-3260-4537-bba3-b656965d0e3f",
+    "current_country_code": "TG",
+    "name": "STELLA CLUB D'ADJAME",
+    "decision": "EXCLUDE",
+    "reason": "club/equipo de CI registrado como TG; excluir del país actual sin reasignación automática",
+    "confidence": "HIGH",
+    "suggested_country_code": "CI",
+    "evidence": "matches=3; standings=0; competition=LIGUE 1; evidencia documental/deportiva directa en auditoría previa; categoria=club_pais_mal_asignado"
+  },
+  {
+    "team_id": "d0189159-f779-426e-9355-70466790de0f",
+    "current_country_code": "TG",
+    "name": "TOGO",
+    "decision": "EXCLUDE",
+    "reason": "nombre exacto de país/selección, no de club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "evidencia documental/deportiva directa en auditoría previa; categoria=nombre_pais_seleccion"
+  },
+  {
+    "team_id": "b696d90c-2477-494b-8258-a8bb3dd0ced7",
+    "current_country_code": "TG",
+    "name": "ZAMBIA",
+    "decision": "EXCLUDE",
+    "reason": "nombre exacto de país/selección, no de club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "evidencia documental/deportiva directa en auditoría previa; categoria=nombre_pais_seleccion"
+  },
+  {
+    "team_id": "11588704-e855-4f7d-9219-2165d70ca7a2",
+    "current_country_code": "ZA",
+    "name": "BDF XI",
+    "decision": "EXCLUDE",
+    "reason": "club/equipo de BW registrado como ZA; excluir del país actual sin reasignación automática",
+    "confidence": "HIGH",
+    "suggested_country_code": "BW",
+    "evidence": "source_document_id=80ac7add-02a4-48e9-9c23-867250d1e709; matches=1; standings=1; competition=FNB Premiership; evidencia documental/deportiva directa en auditoría previa; categoria=club_pais_mal_asignado"
+  },
+  {
+    "team_id": "d6bfeb91-84de-4be5-994a-1826bdf3d674",
+    "current_country_code": "ZA",
+    "name": "Enesia FC",
+    "decision": "EXCLUDE",
+    "reason": "club/equipo de BW registrado como ZA; excluir del país actual sin reasignación automática",
+    "confidence": "HIGH",
+    "suggested_country_code": "BW",
+    "evidence": "matches=2; standings=1; competition=FNB Premiership; evidencia documental/deportiva directa en auditoría previa; categoria=club_pais_mal_asignado"
+  },
+  {
+    "team_id": "c716d7de-d790-4941-89fc-08169beb6217",
+    "current_country_code": "ZA",
+    "name": "NICO UNITED",
+    "decision": "EXCLUDE",
+    "reason": "club/equipo de BW registrado como ZA; excluir del país actual sin reasignación automática",
+    "confidence": "HIGH",
+    "suggested_country_code": "BW",
+    "evidence": "source_document_id=ca4f12e6-95b2-49d8-ae6c-613722498fd8; matches=1; standings=1; competition=FNB Premiership; evidencia documental/deportiva directa en auditoría previa; categoria=club_pais_mal_asignado"
+  },
+  {
+    "team_id": "3c2eaaa9-c182-44cf-b5d8-c5cfc9d41d8a",
+    "current_country_code": "ZA",
+    "name": "Police XI",
+    "decision": "EXCLUDE",
+    "reason": "club/equipo de BW registrado como ZA; excluir del país actual sin reasignación automática",
+    "confidence": "HIGH",
+    "suggested_country_code": "BW",
+    "evidence": "source_document_id=ecb2b7c9-ff8b-477d-8b81-90b02ad8ee72; matches=1; standings=0; competition=FNB Premiership; evidencia documental/deportiva directa en auditoría previa; categoria=club_pais_mal_asignado"
+  },
+  {
+    "team_id": "8d913083-47cb-45d1-8231-0276f867d58b",
+    "current_country_code": "ZA",
+    "name": "PORA PORA",
+    "decision": "EXCLUDE",
+    "reason": "club/equipo de BW registrado como ZA; excluir del país actual sin reasignación automática",
+    "confidence": "HIGH",
+    "suggested_country_code": "BW",
+    "evidence": "source_document_id=8ffddcc5-6f56-43e0-8bbc-81e7a17187dc; matches=1; standings=0; competition=FNB Premisership; evidencia documental/deportiva directa en auditoría previa; categoria=club_pais_mal_asignado"
+  },
+  {
+    "team_id": "c74b5f32-2837-4912-9b12-3154a24a97e1",
+    "current_country_code": "ZA",
+    "name": "TONOTA FC",
+    "decision": "EXCLUDE",
+    "reason": "club/equipo de BW registrado como ZA; excluir del país actual sin reasignación automática",
+    "confidence": "HIGH",
+    "suggested_country_code": "BW",
+    "evidence": "source_document_id=ca4f12e6-95b2-49d8-ae6c-613722498fd8; matches=1; standings=1; competition=FNB Premiership; evidencia documental/deportiva directa en auditoría previa; categoria=club_pais_mal_asignado"
+  },
+  {
+    "team_id": "08dc5126-bcd5-4bff-8d1a-60061bbd1ed5",
+    "current_country_code": "ZA",
+    "name": "TOWNSHIP ROLLERS F.C.",
+    "decision": "EXCLUDE",
+    "reason": "club/equipo de BW registrado como ZA; excluir del país actual sin reasignación automática",
+    "confidence": "HIGH",
+    "suggested_country_code": "BW",
+    "evidence": "source_document_id=8ffddcc5-6f56-43e0-8bbc-81e7a17187dc; matches=1; standings=0; competition=FNB Premisership; evidencia documental/deportiva directa en auditoría previa; categoria=club_pais_mal_asignado"
+  },
+  {
+    "team_id": "4f7b6444-d6e3-4da2-9ed3-a355d712ec77",
+    "current_country_code": "ZM",
+    "name": "AZAM FC",
+    "decision": "EXCLUDE",
+    "reason": "club/equipo de TZ registrado como ZM; excluir del país actual sin reasignación automática",
+    "confidence": "HIGH",
+    "suggested_country_code": "TZ",
+    "evidence": "matches=5; standings=1; competition=CC 2026/27; evidencia documental/deportiva directa en auditoría previa; categoria=club_pais_mal_asignado"
+  },
+  {
+    "team_id": "9a681b49-1d2d-4ca6-9a76-67740fc5673f",
+    "current_country_code": "ZM",
+    "name": "GEITA GOLD FC",
+    "decision": "EXCLUDE",
+    "reason": "club/equipo de TZ registrado como ZM; excluir del país actual sin reasignación automática",
+    "confidence": "HIGH",
+    "suggested_country_code": "TZ",
+    "evidence": "source_document_id=60725e14-5ca9-49a3-b2f9-24a66836a62f; matches=1; standings=0; competition=NBC Premier League 2026/2027; evidencia documental/deportiva directa en auditoría previa; categoria=club_pais_mal_asignado"
+  },
+  {
+    "team_id": "dc79c002-a6ff-4c3f-ba9b-c5edb1f9cc58",
+    "current_country_code": "ZM",
+    "name": "Mbeya City Council",
+    "decision": "EXCLUDE",
+    "reason": "club/equipo de TZ registrado como ZM; excluir del país actual sin reasignación automática",
+    "confidence": "HIGH",
+    "suggested_country_code": "TZ",
+    "evidence": "source_document_id=caeb8912-e000-4afc-a58f-33bdd436cb34; matches=1; standings=1; competition=NBC PREMIER LEAGUE; evidencia documental/deportiva directa en auditoría previa; categoria=club_pais_mal_asignado"
+  },
+  {
+    "team_id": "2c3b446d-bb4d-4746-a957-46cf4eb32156",
+    "current_country_code": "ZM",
+    "name": "MBEYA CITY FOOTBALL CLUB",
+    "decision": "EXCLUDE",
+    "reason": "club/equipo de TZ registrado como ZM; excluir del país actual sin reasignación automática",
+    "confidence": "HIGH",
+    "suggested_country_code": "TZ",
+    "evidence": "source_document_id=818cd0d4-c8c3-4690-8577-abafe49560cd; matches=1; standings=0; competition=NBC PREMIER LEAGUE; evidencia documental/deportiva directa en auditoría previa; categoria=club_pais_mal_asignado"
+  },
+  {
+    "team_id": "8610aaf9-6ca2-49f5-b03b-ba92674886f2",
+    "current_country_code": "ZM",
+    "name": "NAMUNGO FC",
+    "decision": "EXCLUDE",
+    "reason": "club/equipo de TZ registrado como ZM; excluir del país actual sin reasignación automática",
+    "confidence": "HIGH",
+    "suggested_country_code": "TZ",
+    "evidence": "matches=2; standings=0; competition=NBC Premier League 2026/2027; evidencia documental/deportiva directa en auditoría previa; categoria=club_pais_mal_asignado"
+  },
+  {
+    "team_id": "7b0a21bd-8729-4590-b0ba-63accd911d09",
+    "current_country_code": "ZM",
+    "name": "PAMBA SC",
+    "decision": "EXCLUDE",
+    "reason": "club/equipo de TZ registrado como ZM; excluir del país actual sin reasignación automática",
+    "confidence": "HIGH",
+    "suggested_country_code": "TZ",
+    "evidence": "matches=1; standings=1; competition=NBC Premier League 2026/2027; evidencia documental/deportiva directa en auditoría previa; categoria=club_pais_mal_asignado"
+  },
+  {
+    "team_id": "b2912aa7-3777-44ca-a438-263d9192e1e9",
+    "current_country_code": "ZM",
+    "name": "SIMBA SPORTS CLUB",
+    "decision": "EXCLUDE",
+    "reason": "club/equipo de TZ registrado como ZM; excluir del país actual sin reasignación automática",
+    "confidence": "HIGH",
+    "suggested_country_code": "TZ",
+    "evidence": "matches=1; standings=1; competition=NBC Premier League 2026/2027; evidencia documental/deportiva directa en auditoría previa; categoria=club_pais_mal_asignado"
+  },
+  {
+    "team_id": "75c41c3b-35ab-4816-a874-a4114ff0eba0",
+    "current_country_code": "ZM",
+    "name": "Singida NBC",
+    "decision": "EXCLUDE",
+    "reason": "club/equipo de TZ registrado como ZM; excluir del país actual sin reasignación automática",
+    "confidence": "HIGH",
+    "suggested_country_code": "TZ",
+    "evidence": "source_document_id=caeb8912-e000-4afc-a58f-33bdd436cb34; matches=1; standings=1; competition=NBC PREMIER LEAGUE; evidencia documental/deportiva directa en auditoría previa; categoria=club_pais_mal_asignado"
+  },
+  {
+    "team_id": "d99a1158-b970-420e-8272-aa9bb1942b05",
+    "current_country_code": "ZM",
+    "name": "SPORTS CLUB",
+    "decision": "REVIEW",
+    "reason": "nombre genérico; la evidencia no permite distinguir club real de placeholder",
+    "confidence": "REVIEW",
+    "suggested_country_code": null,
+    "evidence": "source_document_id=08fc89cb-5a1e-487d-b2e0-7b437032f055; evidencia documental/deportiva directa en auditoría previa; categoria=dudoso"
+  },
+  {
+    "team_id": "33fb5ade-e499-41ab-a192-f3696c3a7f38",
+    "current_country_code": "ZM",
+    "name": "TRA UNITED SC",
+    "decision": "EXCLUDE",
+    "reason": "club/equipo de TZ registrado como ZM; excluir del país actual sin reasignación automática",
+    "confidence": "HIGH",
+    "suggested_country_code": "TZ",
+    "evidence": "matches=2; standings=1; competition=NBC Premier League 2026/2027; evidencia documental/deportiva directa en auditoría previa; categoria=club_pais_mal_asignado"
+  },
+  {
+    "team_id": "56961a82-f4df-4957-9999-8c9a4960981b",
+    "current_country_code": "ZM",
+    "name": "YOUNG AFRICANS SPORTS CLUB",
+    "decision": "EXCLUDE",
+    "reason": "club/equipo de TZ registrado como ZM; excluir del país actual sin reasignación automática",
+    "confidence": "HIGH",
+    "suggested_country_code": "TZ",
+    "evidence": "matches=2; standings=1; competition=NBC Premier League 2026/2027; evidencia documental/deportiva directa en auditoría previa; categoria=club_pais_mal_asignado"
+  },
+  {
+    "team_id": "3a6fb9b8-bc74-4851-8835-8ca41cbea637",
+    "current_country_code": null,
+    "name": "Australia",
+    "decision": "EXCLUDE",
+    "reason": "nombre exacto de país/selección, no de club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "evidencia documental/deportiva directa en auditoría previa; categoria=nombre_pais_seleccion"
+  },
+  {
+    "team_id": "cb27e85a-dddd-4f0b-8c93-11bfd885b61c",
+    "current_country_code": null,
+    "name": "CONGO DR",
+    "decision": "EXCLUDE",
+    "reason": "nombre exacto de país/selección, no de club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "source_document_id=92472889-b4d8-4e00-80f1-03549291b771; evidencia documental/deportiva directa en auditoría previa; categoria=nombre_pais_seleccion"
+  },
+  {
+    "team_id": "8828a78d-163e-4bf0-93f0-60e60b53fba5",
+    "current_country_code": null,
+    "name": "Costa Rica",
+    "decision": "EXCLUDE",
+    "reason": "nombre exacto de país/selección, no de club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "source_document_id=27e5633d-cab1-4c7a-8ecf-693b2ec9a297; evidencia documental/deportiva directa en auditoría previa; categoria=nombre_pais_seleccion"
+  },
+  {
+    "team_id": "73cc90c8-5626-418c-b8f9-df3617d81fd3",
+    "current_country_code": null,
+    "name": "Denmark",
+    "decision": "EXCLUDE",
+    "reason": "nombre exacto de país/selección, no de club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "evidencia documental/deportiva directa en auditoría previa; categoria=nombre_pais_seleccion"
+  },
+  {
+    "team_id": "ed27ee7d-488d-4e7f-84dc-51e97d52b38e",
+    "current_country_code": null,
+    "name": "Equipe A. Kalombu 1",
+    "decision": "EXCLUDE",
+    "reason": "OCR placeholder Équipe A sin identidad",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "source_document_id=986328ff-87ae-4de3-8d02-1d3a3af2cf16; evidencia documental/deportiva directa en auditoría previa; categoria=placeholder_o_identidad_no_club"
+  },
+  {
+    "team_id": "1024be61-3061-41a1-829d-51f9ac346b67",
+    "current_country_code": null,
+    "name": "Equipe B. Union",
+    "decision": "EXCLUDE",
+    "reason": "OCR placeholder Équipe B sin identidad",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "source_document_id=986328ff-87ae-4de3-8d02-1d3a3af2cf16; evidencia documental/deportiva directa en auditoría previa; categoria=placeholder_o_identidad_no_club"
+  },
+  {
+    "team_id": "ac311d23-8d3a-4922-a6c1-aa189ea04f77",
+    "current_country_code": null,
+    "name": "ÉRYTHRÉE",
+    "decision": "EXCLUDE",
+    "reason": "nombre exacto de país/selección, no de club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "source_document_id=085ec9c0-fb3e-47a1-b479-6a4ebe8c63ec; evidencia documental/deportiva directa en auditoría previa; categoria=nombre_pais_seleccion"
+  },
+  {
+    "team_id": "a61e2d43-b6ca-418d-9f79-b76835d2b343",
+    "current_country_code": null,
+    "name": "France",
+    "decision": "EXCLUDE",
+    "reason": "nombre exacto de país/selección, no de club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "source_document_id=79d8566a-8cf4-48e9-9f4d-e7aa24868508; evidencia documental/deportiva directa en auditoría previa; categoria=nombre_pais_seleccion"
+  },
+  {
+    "team_id": "4229b269-2ff0-436c-b61e-e3b77e56ddc9",
+    "current_country_code": null,
+    "name": "Japan",
+    "decision": "EXCLUDE",
+    "reason": "nombre exacto de país/selección, no de club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "source_document_id=924646c2-5c6c-4634-9d09-04317268229a; evidencia documental/deportiva directa en auditoría previa; categoria=nombre_pais_seleccion"
+  },
+  {
+    "team_id": "25c81c5a-20a8-4219-b887-d74404e889ad",
+    "current_country_code": null,
+    "name": "MAURITIUS",
+    "decision": "EXCLUDE",
+    "reason": "nombre exacto de país/selección, no de club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "source_document_id=c427808b-e7db-48e0-b615-8e5586f59ad1; evidencia documental/deportiva directa en auditoría previa; categoria=nombre_pais_seleccion"
+  },
+  {
+    "team_id": "56969133-17ba-4f2b-a77b-1def0d74dc97",
+    "current_country_code": null,
+    "name": "Panama",
+    "decision": "EXCLUDE",
+    "reason": "nombre exacto de país/selección, no de club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "source_document_id=e1f34326-aeee-49ef-815f-b864d0aee51a; evidencia documental/deportiva directa en auditoría previa; categoria=nombre_pais_seleccion"
+  },
+  {
+    "team_id": "bf81eb80-ad83-4c93-85f1-8835297e18c2",
+    "current_country_code": null,
+    "name": "Qatar",
+    "decision": "EXCLUDE",
+    "reason": "nombre exacto de país/selección, no de club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "source_document_id=e1f34326-aeee-49ef-815f-b864d0aee51a; evidencia documental/deportiva directa en auditoría previa; categoria=nombre_pais_seleccion"
+  },
+  {
+    "team_id": "1ca55353-6c78-4f97-9c52-761e81aba22b",
+    "current_country_code": null,
+    "name": "Tajikistan",
+    "decision": "EXCLUDE",
+    "reason": "nombre exacto de país/selección, no de club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "evidencia documental/deportiva directa en auditoría previa; categoria=nombre_pais_seleccion"
+  },
+  {
+    "team_id": "329044e1-3438-4030-9e90-9fd8a20d35af",
+    "current_country_code": null,
+    "name": "TOGO U20",
+    "decision": "EXCLUDE",
+    "reason": "selección nacional de categoría (U20)",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "source_document_id=3489f2b3-47f7-4e1f-b82b-67db6e27d4c1; evidencia documental/deportiva directa en auditoría previa; categoria=seleccion_categoria"
+  },
+  {
+    "team_id": "4c6c2b12-9baa-4009-8933-49bb85b9050c",
+    "current_country_code": null,
+    "name": "Uruguay",
+    "decision": "EXCLUDE",
+    "reason": "nombre exacto de país/selección, no de club",
+    "confidence": "HIGH",
+    "suggested_country_code": null,
+    "evidence": "source_document_id=5268fcf0-7f77-4425-ae07-271a7598b264; evidencia documental/deportiva directa en auditoría previa; categoria=nombre_pais_seleccion"
+  }
+]

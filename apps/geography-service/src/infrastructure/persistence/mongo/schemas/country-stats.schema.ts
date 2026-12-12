@@ -11,6 +11,7 @@ export interface CountryStatsReadModel {
   totalClubs: number;
   totalPlayers: number;
   totalDivisions: number;
+  topDivisionClubs: number | null;
   updatedAt: Date;
 }
 
@@ -26,6 +27,7 @@ export const CountryStatsSchema = new Schema<CountryStatsReadModel>(
     totalClubs: { type: Number, default: 0 },
     totalPlayers: { type: Number, default: 0 },
     totalDivisions: { type: Number, default: 0 },
+    topDivisionClubs: { type: Number, default: null },
     updatedAt: { type: Date, default: Date.now },
   },
   { timestamps: false },

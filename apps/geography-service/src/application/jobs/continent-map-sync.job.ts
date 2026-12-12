@@ -7,6 +7,7 @@ import { Model } from 'mongoose';
 import { CountryOrmEntity } from '@infrastructure/persistence/postgres/entities/country.orm-entity';
 import { CountryStatsReadModel } from '@infrastructure/persistence/mongo/schemas/country-stats.schema';
 import { RedisService } from '@infrastructure/persistence/redis/redis.service';
+import { duplicateStatsIds, isoKey, topDivisionClubsFor } from './country-stats-projection';
 
 @Injectable()
 export class ContinentMapSyncJob {
@@ -26,55 +27,57 @@ export class ContinentMapSyncJob {
     this.logger.log('Starting continent map sync...');
 
     try {
-      const countries = await this.countryRepo.find({
-        relations: ['continent'],
-      });
+      const countries = await this.countryRepo.find({ relations: ['continent'] });
+      const canonicalByIso = new Map(
+        countries.map((country) => [isoKey(country.isoCode), country]),
+      );
+      const canonicalIds = new Set(countries.map((country) => country.id));
 
-      // Los contadores los deriva el pipeline de ingesta (populate_geography.py)
-      // y se guardan en Mongo. Este job solo sincroniza la identidad del pais;
-      // NO debe sobrescribir totalClubs/Players/Divisions con valores falsos.
-      const stats: CountryStatsReadModel[] = countries.map((country) => ({
-        _id: country.id,
-        name: country.name,
-        isoCode: country.isoCode,
-        flagUrl: country.flagUrl,
-        cafMember: country.cafMember,
-        continentCode: country.continent?.code || 'AF',
-        slug: country.slug,
-        totalClubs: 0,
-        totalPlayers: 0,
-        totalDivisions: 0,
-        updatedAt: new Date(),
-      }));
+      const existing = await this.countryStatsModel.find({}).lean().exec();
+      const ops: Parameters<Model<CountryStatsReadModel>['bulkWrite']>[0] = [];
 
-      const bulkOps = stats.map((stat) => ({
-        updateOne: {
-          filter: { _id: stat._id },
-          update: {
-            $set: {
-              name: stat.name,
-              isoCode: stat.isoCode,
-              flagUrl: stat.flagUrl,
-              cafMember: stat.cafMember,
-              continentCode: stat.continentCode,
-              slug: stat.slug,
-              updatedAt: stat.updatedAt,
+      for (const [iso, country] of canonicalByIso) {
+        ops.push({
+          updateOne: {
+            filter: { _id: country.id },
+            update: {
+              // Identity is owned by this job. Metrics are owned by
+              // CountryStatsRecalcJob; never overwrite them here or the two
+              // 12h crons would race and publish stale/null values.
+              $set: {
+                name: country.name,
+                isoCode: country.isoCode,
+                flagUrl: country.flagUrl,
+                cafMember: country.cafMember,
+                continentCode: country.continent?.code || 'AF',
+                slug: country.slug,
+                topDivisionClubs: topDivisionClubsFor(iso),
+                updatedAt: new Date(),
+              },
+              $setOnInsert: {
+                totalClubs: null,
+                totalPlayers: null,
+                totalDivisions: null,
+              },
             },
-            $setOnInsert: {
-              totalClubs: stat.totalClubs,
-              totalPlayers: stat.totalPlayers,
-              totalDivisions: stat.totalDivisions,
-            },
+            upsert: true,
           },
-          upsert: true,
-        },
-      }));
+        });
+      }
 
-      await this.countryStatsModel.bulkWrite(bulkOps);
+      if (ops.length) await this.countryStatsModel.bulkWrite(ops);
+
+      const duplicateIds = duplicateStatsIds(
+        existing,
+        new Map([...canonicalByIso].map(([iso, country]) => [iso, country.id])),
+      ).filter((id) => !canonicalIds.has(id));
+      if (duplicateIds.length) {
+        await this.countryStatsModel.deleteMany({ _id: { $in: duplicateIds } });
+        this.logger.log(`Removed ${duplicateIds.length} duplicate CountryStats rows`);
+      }
 
       await this.redisService.invalidatePattern(`${this.CACHE_KEY}*`);
-
-      this.logger.log(`Synced ${stats.length} country stats to MongoDB, cache invalidated.`);
+      this.logger.log(`Synced ${ops.length} country stats to MongoDB, cache invalidated.`);
     } catch (error) {
       this.logger.error('Continent map sync failed', error);
     }

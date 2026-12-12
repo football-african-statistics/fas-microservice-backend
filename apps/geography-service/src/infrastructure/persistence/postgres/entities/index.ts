@@ -5,6 +5,7 @@ import { FederationOrmEntity } from './federation.orm-entity';
 import { AssociationOrmEntity } from './association.orm.entity';
 import { CityOrmEntity } from './city.orm-entity';
 import { StadiumOrmEntity } from './stadium.orm-entity';
+import { FeaturedCountryOrmEntity } from './featured-country.orm-entity';
 
 export const Entities = [
   CountryOrmEntity,
@@ -14,6 +15,7 @@ export const Entities = [
   AssociationOrmEntity,
   CityOrmEntity,
   StadiumOrmEntity,
+  FeaturedCountryOrmEntity,
 ];
 
 export {
@@ -24,4 +26,5 @@ export {
   AssociationOrmEntity,
   CityOrmEntity,
   StadiumOrmEntity,
+  FeaturedCountryOrmEntity,
 };

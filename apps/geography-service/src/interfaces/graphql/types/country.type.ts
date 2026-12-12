@@ -12,6 +12,9 @@ export class CountryType {
   @Field({ description: 'ISO 3166-1 alpha-2 or alpha-3 code (e.g. CM, MAR, EG)' })
   isoCode!: string;
 
+  @Field({ nullable: true, description: 'URL-friendly country slug' })
+  slug?: string;
+
   @Field({ description: 'Country flag image URL (derived from ISO code)' })
   flagUrl!: string;
 

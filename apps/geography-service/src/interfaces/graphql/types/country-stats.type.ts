@@ -1,6 +1,6 @@
 import { ObjectType, Field, ID, Int } from '@nestjs/graphql';
 
-@ObjectType({ description: 'Country stats for the continent map view' })
+@ObjectType({ description: 'Country statistics read model (Mongo projection)' })
 export class CountryStatsType {
   @Field(() => ID)
   id!: string;
@@ -8,11 +8,11 @@ export class CountryStatsType {
   @Field()
   name!: string;
 
-  @Field()
+  @Field({ description: 'ISO 3166-1 alpha-2 code' })
   isoCode!: string;
 
-  @Field()
-  flagUrl!: string;
+  @Field({ nullable: true })
+  flagUrl?: string;
 
   @Field()
   cafMember!: boolean;
@@ -20,21 +20,30 @@ export class CountryStatsType {
   @Field()
   continentCode!: string;
 
-  @Field()
-  slug!: string;
+  @Field({ nullable: true })
+  slug?: string;
 
-  @Field(() => Int)
-  totalClubs!: number;
+  @Field(() => Int, {
+    nullable: true,
+    description: 'Registered team rows for the country (coverage is incomplete)',
+  })
+  totalClubs?: number | null;
 
-  @Field(() => Int)
-  totalPlayers!: number;
+  @Field(() => Int, {
+    nullable: true,
+    description: 'Player rows with a country code (coverage is incomplete)',
+  })
+  totalPlayers?: number | null;
 
-  @Field(() => Int)
-  totalDivisions!: number;
+  @Field(() => Int, {
+    nullable: true,
+    description: 'Curated division levels for the country (null = not available yet)',
+  })
+  totalDivisions?: number | null;
 
-  @Field({ description: 'Creation date' })
-  createdAt!: Date;
-
-  @Field({ description: 'Update date' })
-  updatedAt!: Date;
+  @Field(() => Int, {
+    nullable: true,
+    description: "Clubs in the men's top-division league (null = unknown)",
+  })
+  topDivisionClubs?: number | null;
 }

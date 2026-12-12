@@ -28,6 +28,7 @@ export class ContinentMapResolver {
       totalClubs: r.totalClubs,
       totalPlayers: r.totalPlayers,
       totalDivisions: r.totalDivisions,
+      topDivisionClubs: r.topDivisionClubs ?? null,
     }));
   }
 }
