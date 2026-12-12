@@ -44,7 +44,7 @@ token = modal.Secret.from_name("fas-mineru-token")
     secrets=[token],
     timeout=900,
     max_containers=1,          # el estado de los tasks vive en memoria del proceso
-    scaledown_window=30,       # segundos sin peticiones antes de apagar (ahorro: la T4 factura caliente)
+    scaledown_window=120,      # 2 min sin peticiones antes de apagar (evita cold starts en tandas)
     region="eu",               # cómputo en el Espacio Económico Europeo (no región AWS concreta)
     routing_region="eu-west",  # entrada de peticiones por Dublín (UE)
 )
