@@ -4,13 +4,23 @@ import { RedisPubSub } from 'graphql-redis-subscriptions';
 import { PUB_SUB } from '../pubsub/pubsub.module';
 import { MEDIA_SUBSCRIPTION_EVENTS } from './constants/events';
 import { MediaStatusUpdate } from './types/media-status-update.type';
-import { WsContext, assertAdmin, isAdmin } from '../auth/ws-auth';
+import {
+  assertAdmin,
+  assertCurrentAdmin,
+  guardAsyncIterator,
+  isAdmin,
+  WsContext,
+} from '../auth/ws-auth';
+import { AuthoritativeAccessService } from '@fas/shared';
 
 @Resolver(() => MediaStatusUpdate)
 export class MediaResolver {
   private readonly logger = new Logger(MediaResolver.name);
 
-  constructor(@Inject(PUB_SUB) private readonly pubSub: RedisPubSub) {}
+  constructor(
+    @Inject(PUB_SUB) private readonly pubSub: RedisPubSub,
+    private readonly access: AuthoritativeAccessService,
+  ) {}
 
   /**
    * Cambios de estado de los media assets de una entidad (ownerType+ownerId).
@@ -47,6 +57,14 @@ export class MediaResolver {
       `Media subscription started (owner=${ownerType ?? '*'}/${ownerId ?? '*'}, ` +
         `user=${ctx.user?.email ?? 'anonymous'})`,
     );
-    return this.pubSub.asyncIterator(MEDIA_SUBSCRIPTION_EVENTS.mediaStatus);
+    const iterator = this.pubSub.asyncIterator(MEDIA_SUBSCRIPTION_EVENTS.mediaStatus);
+    // The global stream requires admin at every event; public owner-scoped
+    // streams are already filtered to APPROVED items only.
+    if (!ownerId) {
+      return guardAsyncIterator(iterator, () =>
+        assertCurrentAdmin(this.access, ctx, 'mediaStatusUpdate sin ownerId'),
+      );
+    }
+    return iterator;
   }
 }

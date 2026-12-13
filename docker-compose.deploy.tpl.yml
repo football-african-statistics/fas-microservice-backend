@@ -50,6 +50,8 @@ services:
       - PORT=3001
       - REDIS_HOST=${REDIS_HOST:-redis}
       - REDIS_PORT=6379
+      - INTERNAL_AUDIT_TOKEN=${INTERNAL_AUDIT_TOKEN}
+      - SERVICE_NAME=fas-auth
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:3001/graphql --post-data='{\"query\":\"{__typename}\"}' --header='Content-Type: application/json' || exit 1"]
       interval: 15s
@@ -68,6 +70,8 @@ services:
       - PORT=3000
       - REDIS_HOST=${REDIS_HOST:-redis}
       - REDIS_PORT=6379
+      - AUTH_SERVICE_URL=http://auth:3001/graphql
+      - INTERNAL_AUDIT_TOKEN=${INTERNAL_AUDIT_TOKEN}
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:3000/graphql --post-data='{\"query\":\"{__typename}\"}' --header='Content-Type: application/json' || exit 1"]
       interval: 15s
@@ -86,6 +90,8 @@ services:
       - PORT=3002
       - REDIS_HOST=${REDIS_HOST:-redis}
       - REDIS_PORT=6379
+      - AUTH_SERVICE_URL=http://auth:3001/graphql
+      - INTERNAL_AUDIT_TOKEN=${INTERNAL_AUDIT_TOKEN}
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:3002/graphql --post-data='{\"query\":\"{__typename}\"}' --header='Content-Type: application/json' || exit 1"]
       interval: 15s
@@ -104,6 +110,8 @@ services:
       - PORT=3003
       - REDIS_HOST=${REDIS_HOST:-redis}
       - REDIS_PORT=6379
+      - AUTH_SERVICE_URL=http://auth:3001/graphql
+      - INTERNAL_AUDIT_TOKEN=${INTERNAL_AUDIT_TOKEN}
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:3003/graphql --post-data='{\"query\":\"{__typename}\"}' --header='Content-Type: application/json' || exit 1"]
       interval: 15s
@@ -122,6 +130,8 @@ services:
       - PORT=3004
       - REDIS_HOST=${REDIS_HOST:-redis}
       - REDIS_PORT=6379
+      - AUTH_SERVICE_URL=http://auth:3001/graphql
+      - INTERNAL_AUDIT_TOKEN=${INTERNAL_AUDIT_TOKEN}
       - WEBSOCKET_GRPC_URL=websocket:50051
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:3004/graphql --post-data='{\"query\":\"{__typename}\"}' --header='Content-Type: application/json' || exit 1"]
@@ -141,6 +151,8 @@ services:
       - PORT=3005
       - REDIS_HOST=${REDIS_HOST:-redis}
       - REDIS_PORT=6379
+      - AUTH_SERVICE_URL=http://auth:3001/graphql
+      - INTERNAL_AUDIT_TOKEN=${INTERNAL_AUDIT_TOKEN}
       - WEBSOCKET_GRPC_URL=websocket:50051
       - AV_SCAN_EVENTS_CONSUMER_ENABLED=true
     healthcheck:
@@ -161,6 +173,8 @@ services:
       - PORT=3007
       - REDIS_HOST=${REDIS_HOST:-redis}
       - REDIS_PORT=6379
+      - AUTH_SERVICE_URL=http://auth:3001/graphql
+      - INTERNAL_AUDIT_TOKEN=${INTERNAL_AUDIT_TOKEN}
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:3007/graphql --post-data='{\"query\":\"{__typename}\"}' --header='Content-Type: application/json' || exit 1"]
       interval: 15s
@@ -178,6 +192,8 @@ services:
       - NODE_ENV=${NODE_ENV}
       - PORT=3008
       - POSTGRES_DB=fas_fascast
+      - AUTH_SERVICE_URL=http://auth:3001/graphql
+      - INTERNAL_AUDIT_TOKEN=${INTERNAL_AUDIT_TOKEN}
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:3008/graphql --post-data='{\"query\":\"{__typename}\"}' --header='Content-Type: application/json' || exit 1"]
       interval: 15s

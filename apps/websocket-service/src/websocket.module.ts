@@ -8,6 +8,7 @@ import { IngestionModule } from './ingestion/ingestion.module';
 import { StandingsModule } from './standings/standings.module';
 import { MediaModule } from './media/media.module';
 import { WsContext, WsTokenVerifier, WsUser, extractBearerToken } from './auth/ws-auth';
+import { AuthoritativeAccessService } from '@fas/shared';
 
 /** Subconjunto del Context de graphql-ws que usamos (extra es por conexión). */
 interface WsConnectContext {
@@ -23,10 +24,13 @@ const logger = new Logger('WsAuth');
     GraphQLModule.forRootAsync<ApolloDriverConfig>({
       driver: ApolloDriver,
       inject: [ConfigService],
-      useFactory: (config: ConfigService): ApolloDriverConfig => {
+      useFactory: async (config: ConfigService): Promise<ApolloDriverConfig> => {
+        const access = new AuthoritativeAccessService(config);
+        await access.onModuleInit();
         const verifier = new WsTokenVerifier(
           config.get<string>('AWS_REGION') || 'us-east-1',
           config.get<string>('COGNITO_USER_POOL_ID'),
+          access,
         );
 
         return {

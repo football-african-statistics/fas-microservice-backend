@@ -20,6 +20,7 @@
     "@nestjs/graphql": "^13.4.2",
     "@nestjs/microservices": "^11.1.0",
     "@nestjs/platform-fastify": "^11.1.0",
+    "@fas/shared": "workspace:*",
     "fastify": "^5.8.0",
     "graphql": "^16.14.0",
     "graphql-redis-subscriptions": "^2.6.1",
@@ -35,7 +36,11 @@
     "@nestjs/testing": "^11.1.28",
     "@swc/cli": "^0.8.1",
     "@swc/core": "^1.15.41",
+    "@types/jest": "^30.0.0",
     "@types/jsonwebtoken": "9.0.10",
+    "jest": "^30.4.2",
+    "ts-jest": "^29.4.11",
+    "ts-node": "^10.9.2",
     "typescript": "~5.7.3"
   }
 }

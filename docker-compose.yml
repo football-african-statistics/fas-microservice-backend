@@ -28,6 +28,9 @@ services:
       - fascast-service
 
   auth-service:
+    environment:
+      - INTERNAL_AUDIT_TOKEN=${INTERNAL_AUDIT_TOKEN:-local-dev-audit-token}
+
     build:
       context: .
       dockerfile: apps/auth-service/Dockerfile.dev
@@ -42,6 +45,10 @@ services:
         condition: service_healthy
 
   geography-service:
+    environment:
+      - AUTH_SERVICE_URL=http://auth-service:3001/graphql
+      - INTERNAL_AUDIT_TOKEN=${INTERNAL_AUDIT_TOKEN:-local-dev-audit-token}
+
     build:
       context: .
       dockerfile: apps/geography-service/Dockerfile.dev
@@ -60,6 +67,10 @@ services:
         condition: service_healthy
 
   teams-service:
+    environment:
+      - AUTH_SERVICE_URL=http://auth-service:3001/graphql
+      - INTERNAL_AUDIT_TOKEN=${INTERNAL_AUDIT_TOKEN:-local-dev-audit-token}
+
     build:
       context: .
       dockerfile: apps/teams-service/Dockerfile.dev
@@ -74,6 +85,10 @@ services:
         condition: service_healthy     
 
   membership-service:
+    environment:
+      - AUTH_SERVICE_URL=http://auth-service:3001/graphql
+      - INTERNAL_AUDIT_TOKEN=${INTERNAL_AUDIT_TOKEN:-local-dev-audit-token}
+
     build:
       context: .
       dockerfile: apps/membership-service/Dockerfile.dev
@@ -88,14 +103,16 @@ services:
         condition: service_healthy
 
   competitions-service:
+    environment:
+      - AUTH_SERVICE_URL=http://auth-service:3001/graphql
+      - INTERNAL_AUDIT_TOKEN=${INTERNAL_AUDIT_TOKEN:-local-dev-audit-token}
+      - WEBSOCKET_GRPC_URL=websocket-service:50051
     build:
       context: .
       dockerfile: apps/competitions-service/Dockerfile.dev
     ports:
       - "3004:3004"
     env_file: apps/competitions-service/.env
-    environment:
-      - WEBSOCKET_GRPC_URL=websocket-service:50051
     volumes:
       - ./apps/competitions-service/src:/app/apps/competitions-service/src
       - ./apps/proto:/app/apps/proto
@@ -107,6 +124,10 @@ services:
         condition: service_healthy
 
   data-ingestion-service:
+    environment:
+      - AUTH_SERVICE_URL=http://auth-service:3001/graphql
+      - INTERNAL_AUDIT_TOKEN=${INTERNAL_AUDIT_TOKEN:-local-dev-audit-token}
+
     build:
       context: .
       dockerfile: apps/data-ingestion-service/Dockerfile.dev
@@ -124,6 +145,10 @@ services:
         condition: service_healthy
 
   news-service:
+    environment:
+      - AUTH_SERVICE_URL=http://auth-service:3001/graphql
+      - INTERNAL_AUDIT_TOKEN=${INTERNAL_AUDIT_TOKEN:-local-dev-audit-token}
+
     build:
       context: .
       dockerfile: apps/news-service/Dockerfile.dev
@@ -138,6 +163,10 @@ services:
         condition: service_healthy
 
   fascast-service:
+    environment:
+      - AUTH_SERVICE_URL=http://auth-service:3001/graphql
+      - INTERNAL_AUDIT_TOKEN=${INTERNAL_AUDIT_TOKEN:-local-dev-audit-token}
+
     build:
       context: .
       dockerfile: apps/fascast-service/Dockerfile.dev

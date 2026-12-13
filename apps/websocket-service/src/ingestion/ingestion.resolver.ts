@@ -2,7 +2,8 @@ import { Resolver, Subscription, Query, Args, ID, Context } from '@nestjs/graphq
 import { Inject, Logger } from '@nestjs/common';
 import { RedisPubSub } from 'graphql-redis-subscriptions';
 import { PUB_SUB } from '../pubsub/pubsub.module';
-import { WsContext, assertAdmin } from '../auth/ws-auth';
+import { assertAdmin, assertCurrentAdmin, guardAsyncIterator, WsContext } from '../auth/ws-auth';
+import { AuthoritativeAccessService } from '@fas/shared';
 import { SUBSCRIPTION_EVENTS } from './constants/events';
 import { IngestionDocumentProgress } from './types/ingestion-document-progress.type';
 
@@ -10,7 +11,10 @@ import { IngestionDocumentProgress } from './types/ingestion-document-progress.t
 export class IngestionResolver {
   private readonly logger = new Logger(IngestionResolver.name);
 
-  constructor(@Inject(PUB_SUB) private readonly pubSub: RedisPubSub) {}
+  constructor(
+    @Inject(PUB_SUB) private readonly pubSub: RedisPubSub,
+    private readonly access: AuthoritativeAccessService,
+  ) {}
 
   @Query(() => String)
   async health(): Promise<string> {
@@ -29,6 +33,8 @@ export class IngestionResolver {
     // Mismos roles que las queries de ingesta (ingestionDocument/ingestionDocuments).
     assertAdmin(ctx, 'ingestionDocumentProgress');
     this.logger.log(`Subscription started for document ${documentId} by ${ctx.user?.email}`);
-    return this.pubSub.asyncIterator(SUBSCRIPTION_EVENTS.documentProgress);
+    return guardAsyncIterator(this.pubSub.asyncIterator(SUBSCRIPTION_EVENTS.documentProgress), () =>
+      assertCurrentAdmin(this.access, ctx, 'ingestionDocumentProgress'),
+    );
   }
 }
