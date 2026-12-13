@@ -4,7 +4,7 @@ import { CqrsModule } from '@nestjs/cqrs';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { GraphQLModule } from '@nestjs/graphql';
 import { ApolloFederationDriver, ApolloFederationDriverConfig } from '@nestjs/apollo';
-import { SharedModule } from '@fas/shared';
+import { AuditModule, SharedModule } from '@fas/shared';
 import { HelpersModule } from '@fas/helpers';
 
 import { Entities } from '@infrastructure/persistence/postgres/entities';
@@ -17,6 +17,7 @@ import { typeOrmAsyncConfig } from '@infrastructure/config/typeorm.config';
 import { CommandHandlers } from '@application/commands';
 import { QueryHandlers } from '@application/queries';
 import { SportsEventListener } from '@application/listeners/sports-event.listener';
+import { NewsScopeResolver } from '@infrastructure/authz/news-scope.resolver';
 
 @Module({
   imports: [
@@ -34,7 +35,14 @@ import { SportsEventListener } from '@application/listeners/sports-event.listene
     RedisModule,
     HelpersModule,
     SharedModule.forRoot(),
+    AuditModule.forRoot(),
   ],
-  providers: [...Resolvers, ...CommandHandlers, ...QueryHandlers, SportsEventListener],
+  providers: [
+    ...Resolvers,
+    ...CommandHandlers,
+    ...QueryHandlers,
+    SportsEventListener,
+    NewsScopeResolver,
+  ],
 })
 export class AppModule {}

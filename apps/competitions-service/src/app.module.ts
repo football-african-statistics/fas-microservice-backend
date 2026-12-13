@@ -4,7 +4,7 @@ import { CqrsModule } from '@nestjs/cqrs';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { GraphQLModule } from '@nestjs/graphql';
 import { ApolloFederationDriver, ApolloFederationDriverConfig } from '@nestjs/apollo';
-import { SharedModule } from '@fas/shared';
+import { AuditModule, SharedModule } from '@fas/shared';
 import { HelpersModule } from '@fas/helpers';
 
 import { Entities } from '@infrastructure/persistence/postgres/entities';
@@ -25,6 +25,7 @@ import { IngestionEventListener } from '@application/listeners/ingestion-event.l
 import { StatsRecalcWorker } from '@application/workers/stats-recalc.worker';
 import { STANDINGS_NOTIFIER } from '@domain/ports/standings-notifier.interface';
 import { StandingsNotifierGrpcAdapter } from '@infrastructure/adapters/standings-notifier.grpc.adapter';
+import { CompetitionsScopeResolver } from '@infrastructure/authz/competitions-scope.resolver';
 
 @Module({
   imports: [
@@ -41,6 +42,7 @@ import { StandingsNotifierGrpcAdapter } from '@infrastructure/adapters/standings
 
     HelpersModule,
     SharedModule.forRoot(),
+    AuditModule.forRoot(),
   ],
   providers: [
     StandingsService,
@@ -55,6 +57,7 @@ import { StandingsNotifierGrpcAdapter } from '@infrastructure/adapters/standings
     ...QueryHandlers,
     IngestionEventListener,
     StatsRecalcWorker,
+    CompetitionsScopeResolver,
   ],
 })
 export class AppModule {}

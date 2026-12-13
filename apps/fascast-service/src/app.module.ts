@@ -5,7 +5,7 @@ import { GraphQLModule } from '@nestjs/graphql';
 import { ApolloFederationDriver, ApolloFederationDriverConfig } from '@nestjs/apollo';
 import { ScheduleModule } from '@nestjs/schedule';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { SharedModule } from '@fas/shared';
+import { AuditModule, SharedModule } from '@fas/shared';
 import { HelpersModule } from '@fas/helpers';
 
 import appConfig from '@infrastructure/config/app.config';
@@ -28,6 +28,7 @@ import {
   ReferenceReconciliationService,
   referenceResolverProvider,
 } from '@application/services/reference-reconciliation.service';
+import { FascastScopeResolver } from '@infrastructure/authz/fascast-scope.resolver';
 
 @Module({
   imports: [
@@ -43,6 +44,7 @@ import {
     ScheduleModule.forRoot(),
     HelpersModule,
     SharedModule.forRoot(),
+    AuditModule.forRoot(),
   ],
   providers: [
     FascastResolver,
@@ -54,6 +56,7 @@ import {
     { provide: FASCAST_STORAGE, useClass: S3FascastStorageAdapter },
     ...CommandHandlers,
     ...QueryHandlers,
+    FascastScopeResolver,
   ],
 })
 export class AppModule {}

@@ -5,7 +5,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { GraphQLModule } from '@nestjs/graphql';
 import { ApolloFederationDriver, ApolloFederationDriverConfig } from '@nestjs/apollo';
 import { ScheduleModule } from '@nestjs/schedule';
-import { SharedModule } from '@fas/shared';
+import { AuditModule, SharedModule } from '@fas/shared';
 import { HelpersModule } from '@fas/helpers';
 
 // ORM Entities
@@ -24,7 +24,10 @@ import { PaymentCallbackController } from '@interfaces/http/payment-callback.con
 import { PayitCardAdapter } from '@infrastructure/adapters/payit-card.adapter';
 import { PayitCryptoAdapter } from '@infrastructure/adapters/payit-crypto.adapter';
 import { AuthServiceAdapter } from '@infrastructure/adapters/auth-service.adapter';
-import { PAYMENT_GATEWAY_CARD, PAYMENT_GATEWAY_CRYPTO } from '@domain/ports/payment-gateway.interface';
+import {
+  PAYMENT_GATEWAY_CARD,
+  PAYMENT_GATEWAY_CRYPTO,
+} from '@domain/ports/payment-gateway.interface';
 import { USER_MANAGEMENT } from '@domain/ports/user-management.interface';
 
 import appConfig from '@infrastructure/config/app.config';
@@ -33,7 +36,6 @@ import { typeOrmAsyncConfig } from '@infrastructure/config/typeorm.config';
 import { CommandHandlers } from '@application/commands';
 import { QueryHandlers } from '@application/queries';
 import { SubscriptionExpiryJob } from '@application/jobs/subscription-expiry.job';
-
 
 @Module({
   imports: [
@@ -57,6 +59,7 @@ import { SubscriptionExpiryJob } from '@application/jobs/subscription-expiry.job
 
     HelpersModule,
     SharedModule.forRoot(),
+    AuditModule.forRoot(),
   ],
   controllers: [PaymentCallbackController],
   providers: [
@@ -69,4 +72,4 @@ import { SubscriptionExpiryJob } from '@application/jobs/subscription-expiry.job
     ...QueryHandlers,
   ],
 })
-export class AppModule { }
+export class AppModule {}

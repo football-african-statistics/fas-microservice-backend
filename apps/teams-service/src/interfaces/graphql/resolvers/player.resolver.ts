@@ -84,7 +84,7 @@ export class PlayerResolver {
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('SUPER_ADMIN', 'CLUB_ADMIN')
+  @Roles('SUPER_ADMIN', 'ADMIN')
   @Mutation(() => PlayerType, {
     name: 'playerLinkUser',
     description:

@@ -7,7 +7,7 @@ import { BullModule } from '@nestjs/bull';
 import { GraphQLModule } from '@nestjs/graphql';
 import { ApolloFederationDriver, ApolloFederationDriverConfig } from '@nestjs/apollo';
 import { ScheduleModule } from '@nestjs/schedule';
-import { SharedModule } from '@fas/shared';
+import { AuditModule, SharedModule } from '@fas/shared';
 import { HelpersModule } from '@fas/helpers';
 import { HealthModule } from '@infrastructure/health/health.module';
 import { MessagingModule } from '@infrastructure/messaging/messaging.module';
@@ -33,6 +33,7 @@ import { typeOrmAsyncConfig } from '@infrastructure/config/typeorm.config';
 import { bullAsyncConfig } from '@infrastructure/config/redis.config';
 import { CommandHandlers } from '@application/commands';
 import { QueryHandlers } from '@application/queries';
+import { GeographyScopeResolver } from '@infrastructure/authz/geography-scope.resolver';
 
 @Module({
   imports: [
@@ -74,6 +75,7 @@ import { QueryHandlers } from '@application/queries';
     HealthModule,
     HelpersModule,
     SharedModule.forRoot(),
+    AuditModule.forRoot(),
   ],
   providers: [
     ...Resolvers,
@@ -82,6 +84,7 @@ import { QueryHandlers } from '@application/queries';
     ContinentLoader,
     ...CommandHandlers,
     ...QueryHandlers,
+    GeographyScopeResolver,
   ],
 })
 export class AppModule {}

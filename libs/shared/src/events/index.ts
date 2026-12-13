@@ -8,4 +8,6 @@ export {
   IngestionEntityCreatedPayload,
   MatchFinishedPayload,
   GoalScoredPayload,
+  AuditActionPayload,
+  AuditOutcome,
 } from './event-types';

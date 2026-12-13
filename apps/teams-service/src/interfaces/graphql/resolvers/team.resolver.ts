@@ -62,11 +62,11 @@ export class TeamResolver {
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('SUPER_ADMIN', 'CLUB_ADMIN')
+  @Roles('SUPER_ADMIN', 'ADMIN')
   @Mutation(() => TeamType, {
     name: 'teamLinkUser',
     description:
-      'Link (or unlink, when userId is null) a team to a manager account (Cognito sub). Requires SUPER_ADMIN or CLUB_ADMIN.',
+      'Link (or unlink, when userId is null) a team to a manager account (Cognito sub). Requires SUPER_ADMIN or ADMIN.',
   })
   async teamLinkUser(
     @Args('teamId', { type: () => ID }) teamId: string,

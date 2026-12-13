@@ -5,7 +5,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { GraphQLModule } from '@nestjs/graphql';
 import { ApolloFederationDriver, ApolloFederationDriverConfig } from '@nestjs/apollo';
 import { ScheduleModule } from '@nestjs/schedule';
-import { SharedModule } from '@fas/shared';
+import { AuditModule, SharedModule } from '@fas/shared';
 
 import { Entities } from '@infrastructure/persistence/postgres/entities';
 import { Resolvers } from '@interfaces/graphql/resolvers';
@@ -32,6 +32,7 @@ import { OCR_PROVIDER, DOCUMENT_NOTIFIER, MEDIA_STATUS_NOTIFIER } from '@domain/
 
 import appConfig from '@infrastructure/config/app.config';
 import { typeOrmAsyncConfig } from '@infrastructure/config/typeorm.config';
+import { IngestionScopeResolver } from '@infrastructure/authz/ingestion-scope.resolver';
 
 @Module({
   imports: [
@@ -47,6 +48,7 @@ import { typeOrmAsyncConfig } from '@infrastructure/config/typeorm.config';
     TypeOrmModule.forFeature(Entities),
     ScheduleModule.forRoot(),
     SharedModule.forRoot(),
+    AuditModule.forRoot(),
   ],
   providers: [
     { provide: OCR_PROVIDER, useClass: MineruAdapter },
@@ -65,6 +67,7 @@ import { typeOrmAsyncConfig } from '@infrastructure/config/typeorm.config';
     AvScanEventsWorker,
     ...Resolvers,
     ...CommandHandlers,
+    IngestionScopeResolver,
   ],
 })
 export class AppModule {}

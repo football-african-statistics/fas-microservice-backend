@@ -1,6 +1,7 @@
 import { ConfigService } from '@nestjs/config';
 import { TypeOrmModuleAsyncOptions } from '@nestjs/typeorm';
 import { DataSource, DataSourceOptions } from 'typeorm';
+import { join } from 'path';
 import { config as dotenvConfig } from 'dotenv';
 import { ContinentOrmEntity } from '../persistence/postgres/entities/continent.orm-entity';
 import { CountryOrmEntity } from '../persistence/postgres/entities/country.orm-entity';
@@ -28,6 +29,8 @@ export const typeOrmAsyncConfig: TypeOrmModuleAsyncOptions = {
     ...postgresConfig,
     autoLoadEntities: true,
     synchronize: process.env.NODE_ENV === 'development',
+    migrationsRun: process.env.NODE_ENV === 'production',
+    migrations: [join(__dirname, '..', 'persistence', 'migrations', '*.{ts,js}')],
   }),
 };
 
