@@ -53,8 +53,40 @@ export class AuthService {
     return this.authProvider.confirmSignUp(email, code);
   }
 
-  signIn(credentials: SignInCredentials) {
-    return this.authProvider.signIn(credentials);
+  async signIn(credentials: SignInCredentials) {
+    const result = await this.authProvider.signIn(credentials);
+    if (!result.mfaRequired && result.idToken) {
+      await this.reconcilePendingUser(credentials.email, this.tokenSubject(result.idToken));
+    }
+    return result;
+  }
+
+  async verifyMfa(email: string, code: string, session: string) {
+    const result = await this.authProvider.verifyMfa(email, code, session);
+    if (result.idToken) {
+      await this.reconcilePendingUser(email, this.tokenSubject(result.idToken));
+    }
+    return result;
+  }
+
+  private tokenSubject(idToken: string): string | undefined {
+    try {
+      const payload = JSON.parse(Buffer.from(idToken.split('.')[1], 'base64url').toString('utf8'));
+      return typeof payload.sub === 'string' ? payload.sub : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
+  /** Link a pre-assigned account (pending_<...>) to its real Cognito sub. */
+  private async reconcilePendingUser(email: string, cognitoSub?: string): Promise<void> {
+    if (!cognitoSub) return;
+    const bySub = await this.userRepository.findByCognitoSub(cognitoSub);
+    if (bySub) return;
+    const pending = await this.userRepository.findByEmail(email);
+    if (pending && pending.cognitoSub.startsWith('pending_')) {
+      await this.userRepository.updateCognitoSub(pending.id, cognitoSub);
+    }
   }
 
   refreshTokens(refreshToken: string, username: string) {
@@ -67,10 +99,6 @@ export class AuthService {
 
   confirmForgotPassword(email: string, code: string, newPassword: string) {
     return this.authProvider.confirmForgotPassword(email, code, newPassword);
-  }
-
-  verifyMfa(email: string, code: string, session: string) {
-    return this.authProvider.verifyMfa(email, code, session);
   }
 
   setupMfa(accessToken: string) {
@@ -297,7 +325,11 @@ export class AuthService {
       }
     }
 
-    await this.authProvider.deleteUser(email);
+    // Pre-assigned accounts have no Cognito identity yet; they can be removed
+    // locally without calling Cognito.
+    if (!user.cognitoSub.startsWith('pending_')) {
+      await this.authProvider.deleteUser(email);
+    }
     await this.userAccessService.invalidate(user.id);
     await this.userAccessService.removeAllScopes(user.id);
     await this.userRepository.deleteAccount(user.id);

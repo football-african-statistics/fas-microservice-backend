@@ -207,6 +207,29 @@ describe('AuthService', () => {
     });
   });
 
+  describe('pending account reconciliation', () => {
+    it('links a pre-assigned pending account on first real sign-in', async () => {
+      userRepository.findByCognitoSub.mockResolvedValue(null);
+      userRepository.findByEmail.mockResolvedValue({
+        id: 'u1',
+        email: 'pending@test.com',
+        cognitoSub: 'pending_123',
+      });
+      const payload = Buffer.from(JSON.stringify({ sub: 'real-sub' })).toString('base64url');
+      authProvider.signIn.mockResolvedValue({
+        mfaRequired: false,
+        idToken: `x.${payload}.y`,
+        accessToken: 'a',
+        refreshToken: 'r',
+      });
+
+      await expect(
+        service.signIn({ email: 'pending@test.com', password: 'Test123!' } as any),
+      ).resolves.toMatchObject({ mfaRequired: false });
+      expect(userRepository.updateCognitoSub).toHaveBeenCalledWith('u1', 'real-sub');
+    });
+  });
+
   describe('getPermissionsForRole', () => {
     it('should delegate to RbacService', async () => {
       rbacService.getPermissionsForRole.mockResolvedValue(['players:read', 'teams:read']);
