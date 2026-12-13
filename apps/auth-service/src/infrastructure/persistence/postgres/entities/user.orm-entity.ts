@@ -11,10 +11,10 @@ export class UserOrmEntity {
   @PrimaryGeneratedColumn('uuid')
   id!: string;
 
-  @Column({ unique: true })
+  @Column({ unique: true, length: 128, name: 'cognito_sub' })
   cognitoSub!: string;
 
-  @Column({ unique: true })
+  @Column({ unique: true, length: 150 })
   email!: string;
 
   @Column({ length: 75, name: 'first_name', nullable: true })
@@ -23,7 +23,7 @@ export class UserOrmEntity {
   @Column({ length: 75, name: 'last_name', nullable: true })
   lastName?: string;
 
-  @Column({ length: 20, nullable: true })
+  @Column({ length: 20, name: 'phone_number', nullable: true })
   phone?: string;
 
   @Column({ length: 50, nullable: true })
@@ -31,6 +31,9 @@ export class UserOrmEntity {
 
   @Column({ length: 2, nullable: true })
   country?: string;
+
+  @Column({ default: true, name: 'is_active' })
+  isActive!: boolean;
 
   @CreateDateColumn()
   createdAt!: Date;

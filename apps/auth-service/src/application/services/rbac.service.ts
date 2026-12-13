@@ -177,6 +177,11 @@ export class RbacService implements OnModuleInit {
     });
   }
 
+  /** Resolve an active role by code, or null when it cannot be assigned. */
+  async findActiveRole(roleCode: string): Promise<RoleOrmEntity | null> {
+    return this.roleRepo.findOne({ where: { code: roleCode, isActive: true } });
+  }
+
   /**
    * Get all permissions in the system.
    */

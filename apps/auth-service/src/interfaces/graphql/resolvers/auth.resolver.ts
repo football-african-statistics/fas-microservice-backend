@@ -1,6 +1,6 @@
 import { Resolver, Mutation, Query, Args, Int } from '@nestjs/graphql';
 import { UseGuards } from '@nestjs/common';
-import { JwtAuthGuard, RolesGuard, Roles } from '@fas/shared';
+import { CurrentUser, JwtAuthGuard, RolesGuard, Roles } from '@fas/shared';
 import { AuthService } from '@application/services/auth.service';
 
 import {
@@ -139,6 +139,8 @@ export class AuthResolver {
     return this.authService.getPermissions();
   }
 
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('SUPER_ADMIN', 'ADMIN')
   @Mutation(() => Boolean, {
     name: 'assignRoleByEmail',
     description: 'Assign a role to a user by email. Creates user if not exists. Internal use.',
@@ -151,8 +153,10 @@ export class AuthResolver {
     @Args('phone', { nullable: true }) phone?: string,
     @Args('city', { nullable: true }) city?: string,
     @Args('country', { nullable: true }) country?: string,
+    @CurrentUser() actor?: { sub: string; email?: string; role?: string },
   ): Promise<boolean> {
     return this.authService.assignRoleByEmail(
+      actor,
       email,
       roleCode,
       firstName,
@@ -163,6 +167,8 @@ export class AuthResolver {
     );
   }
 
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('SUPER_ADMIN', 'ADMIN')
   @Mutation(() => Boolean, {
     name: 'removeRoleByEmail',
     description: 'Remove a role from a user by email. Internal use.',
@@ -170,8 +176,9 @@ export class AuthResolver {
   async removeRoleByEmail(
     @Args('email') email: string,
     @Args('roleCode') roleCode: string,
+    @CurrentUser() actor?: { sub: string; email?: string; role?: string },
   ): Promise<boolean> {
-    return this.authService.removeRoleByEmail(email, roleCode);
+    return this.authService.removeRoleByEmail(actor, email, roleCode);
   }
 
   @Query(() => Boolean, {
@@ -183,33 +190,67 @@ export class AuthResolver {
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('SUPER_ADMIN')
+  @Roles('SUPER_ADMIN', 'ADMIN')
   @Mutation(() => Boolean, {
     name: 'userSuspend',
     description:
       'Suspend (disable) a user account by email so it cannot sign in. Requires SUPER_ADMIN.',
   })
-  async userSuspend(@Args('email') email: string): Promise<boolean> {
-    return this.authService.setUserSuspended(email, true);
+  async userSuspend(
+    @Args('email') email: string,
+    @CurrentUser() actor?: { sub: string; email?: string; role?: string },
+  ): Promise<boolean> {
+    return this.authService.setUserSuspended(email, true, actor);
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('SUPER_ADMIN')
+  @Roles('SUPER_ADMIN', 'ADMIN')
   @Mutation(() => Boolean, {
     name: 'userReactivate',
     description:
       'Reactivate (enable) a previously suspended user account by email. Requires SUPER_ADMIN.',
   })
-  async userReactivate(@Args('email') email: string): Promise<boolean> {
-    return this.authService.setUserSuspended(email, false);
+  async userReactivate(
+    @Args('email') email: string,
+    @CurrentUser() actor?: { sub: string; email?: string; role?: string },
+  ): Promise<boolean> {
+    return this.authService.setUserSuspended(email, false, actor);
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('SUPER_ADMIN')
+  @Roles('SUPER_ADMIN', 'ADMIN')
+  @Mutation(() => Boolean, {
+    name: 'userAccessRemove',
+    description:
+      'Remove all roles/scopes from a user (logical access removal). The account remains for audit history.',
+  })
+  async userAccessRemove(
+    @Args('email') email: string,
+    @CurrentUser() actor?: { sub: string; email?: string; role?: string },
+  ): Promise<boolean> {
+    return this.authService.removeUserAccess(actor, email);
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('SUPER_ADMIN', 'ADMIN')
+  @Mutation(() => Boolean, {
+    name: 'userDelete',
+    description:
+      'Permanently delete an account from Cognito and remove local roles/scopes. The email can be registered again.',
+  })
+  async userDelete(
+    @Args('email') email: string,
+    @CurrentUser() actor?: { sub: string; email?: string; role?: string },
+  ): Promise<boolean> {
+    return this.authService.deleteUser(actor, email);
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('SUPER_ADMIN', 'ADMIN')
   @Query(() => UsersResponse, {
     name: 'users',
     description:
-      'Paginated list of platform users, optionally filtered by role code or email. Requires SUPER_ADMIN.',
+      'Paginated list of platform users, optionally filtered by role code or email. Requires SUPER_ADMIN or ADMIN.',
   })
   async users(
     @Args('page', { type: () => Int, nullable: true, defaultValue: 1 }) page: number,

@@ -1,9 +1,10 @@
 import { Module } from '@nestjs/common';
+import { APP_INTERCEPTOR } from '@nestjs/core';
 import { ConfigModule } from '@nestjs/config';
 import { GraphQLModule } from '@nestjs/graphql';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ApolloFederationDriver, ApolloFederationDriverConfig } from '@nestjs/apollo';
-import { SharedModule } from '@fas/shared';
+import { AuditInterceptor, AuditService as SharedAuditService, SharedModule } from '@fas/shared';
 import { AUTH_PROVIDER } from './domain/ports/auth-provider.interface';
 import { USER_REPOSITORY } from './domain/ports/user-repository.interface';
 import { AuthService } from './application/services/auth.service';
@@ -13,7 +14,13 @@ import { UserOrmEntity } from './infrastructure/persistence/postgres/entities/us
 import { RoleOrmEntity } from './infrastructure/persistence/postgres/entities/role.orm-entity';
 import { PermissionOrmEntity } from './infrastructure/persistence/postgres/entities/permission.orm-entity';
 import { UserRoleOrmEntity } from './infrastructure/persistence/postgres/entities/user-role.orm-entity';
+import { UserScopeOrmEntity } from './infrastructure/persistence/postgres/entities/user-scope.orm-entity';
+import { AuditLogOrmEntity } from './infrastructure/persistence/postgres/entities/audit-log.orm-entity';
 import { AuthResolver } from './interfaces/graphql/resolvers/auth.resolver';
+import { EditorAccessResolver } from './interfaces/graphql/resolvers/editor-access.resolver';
+import { UserAccessService } from './application/services/user-access.service';
+import { AuditService } from './application/services/audit.service';
+import { InternalAuditController } from './interfaces/http/internal-audit.controller';
 import cognitoConfig from './infrastructure/config/cognito.config';
 import redisConfig from './infrastructure/config/redis.config';
 import { typeormConfig } from './infrastructure/config/typeorm.config';
@@ -25,7 +32,14 @@ import { SubscriptionEventsListener } from './application/listeners/subscription
     ConfigModule.forRoot({ isGlobal: true, load: [cognitoConfig, redisConfig] }),
     SharedModule.forRoot(),
     TypeOrmModule.forRootAsync(typeormConfig),
-    TypeOrmModule.forFeature([UserOrmEntity, RoleOrmEntity, PermissionOrmEntity, UserRoleOrmEntity]),
+    TypeOrmModule.forFeature([
+      UserOrmEntity,
+      RoleOrmEntity,
+      PermissionOrmEntity,
+      UserRoleOrmEntity,
+      UserScopeOrmEntity,
+      AuditLogOrmEntity,
+    ]),
     GraphQLModule.forRoot<ApolloFederationDriverConfig>({
       driver: ApolloFederationDriver,
       autoSchemaFile: { federation: 2 },
@@ -37,9 +51,20 @@ import { SubscriptionEventsListener } from './application/listeners/subscription
     { provide: USER_REPOSITORY, useClass: PostgresUserRepository },
     AuthService,
     RbacService,
+    UserAccessService,
+    AuditService,
+    // RolesGuard can record access denials directly in the central audit log.
+    { provide: SharedAuditService, useExisting: AuditService },
+    {
+      provide: APP_INTERCEPTOR,
+      useFactory: (audit: AuditService) => new AuditInterceptor(audit as any),
+      inject: [AuditService],
+    },
     AuthResolver,
+    EditorAccessResolver,
     SubscriptionEventsListener,
   ],
+  controllers: [InternalAuditController],
   exports: [RbacService],
 })
 export class AppModule {}

@@ -12,7 +12,9 @@ dotenvConfig({ path: '.env' });
 
 const ROLE_MAP: Record<string, string> = {
   VIEWER: 'PUBLIC',
-  ADMIN: 'SUPER_ADMIN',
+  // Legacy Cognito ADMIN maps to the new platform administrator role, not to
+  // the infrastructure-level SUPER_ADMIN.
+  ADMIN: 'ADMIN',
   EDITOR: 'CLUB_ADMIN',
 };
 
@@ -37,7 +39,6 @@ async function syncCognitoUsers() {
   const userRepo = ds.getRepository(UserOrmEntity);
   const roleRepo = ds.getRepository(RoleOrmEntity);
   const userRoleRepo = ds.getRepository(UserRoleOrmEntity);
-
 
   const cognito = new CognitoIdentityProviderClient({
     region,
@@ -76,7 +77,7 @@ async function syncCognitoUsers() {
 
       // Find the role in DB
       const roleEntity = await roleRepo.findOne({ where: { code: roleCode } });
-      const fallbackRole = roleEntity || await roleRepo.findOne({ where: { code: 'PUBLIC' } });
+      const fallbackRole = roleEntity || (await roleRepo.findOne({ where: { code: 'PUBLIC' } }));
 
       if (!fallbackRole) {
         console.log(`  ✗ No roles in DB — run seed:rbac first`);
@@ -92,7 +93,9 @@ async function syncCognitoUsers() {
         // User exists — check if has user_roles assignment
         const hasRoles = await userRoleRepo.findOne({ where: { userId: existing.id } });
         if (!hasRoles) {
-          await userRoleRepo.save(userRoleRepo.create({ userId: existing.id, roleId: targetRole.id }));
+          await userRoleRepo.save(
+            userRoleRepo.create({ userId: existing.id, roleId: targetRole.id }),
+          );
           console.log(`  ✓ Assigned role: ${email} → ${targetRole.code}`);
           synced++;
         } else {

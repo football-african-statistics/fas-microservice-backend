@@ -20,7 +20,10 @@ export class SignUpInput implements SignUpCredentials {
   @IsOptional()
   phone?: string;
 
-  @Field()
+  @Field({
+    nullable: true,
+    description: 'Ignored: public registration always creates PUBLIC accounts',
+  })
   @IsOptional()
   role?: string = Role.PUBLIC;
 

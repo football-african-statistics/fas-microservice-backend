@@ -101,6 +101,31 @@ export class PostgresUserRepository implements UserRepository {
     return this.toDomain(entity, roles);
   }
 
+  async updateCognitoSub(id: string, cognitoSub: string): Promise<void> {
+    await this.repo.update(id, { cognitoSub });
+  }
+
+  async removeAllRoles(id: string): Promise<void> {
+    await this.userRoleRepo.delete({ userId: id });
+    const publicRole = await this.roleRepo.findOne({ where: { code: Role.PUBLIC } });
+    if (publicRole) {
+      await this.userRoleRepo.save(this.userRoleRepo.create({ userId: id, roleId: publicRole.id }));
+    }
+  }
+
+  async deleteAccount(id: string): Promise<void> {
+    await this.userRoleRepo.delete({ userId: id });
+    await this.repo.delete(id);
+  }
+
+  async countByRole(roleCode: Role): Promise<number> {
+    return this.userRoleRepo
+      .createQueryBuilder('ur')
+      .innerJoin('ur.role', 'role')
+      .where('role.code = :roleCode', { roleCode })
+      .getCount();
+  }
+
   async updateProfile(
     id: string,
     profile: {

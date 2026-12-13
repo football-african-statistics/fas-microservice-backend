@@ -2,9 +2,11 @@ import { Injectable, OnModuleInit, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import Redis from 'ioredis';
 import { ROLE_PERMISSIONS } from '../constants/role-permissions';
+import { UserAccess } from '../access/user-access.interface';
 import { redisConnectionOptions } from '../../redis/redis-connection';
 
 const CACHE_PREFIX = 'rbac:role_permissions:';
+const USER_ACCESS_PREFIX = 'rbac:user_access:';
 
 /**
  * Lightweight RBAC service for all microservices.
@@ -55,6 +57,33 @@ export class RbacService implements OnModuleInit {
 
     // Fallback to static constant
     return ROLE_PERMISSIONS[roleCode] || ROLE_PERMISSIONS['PUBLIC'] || [];
+  }
+
+  /**
+   * Resolve the server-cached roles and editorial scopes for a user.
+   * Scoped authorization must fail closed: no cache entry means no access.
+   */
+  async getUserAccess(cognitoSub: string): Promise<UserAccess | null> {
+    if (!this.redis) return null;
+    try {
+      const [cached, version, tombstone] = await Promise.all([
+        this.redis.get(`${USER_ACCESS_PREFIX}${cognitoSub}`),
+        this.redis.get(`${USER_ACCESS_PREFIX}version:${cognitoSub}`),
+        this.redis.get(`${USER_ACCESS_PREFIX}revoked:${cognitoSub}`),
+      ]);
+      if (tombstone || !cached) return null;
+      const access = JSON.parse(cached) as UserAccess;
+      if (version && Number(version) !== (access.version ?? 0)) return null;
+      // Snapshots written before the version/tombstone epoch existed must not
+      // be trusted forever; they are only accepted until their short TTL.
+      if (!access.version && !version) {
+        const updatedAt = Date.parse(access.updatedAt ?? '');
+        if (!Number.isFinite(updatedAt) || Date.now() - updatedAt > 300_000) return null;
+      }
+      return access;
+    } catch {
+      return null;
+    }
   }
 
   /**

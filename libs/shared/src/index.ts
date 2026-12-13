@@ -27,6 +27,15 @@ export * from './auth/constants/role-permissions';
 // Auth - RBAC
 export * from './auth/rbac/rbac.service';
 
+// Auth - Editorial access and scoped authorization
+export * from './auth/access/user-access.interface';
+export * from './auth/access/authoritative-access.service';
+export * from './auth/access/editorial-scope.interface';
+export * from './auth/access/editorial-scope.registry';
+export * from './auth/access/scope-arg.utils';
+export * from './auth/access/editorial-operation.map';
+export * from './auth/guards/editorial-scope.guard';
+
 // Common
 export * from './common/scalars/date-only.scalar';
 export * from './common/dto/pagination-meta';
@@ -40,6 +49,12 @@ export * from './email/email.service';
 
 // Events
 export * from './events';
+
+// Durable audit outbox
+export * from './audit/audit.module';
+export * from './audit/audit.service';
+export * from './audit/audit.interceptor';
+export * from './audit/audit-outbox.orm-entity';
 
 // Redis
 export * from './redis/redis-connection';

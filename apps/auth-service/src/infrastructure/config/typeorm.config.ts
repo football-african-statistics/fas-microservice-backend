@@ -1,6 +1,7 @@
 import { ConfigService } from '@nestjs/config';
 import { TypeOrmModuleAsyncOptions } from '@nestjs/typeorm';
 import { DataSource, DataSourceOptions } from 'typeorm';
+import { join } from 'path';
 import { config as dotenvConfig } from 'dotenv';
 
 dotenvConfig({ path: '.env' });
@@ -20,9 +21,9 @@ export const typeormConfig: TypeOrmModuleAsyncOptions = {
   useFactory: () => ({
     ...postgresConfig,
     autoLoadEntities: true,
-    synchronize: process.env.NODE_ENV !== 'production',
+    synchronize: process.env.NODE_ENV === 'development',
     migrationsRun: process.env.NODE_ENV === 'production',
-    migrations: ['dist/infrastructure/persistence/migrations/*.js'],
+    migrations: [join(__dirname, '..', 'persistence', 'migrations', '*.{ts,js}')],
   }),
 };
 

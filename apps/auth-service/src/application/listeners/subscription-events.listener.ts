@@ -10,6 +10,8 @@ import {
 import { UserOrmEntity } from '@infrastructure/persistence/postgres/entities/user.orm-entity';
 import { RoleOrmEntity } from '@infrastructure/persistence/postgres/entities/role.orm-entity';
 import { UserRoleOrmEntity } from '@infrastructure/persistence/postgres/entities/user-role.orm-entity';
+import { UserAccessService } from '../services/user-access.service';
+import { AuditService } from '../services/audit.service';
 
 @Injectable()
 export class SubscriptionEventsListener implements OnModuleInit {
@@ -23,6 +25,8 @@ export class SubscriptionEventsListener implements OnModuleInit {
     private readonly roleRepo: Repository<RoleOrmEntity>,
     @InjectRepository(UserRoleOrmEntity)
     private readonly userRoleRepo: Repository<UserRoleOrmEntity>,
+    private readonly userAccess: UserAccessService,
+    private readonly audit: AuditService,
   ) {}
 
   onModuleInit() {
@@ -74,11 +78,24 @@ export class SubscriptionEventsListener implements OnModuleInit {
       where: { userId: user.id, role: { id: role.id } },
     });
 
+    let assigned = false;
     if (!existing) {
       const userRole = this.userRoleRepo.create({ userId: user.id, role });
       await this.userRoleRepo.save(userRole);
+      assigned = true;
       this.logger.log(`Role ${roleCode} assigned to ${email}`);
     }
+
+    await this.userAccess.invalidate(user.id);
+    await this.audit.record({
+      actorSub: 'system:subscription',
+      actorRole: 'SYSTEM',
+      action: assigned ? 'subscription.role_assigned' : 'subscription.role_synced',
+      serviceName: 'auth-service',
+      entityType: 'user',
+      entityId: user.id,
+      payload: { email, roleCode },
+    });
   }
 
   private async handleExpired(payload: SubscriptionExpiredPayload) {
@@ -92,6 +109,16 @@ export class SubscriptionEventsListener implements OnModuleInit {
     if (!role) return;
 
     await this.userRoleRepo.delete({ userId: user.id, role: { id: role.id } });
+    await this.userAccess.invalidate(user.id);
+    await this.audit.record({
+      actorSub: 'system:subscription',
+      actorRole: 'SYSTEM',
+      action: 'subscription.role_revoked',
+      serviceName: 'auth-service',
+      entityType: 'user',
+      entityId: user.id,
+      payload: { email, roleCode },
+    });
     this.logger.log(`Role ${roleCode} removed from ${email}`);
   }
 }

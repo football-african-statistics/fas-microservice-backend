@@ -22,6 +22,10 @@ export interface AuthProvider {
   verifyMfaSetup(accessToken: string, code: string): Promise<{ mfaEnabled: boolean }>;
   /** Admin: enable/disable a user account by its Cognito username (email). */
   setUserEnabled(username: string, enabled: boolean): Promise<void>;
+  /** Admin: permanently delete the Cognito identity so the email can sign up again. */
+  deleteUser(username: string): Promise<void>;
+  /** Admin: set the primary role claim after a role assignment change. */
+  setPrimaryRole(username: string, roleCode: string): Promise<void>;
   /** Self-service: update the authenticated user's profile attributes. */
   updateUserAttributes(
     accessToken: string,

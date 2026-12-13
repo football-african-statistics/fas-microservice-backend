@@ -14,6 +14,8 @@ import {
   ConfirmForgotPasswordCommand,
   AdminDisableUserCommand,
   AdminEnableUserCommand,
+  AdminDeleteUserCommand,
+  AdminUpdateUserAttributesCommand,
   UpdateUserAttributesCommand,
   ChangePasswordCommand,
   AuthFlowType,
@@ -219,6 +221,22 @@ export class CognitoAdapter implements AuthProvider {
       enabled
         ? new AdminEnableUserCommand({ UserPoolId: this.userPoolId, Username: username })
         : new AdminDisableUserCommand({ UserPoolId: this.userPoolId, Username: username }),
+    );
+  }
+
+  async deleteUser(username: string): Promise<void> {
+    await this.client.send(
+      new AdminDeleteUserCommand({ UserPoolId: this.userPoolId, Username: username }),
+    );
+  }
+
+  async setPrimaryRole(username: string, roleCode: string): Promise<void> {
+    await this.client.send(
+      new AdminUpdateUserAttributesCommand({
+        UserPoolId: this.userPoolId,
+        Username: username,
+        UserAttributes: [{ Name: 'custom:role', Value: roleCode }],
+      }),
     );
   }
 

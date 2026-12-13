@@ -2,6 +2,8 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { RbacService } from './rbac.service';
+import { UserAccessService } from './user-access.service';
+import { AuditService } from './audit.service';
 import { AUTH_PROVIDER } from '../../domain/ports/auth-provider.interface';
 import { USER_REPOSITORY } from '../../domain/ports/user-repository.interface';
 
@@ -10,6 +12,7 @@ describe('AuthService', () => {
   let authProvider: any;
   let userRepository: any;
   let rbacService: any;
+  let userAccessService: any;
 
   beforeEach(async () => {
     authProvider = {
@@ -23,13 +26,20 @@ describe('AuthService', () => {
       setupMfa: jest.fn(),
       verifyMfaSetup: jest.fn(),
       getPermissionsForRole: jest.fn(),
+      setUserEnabled: jest.fn().mockResolvedValue(undefined),
+      setPrimaryRole: jest.fn().mockResolvedValue(undefined),
+      deleteUser: jest.fn().mockResolvedValue(undefined),
     };
 
     userRepository = {
       create: jest.fn(),
-      findByEmail: jest.fn(),
+      findByEmail: jest.fn().mockResolvedValue(null),
       findByCognitoSub: jest.fn(),
       updateRoles: jest.fn(),
+      updateCognitoSub: jest.fn().mockResolvedValue(undefined),
+      removeAllRoles: jest.fn().mockResolvedValue(undefined),
+      deleteAccount: jest.fn().mockResolvedValue(undefined),
+      countByRole: jest.fn().mockResolvedValue(2),
     };
 
     rbacService = {
@@ -37,7 +47,18 @@ describe('AuthService', () => {
       getAllRoles: jest.fn(),
       getAllPermissions: jest.fn(),
       getAllRolesWithPermissions: jest.fn(),
+      findActiveRole: jest.fn().mockResolvedValue({ code: 'CLUB_ADMIN' }),
     };
+
+    userAccessService = {
+      refreshUser: jest.fn().mockResolvedValue(null),
+      invalidate: jest.fn().mockResolvedValue(undefined),
+      resolveAccess: jest.fn().mockResolvedValue({ roles: ['SUPER_ADMIN'] }),
+      removeScopesForRole: jest.fn().mockResolvedValue(undefined),
+      removeAllScopes: jest.fn().mockResolvedValue(undefined),
+    };
+
+    const auditService = { record: jest.fn().mockResolvedValue(undefined) };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -45,6 +66,8 @@ describe('AuthService', () => {
         { provide: AUTH_PROVIDER, useValue: authProvider },
         { provide: USER_REPOSITORY, useValue: userRepository },
         { provide: RbacService, useValue: rbacService },
+        { provide: UserAccessService, useValue: userAccessService },
+        { provide: AuditService, useValue: auditService },
       ],
     }).compile();
 
@@ -52,36 +75,135 @@ describe('AuthService', () => {
   });
 
   describe('signUp', () => {
-    it('should create user with valid role', async () => {
+    it('always creates PUBLIC accounts and rejects privileged self-assignment', async () => {
       authProvider.signUp.mockResolvedValue({ userSub: 'sub-123', confirmed: false });
       userRepository.create.mockResolvedValue({
         id: 'uuid',
         cognitoSub: 'sub-123',
         email: 'test@test.com',
-        roles: ['CLUB_ADMIN'],
+        roles: ['PUBLIC'],
       });
 
       const result = await service.signUp({
         email: 'test@test.com',
         password: 'Test123!',
-        role: 'CLUB_ADMIN',
+        role: 'PUBLIC',
       } as any);
 
       expect(result.userSub).toBe('sub-123');
-      expect(authProvider.signUp).toHaveBeenCalled();
-      expect(userRepository.create).toHaveBeenCalledWith('sub-123', 'test@test.com', [
-        'CLUB_ADMIN',
-      ]);
-    });
+      expect(authProvider.signUp).toHaveBeenCalledWith(expect.objectContaining({ role: 'PUBLIC' }));
+      expect(userRepository.create).toHaveBeenCalledWith('sub-123', 'test@test.com', ['PUBLIC']);
 
-    it('should throw BadRequestException for invalid role', async () => {
       await expect(
         service.signUp({
           email: 'test@test.com',
           password: 'Test123!',
-          role: 'INVALID_ROLE',
+          role: 'SUPER_ADMIN',
         } as any),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toThrow('Privileged roles cannot be self-assigned');
+    });
+  });
+
+  describe('role administration', () => {
+    it('forbids ADMIN from assigning SUPER_ADMIN', async () => {
+      const userAccessService = {
+        resolveAccess: jest.fn().mockResolvedValue({ roles: ['ADMIN'] }),
+      };
+      const module = await Test.createTestingModule({
+        providers: [
+          AuthService,
+          { provide: AUTH_PROVIDER, useValue: authProvider },
+          { provide: USER_REPOSITORY, useValue: userRepository },
+          { provide: RbacService, useValue: rbacService },
+          { provide: UserAccessService, useValue: userAccessService },
+          { provide: AuditService, useValue: { record: jest.fn() } },
+        ],
+      }).compile();
+      const adminService = module.get(AuthService);
+
+      await expect(
+        adminService.assignRoleByEmail(
+          { sub: 'admin-sub', email: 'admin@test.com', role: 'ADMIN' },
+          'victim@test.com',
+          'SUPER_ADMIN',
+        ),
+      ).rejects.toThrow('Only SUPER_ADMIN can manage privileged roles');
+    });
+
+    it('forbids an ADMIN from assigning itself SUPER_ADMIN', async () => {
+      const userAccessService = {
+        resolveAccess: jest.fn().mockResolvedValue({ roles: ['ADMIN'] }),
+      };
+      const module = await Test.createTestingModule({
+        providers: [
+          AuthService,
+          { provide: AUTH_PROVIDER, useValue: authProvider },
+          { provide: USER_REPOSITORY, useValue: userRepository },
+          { provide: RbacService, useValue: rbacService },
+          { provide: UserAccessService, useValue: userAccessService },
+          { provide: AuditService, useValue: { record: jest.fn() } },
+        ],
+      }).compile();
+      const adminService = module.get(AuthService);
+
+      await expect(
+        adminService.assignRoleByEmail(
+          { sub: 'admin-sub', email: 'admin@test.com', role: 'ADMIN' },
+          'admin@test.com',
+          'SUPER_ADMIN',
+        ),
+      ).rejects.toThrow('Only SUPER_ADMIN can manage privileged roles');
+    });
+
+    it('forbids administrators from changing their own roles', async () => {
+      userRepository.findByEmail.mockResolvedValue(null);
+      await expect(
+        service.assignRoleByEmail(
+          { sub: 'admin-sub', email: 'admin@test.com', role: 'ADMIN' },
+          'admin@test.com',
+          'CLUB_ADMIN',
+        ),
+      ).rejects.toThrow('Administrators cannot change their own roles');
+    });
+  });
+
+  describe('deleteUser', () => {
+    it('deletes the Cognito identity and the local account', async () => {
+      userRepository.findByEmail.mockResolvedValue({
+        id: 'u1',
+        email: 'user@test.com',
+        roles: ['PUBLIC'],
+        cognitoSub: 'sub-1',
+      });
+
+      await expect(
+        service.deleteUser(
+          { sub: 'admin-sub', email: 'admin@test.com', role: 'SUPER_ADMIN' },
+          'user@test.com',
+        ),
+      ).resolves.toBe(true);
+
+      expect(authProvider.deleteUser).toHaveBeenCalledWith('user@test.com');
+      expect(userRepository.deleteAccount).toHaveBeenCalledWith('u1');
+      expect(userAccessService.removeAllScopes).toHaveBeenCalledWith('u1');
+      expect(userAccessService.invalidate).toHaveBeenCalledWith('u1');
+    });
+
+    it('refuses to delete the last SUPER_ADMIN', async () => {
+      userRepository.findByEmail.mockResolvedValue({
+        id: 'u1',
+        email: 'root@test.com',
+        roles: ['SUPER_ADMIN'],
+        cognitoSub: 'sub-1',
+      });
+      userRepository.countByRole.mockResolvedValue(1);
+
+      await expect(
+        service.deleteUser(
+          { sub: 'admin-sub', email: 'admin@test.com', role: 'SUPER_ADMIN' },
+          'root@test.com',
+        ),
+      ).rejects.toThrow('The last SUPER_ADMIN cannot be deleted');
     });
   });
 

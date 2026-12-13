@@ -23,6 +23,10 @@ export interface UserRepository {
   findByEmail(email: string): Promise<User | null>;
   findPaginated(filter: ListUsersFilter): Promise<PaginatedUsers>;
   updateRoles(id: string, roles: Role[]): Promise<User>;
+  updateCognitoSub(id: string, cognitoSub: string): Promise<void>;
+  removeAllRoles(id: string): Promise<void>;
+  deleteAccount(id: string): Promise<void>;
+  countByRole(roleCode: Role): Promise<number>;
   updateProfile?(
     id: string,
     profile: {

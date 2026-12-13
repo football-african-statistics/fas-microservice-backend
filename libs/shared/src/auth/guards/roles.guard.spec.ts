@@ -2,65 +2,109 @@ import { ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { RolesGuard } from './roles.guard';
 
-// Mock @nestjs/graphql to avoid the actual GqlExecutionContext
 jest.mock('@nestjs/graphql', () => ({
   GqlExecutionContext: {
     create: (ctx: ExecutionContext) => ({
-      getContext: () => {
-        const args = ctx.getArgs();
-        return args[2];
-      },
+      getContext: () => ctx.getArgs()[2],
+      getArgs: () => ctx.getArgs()[0] ?? {},
+      getInfo: () => ({ fieldName: (ctx as any).operationName ?? 'unknown' }),
     }),
   },
 }));
 
 describe('RolesGuard', () => {
-  let guard: RolesGuard;
   let reflector: Reflector;
+  const rbac = { getUserAccess: jest.fn() };
+  const scopeRegistry = { supports: jest.fn(() => false), resolve: jest.fn() };
 
-  beforeEach(() => {
-    reflector = new Reflector();
-    guard = new RolesGuard(reflector);
-  });
-
-  const mockContext = (role: string): ExecutionContext => {
-    const user = { sub: '123', email: 'test@test.com', role, permissions: [] };
-    return {
+  const contextFor = (role: string, operationName = 'unknown'): ExecutionContext => {
+    const user = { sub: 'sub-1', email: 'test@test.com', role, permissions: [] };
+    const ctx = {
       getHandler: () => ({}),
       getClass: () => ({}),
       getType: () => 'graphql',
       getArgs: () => [{}, {}, { req: { user } }, {}],
       switchToHttp: () => ({ getRequest: () => ({ user }) }),
-    } as unknown as ExecutionContext;
+      operationName,
+    };
+    return ctx as unknown as ExecutionContext;
   };
 
-  it('should allow access when no roles are required', () => {
-    jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(undefined);
-    expect(guard.canActivate(mockContext('PUBLIC'))).toBe(true);
+  beforeEach(() => {
+    jest.clearAllMocks();
+    reflector = {
+      getAllAndOverride: jest.fn(),
+    } as unknown as Reflector;
+    rbac.getUserAccess.mockResolvedValue({
+      userId: 'u1',
+      cognitoSub: 'sub-1',
+      roles: ['PUBLIC'],
+      scopes: [],
+      updatedAt: new Date().toISOString(),
+    });
   });
 
-  it('should allow SUPER_ADMIN when @Roles("SUPER_ADMIN") is set', () => {
-    jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(['SUPER_ADMIN']);
-    expect(guard.canActivate(mockContext('SUPER_ADMIN'))).toBe(true);
+  it('allows access when no roles are required', async () => {
+    (reflector.getAllAndOverride as jest.Mock).mockReturnValue(undefined);
+    await expect(
+      new RolesGuard(reflector, rbac as any).canActivate(contextFor('PUBLIC')),
+    ).resolves.toBe(true);
   });
 
-  it('should allow CLUB_ADMIN when @Roles("SUPER_ADMIN", "CLUB_ADMIN") is set', () => {
-    jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(['SUPER_ADMIN', 'CLUB_ADMIN']);
-    expect(guard.canActivate(mockContext('CLUB_ADMIN'))).toBe(true);
+  it('allows SUPER_ADMIN from authoritative access', async () => {
+    (reflector.getAllAndOverride as jest.Mock).mockReturnValue(['SUPER_ADMIN']);
+    rbac.getUserAccess.mockResolvedValue({
+      userId: 'u1',
+      cognitoSub: 'sub-1',
+      roles: ['SUPER_ADMIN'],
+      scopes: [],
+      updatedAt: '',
+    });
+    await expect(
+      new RolesGuard(reflector, rbac as any).canActivate(contextFor('SUPER_ADMIN')),
+    ).resolves.toBe(true);
   });
 
-  it('should deny PUBLIC when @Roles("SUPER_ADMIN") is set', () => {
-    jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(['SUPER_ADMIN']);
-    expect(guard.canActivate(mockContext('PUBLIC'))).toBe(false);
+  it('denies a token role that is not present in authoritative access', async () => {
+    (reflector.getAllAndOverride as jest.Mock).mockReturnValue(['SUPER_ADMIN']);
+    await expect(
+      new RolesGuard(reflector, rbac as any).canActivate(contextFor('SUPER_ADMIN')),
+    ).resolves.toBe(false);
   });
 
-  it('should deny COACH when @Roles("SUPER_ADMIN", "CLUB_ADMIN") is set', () => {
-    jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(['SUPER_ADMIN', 'CLUB_ADMIN']);
-    expect(guard.canActivate(mockContext('COACH'))).toBe(false);
+  it('fails closed when the access cache is unavailable', async () => {
+    (reflector.getAllAndOverride as jest.Mock).mockReturnValue(['CLUB_ADMIN']);
+    rbac.getUserAccess.mockResolvedValue(null);
+    await expect(
+      new RolesGuard(reflector, rbac as any).canActivate(contextFor('CLUB_ADMIN')),
+    ).resolves.toBe(false);
   });
 
-  it('should allow REFEREE when @Roles("SUPER_ADMIN", "REFEREE") is set', () => {
-    jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(['SUPER_ADMIN', 'REFEREE']);
-    expect(guard.canActivate(mockContext('REFEREE'))).toBe(true);
+  it('never lets a scoped editor perform an admin-only account link operation', async () => {
+    (reflector.getAllAndOverride as jest.Mock).mockReturnValue(['SUPER_ADMIN', 'CLUB_ADMIN']);
+    rbac.getUserAccess.mockResolvedValue({
+      userId: 'u1',
+      cognitoSub: 'sub-1',
+      roles: ['EDITOR_COUNTRY'],
+      scopes: [],
+      updatedAt: '',
+    });
+    const guard = new RolesGuard(reflector, rbac as any, scopeRegistry as any);
+    await expect(guard.canActivate(contextFor('EDITOR_COUNTRY', 'teamLinkUser'))).resolves.toBe(
+      false,
+    );
+  });
+
+  it('keeps legacy account-link access for CLUB_ADMIN', async () => {
+    (reflector.getAllAndOverride as jest.Mock).mockReturnValue(['SUPER_ADMIN', 'CLUB_ADMIN']);
+    rbac.getUserAccess.mockResolvedValue({
+      userId: 'u1',
+      cognitoSub: 'sub-1',
+      roles: ['CLUB_ADMIN'],
+      scopes: [],
+      updatedAt: '',
+    });
+    const guard = new RolesGuard(reflector, rbac as any, scopeRegistry as any);
+    await expect(guard.canActivate(contextFor('CLUB_ADMIN', 'teamLinkUser'))).resolves.toBe(true);
   });
 });

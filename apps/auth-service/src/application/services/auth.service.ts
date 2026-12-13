@@ -1,10 +1,19 @@
-import { Inject, Injectable, BadRequestException } from '@nestjs/common';
+import { ForbiddenException, Inject, Injectable, BadRequestException } from '@nestjs/common';
 import { AUTH_PROVIDER, AuthProvider } from '@domain/ports/auth-provider.interface';
 import { USER_REPOSITORY, UserRepository } from '@domain/ports/user-repository.interface';
 import { SignInCredentials } from '@domain/ports/interfaces';
 import { Role } from '@domain/entities/user.entity';
 import { SignUpInput } from '@interfaces/graphql/inputs/signup.input';
 import { RbacService } from './rbac.service';
+import { UserAccessService } from './user-access.service';
+
+const PRIVILEGED_ROLES = new Set(['SUPER_ADMIN', 'ADMIN', 'OPERATOR']);
+
+interface Actor {
+  sub?: string;
+  email?: string;
+  role?: string;
+}
 
 @Injectable()
 export class AuthService {
@@ -12,18 +21,31 @@ export class AuthService {
     @Inject(AUTH_PROVIDER) private readonly authProvider: AuthProvider,
     @Inject(USER_REPOSITORY) private readonly userRepository: UserRepository,
     private readonly rbacService: RbacService,
+    private readonly userAccessService: UserAccessService,
   ) {}
 
   async signUp(input: SignUpInput) {
-    const { role, email } = input;
+    const { email, role } = input;
 
-    if (!Object.values(Role).includes(role as Role)) {
-      throw new BadRequestException(
-        `Invalid role: ${role}. Must be one of: ${Object.values(Role).join(', ')}`,
-      );
+    // Public sign-up can never choose a privileged role. Keep a clear error
+    // for clients attempting it, while ignoring the field for normal callers.
+    if (
+      role &&
+      ['SUPER_ADMIN', 'ADMIN', 'OPERATOR', 'EDITOR_COUNTRY', 'EDITOR_LEAGUE'].includes(role)
+    ) {
+      throw new BadRequestException('Privileged roles cannot be self-assigned');
     }
-    const result = await this.authProvider.signUp(input);
-    await this.userRepository.create(result.userSub, email, [role as Role]);
+    const result = await this.authProvider.signUp({ ...input, role: Role.PUBLIC });
+
+    // An administrator may have pre-provisioned this email before the user
+    // completed Cognito sign-up (pending placeholder). Reconcile that row
+    // instead of creating a duplicate that would lose the assigned roles.
+    const existing = await this.userRepository.findByEmail(email);
+    if (existing) {
+      await this.userRepository.updateCognitoSub(existing.id, result.userSub);
+    } else {
+      await this.userRepository.create(result.userSub, email, [Role.PUBLIC]);
+    }
     return result;
   }
 
@@ -76,6 +98,7 @@ export class AuthService {
   }
 
   async assignRoleByEmail(
+    actor: Actor | undefined,
     email: string,
     roleCode: string,
     firstName?: string,
@@ -84,6 +107,17 @@ export class AuthService {
     city?: string,
     country?: string,
   ): Promise<boolean> {
+    await this.assertCanManageRole(actor, roleCode, email);
+    if (!(await this.rbacService.findActiveRole(roleCode))) {
+      throw new BadRequestException(`Unknown or inactive role: ${roleCode}`);
+    }
+    if (country !== undefined && country !== null && country !== '') {
+      if (!/^[A-Za-z]{2}$/.test(country)) {
+        throw new BadRequestException('Country must be an ISO alpha-2 code (e.g. CO)');
+      }
+      country = country.toUpperCase();
+    }
+
     let user = await this.userRepository.findByEmail(email);
 
     if (!user) {
@@ -112,18 +146,161 @@ export class AuthService {
       });
     }
 
+    // New role assignments must be visible to all guards immediately; the
+    // cache also carries editorial scopes.
+    await this.userAccessService.invalidate(user.id);
+    await this.syncPrimaryRole(email);
     return true;
   }
 
-  async removeRoleByEmail(email: string, roleCode: string): Promise<boolean> {
+  async removeRoleByEmail(
+    actor: Actor | undefined,
+    email: string,
+    roleCode: string,
+  ): Promise<boolean> {
+    await this.assertCanManageRole(actor, roleCode, email);
+    if (!(await this.rbacService.findActiveRole(roleCode))) {
+      throw new BadRequestException(`Unknown or inactive role: ${roleCode}`);
+    }
+
     const user = await this.userRepository.findByEmail(email);
     if (!user) return false;
+
+    if (roleCode === Role.SUPER_ADMIN && user.roles.includes(Role.SUPER_ADMIN)) {
+      const remaining = await this.userRepository.countByRole(Role.SUPER_ADMIN);
+      if (remaining <= 1) {
+        throw new ForbiddenException('The last SUPER_ADMIN cannot be removed');
+      }
+    }
 
     const updatedRoles = user.roles.filter((r) => r !== roleCode);
     if (updatedRoles.length === 0) {
       updatedRoles.push(Role.PUBLIC);
     }
     await this.userRepository.updateRoles(user.id, updatedRoles);
+    if (roleCode === 'EDITOR_COUNTRY' || roleCode === 'EDITOR_LEAGUE') {
+      await this.userAccessService.removeScopesForRole(user.id, roleCode);
+    }
+    await this.userAccessService.invalidate(user.id);
+    await this.syncPrimaryRole(email);
+    return true;
+  }
+
+  private async assertCanManageRole(
+    actor: Actor | undefined,
+    roleCode: string,
+    targetEmail?: string,
+  ): Promise<void> {
+    if (!actor?.sub) {
+      throw new ForbiddenException('Authenticated administrator required');
+    }
+
+    // Authorization comes from auth-service's own authoritative user/role
+    // tables, never from the token claim supplied by the caller.
+    const access = await this.userAccessService.resolveAccess(actor.sub);
+    const roles = access?.roles ?? [];
+    const isSuperAdmin = roles.includes('SUPER_ADMIN');
+    const isAdmin = roles.includes('ADMIN');
+    if (!isSuperAdmin && !isAdmin) {
+      throw new ForbiddenException('Administrator role required');
+    }
+    if (PRIVILEGED_ROLES.has(roleCode) && !isSuperAdmin) {
+      throw new ForbiddenException('Only SUPER_ADMIN can manage privileged roles');
+    }
+    if (targetEmail && actor.email?.toLowerCase() === targetEmail.toLowerCase()) {
+      throw new ForbiddenException('Administrators cannot change their own roles');
+    }
+    if (targetEmail && !isSuperAdmin) {
+      const target = await this.userRepository.findByEmail(targetEmail);
+      if (target?.roles.some((role) => PRIVILEGED_ROLES.has(role))) {
+        throw new ForbiddenException('Only SUPER_ADMIN can manage privileged accounts');
+      }
+    }
+  }
+
+  private async syncPrimaryRole(email: string): Promise<void> {
+    const user = await this.userRepository.findByEmail(email);
+    if (!user) return;
+    const precedence = ['SUPER_ADMIN', 'ADMIN', 'OPERATOR', 'EDITOR_COUNTRY', 'EDITOR_LEAGUE'];
+    const primary = precedence.find((role) => user.roles.includes(role as Role)) ?? user.roles[0];
+    if (primary) {
+      await this.authProvider.setPrimaryRole(email, primary).catch(() => undefined);
+    }
+  }
+
+  /**
+   * Logical removal: strip every role and editorial scope while preserving the
+   * user row and its audit trail. The account becomes PUBLIC and cannot keep
+   * privileged access after the cache is refreshed.
+   */
+  async removeUserAccess(actor: Actor | undefined, email: string): Promise<boolean> {
+    if (!actor?.sub) {
+      throw new ForbiddenException('Authenticated administrator required');
+    }
+    const actorAccess = await this.userAccessService.resolveAccess(actor.sub);
+    const actorRoles = actorAccess?.roles ?? [];
+    const isSuperAdmin = actorRoles.includes('SUPER_ADMIN');
+    if (!isSuperAdmin && !actorRoles.includes('ADMIN')) {
+      throw new ForbiddenException('Administrator role required');
+    }
+    if (actor.email && actor.email.toLowerCase() === email.toLowerCase()) {
+      throw new ForbiddenException('Administrators cannot remove their own access');
+    }
+
+    const user = await this.userRepository.findByEmail(email);
+    if (!user) return false;
+    if (!isSuperAdmin && user.roles.some((role) => PRIVILEGED_ROLES.has(role))) {
+      throw new ForbiddenException('Only SUPER_ADMIN can remove privileged accounts');
+    }
+    if (user.roles.includes(Role.SUPER_ADMIN)) {
+      const remaining = await this.userRepository.countByRole(Role.SUPER_ADMIN);
+      if (remaining <= 1) {
+        throw new ForbiddenException('The last SUPER_ADMIN cannot be removed');
+      }
+    }
+
+    await this.userRepository.removeAllRoles(user.id);
+    await this.userAccessService.removeAllScopes(user.id);
+    await this.userAccessService.invalidate(user.id);
+    await this.syncPrimaryRole(email);
+    return true;
+  }
+
+  /**
+   * Permanently delete an account so the email can be registered again.
+   * Cognito is deleted first; local roles/scopes are then purged and the
+   * authorization cache is revoked. Audit history is retained by design.
+   */
+  async deleteUser(actor: Actor | undefined, email: string): Promise<boolean> {
+    if (!actor?.sub) {
+      throw new ForbiddenException('Authenticated administrator required');
+    }
+    const actorAccess = await this.userAccessService.resolveAccess(actor.sub);
+    const actorRoles = actorAccess?.roles ?? [];
+    const isSuperAdmin = actorRoles.includes('SUPER_ADMIN');
+    if (!isSuperAdmin && !actorRoles.includes('ADMIN')) {
+      throw new ForbiddenException('Administrator role required');
+    }
+    if (actor.email && actor.email.toLowerCase() === email.toLowerCase()) {
+      throw new ForbiddenException('Administrators cannot delete their own account');
+    }
+
+    const user = await this.userRepository.findByEmail(email);
+    if (!user) return false;
+    if (!isSuperAdmin && user.roles.some((role) => PRIVILEGED_ROLES.has(role))) {
+      throw new ForbiddenException('Only SUPER_ADMIN can delete privileged accounts');
+    }
+    if (user.roles.includes(Role.SUPER_ADMIN)) {
+      const remaining = await this.userRepository.countByRole(Role.SUPER_ADMIN);
+      if (remaining <= 1) {
+        throw new ForbiddenException('The last SUPER_ADMIN cannot be deleted');
+      }
+    }
+
+    await this.authProvider.deleteUser(email);
+    await this.userAccessService.invalidate(user.id);
+    await this.userAccessService.removeAllScopes(user.id);
+    await this.userRepository.deleteAccount(user.id);
     return true;
   }
 
@@ -136,12 +313,30 @@ export class AuthService {
    * Admin: disable (suspend) or enable (reactivate) a user account by email.
    * Delegates to the auth provider (Cognito). A suspended user cannot sign in.
    */
-  async setUserSuspended(email: string, suspended: boolean): Promise<boolean> {
+  async setUserSuspended(email: string, suspended: boolean, actor?: Actor): Promise<boolean> {
     const user = await this.userRepository.findByEmail(email);
     if (!user) {
       throw new BadRequestException(`User ${email} not found`);
     }
+    if (actor?.email && actor.email.toLowerCase() === email.toLowerCase()) {
+      throw new ForbiddenException('Administrators cannot suspend their own account');
+    }
+    const actorAccess = actor?.sub ? await this.userAccessService.resolveAccess(actor.sub) : null;
+    const actorRoles = actorAccess?.roles ?? [];
+    if (
+      !actorRoles.includes('SUPER_ADMIN') &&
+      user.roles.some((role) => PRIVILEGED_ROLES.has(role))
+    ) {
+      throw new ForbiddenException('Only SUPER_ADMIN can change privileged accounts');
+    }
+    if (suspended && user.roles.includes(Role.SUPER_ADMIN)) {
+      const remaining = await this.userRepository.countByRole(Role.SUPER_ADMIN);
+      if (remaining <= 1) {
+        throw new ForbiddenException('The last SUPER_ADMIN cannot be suspended');
+      }
+    }
     await this.authProvider.setUserEnabled(email, !suspended);
+    await this.userAccessService.setActive(user.id, !suspended);
     return true;
   }
 
