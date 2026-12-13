@@ -1,16 +1,8 @@
-import {
-  Injectable,
-  Logger,
-  Inject,
-  Optional,
-  OnModuleInit,
-  OnModuleDestroy,
-} from '@nestjs/common';
+import { Injectable, Logger, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Worker, Job } from 'bullmq';
 import { StandingsService } from '@application/services/standings.service';
 import { PlayerStatsDerivationService } from '@application/services/player-stats-derivation.service';
-import { StandingsNotifier, STANDINGS_NOTIFIER } from '@domain/ports/standings-notifier.interface';
 import { redisConnectionOptions } from '@fas/shared';
 
 export const STATS_RECALC_QUEUE = 'stats-recalc';
@@ -24,8 +16,7 @@ export interface StatsRecalcJobData {
  * Worker BullMQ que ejecuta el recálculo de estadísticas de una competición de
  * forma asíncrona (FP-55). La mutación del admin solo encola el job; aquí se
  * recalculan todas las stages (que a su vez emiten su notificación realtime de
- * standings) y al terminar se emite una notificación final a nivel competición
- * para avisar al operador de que el recálculo concluyó.
+ * standings por stage).
  *
  * Asíncrono a propósito: un recálculo masivo tras una importación no debe
  * bloquear el request HTTP; BullMQ además da reintentos con backoff.
@@ -39,9 +30,6 @@ export class StatsRecalcWorker implements OnModuleInit, OnModuleDestroy {
     private readonly config: ConfigService,
     private readonly standingsService: StandingsService,
     private readonly playerStatsDerivation: PlayerStatsDerivationService,
-    @Optional()
-    @Inject(STANDINGS_NOTIFIER)
-    private readonly standingsNotifier?: StandingsNotifier,
   ) {}
 
   onModuleInit() {
@@ -76,12 +64,9 @@ export class StatsRecalcWorker implements OnModuleInit, OnModuleDestroy {
     // 2. Recalcula la tabla de posiciones de todas las stages.
     const stages = await this.standingsService.recalculateCompetition(competitionId);
 
-    // Notificación final de cierre: avisa al operador de que el recálculo de la
-    // competición terminó (cada stage ya emitió su propia actualización).
-    if (this.standingsNotifier) {
-      await this.standingsNotifier.notifyStandingsUpdated({ competitionId });
-    }
-
+    // Cada stage ya emitió su propia notificación con stageId. Un evento final
+    // sin stageId no sería entregado por el filtro de standingsUpdated y solo
+    // generaría ruido en el canal.
     this.logger.log(`Stats recalc done for competition ${competitionId}: ${stages} stage(s)`);
   }
 }

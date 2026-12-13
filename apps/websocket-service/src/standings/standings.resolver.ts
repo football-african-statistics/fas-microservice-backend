@@ -5,6 +5,9 @@ import { PUB_SUB } from '../pubsub/pubsub.module';
 import { STANDINGS_EVENTS } from './constants/events';
 import { StandingsUpdated } from './types/standings-updated.type';
 
+export const filterStandingsUpdated = (payload: any, variables: { stageId: string }): boolean =>
+  payload?.standingsUpdated?.stageId === variables?.stageId;
+
 @Resolver(() => StandingsUpdated)
 export class StandingsResolver {
   private readonly logger = new Logger(StandingsResolver.name);
@@ -14,8 +17,7 @@ export class StandingsResolver {
   @Subscription(() => StandingsUpdated, {
     name: 'standingsUpdated',
     description: 'Emitted when a stage standings table is recalculated',
-    filter: (payload: any, variables: { stageId: string }) =>
-      payload.standingsUpdated.stageId === variables.stageId,
+    filter: filterStandingsUpdated,
   })
   standingsUpdated(@Args('stageId', { type: () => ID }) stageId: string) {
     this.logger.log(`Subscription started for standings of stage ${stageId}`);
