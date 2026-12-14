@@ -215,5 +215,7 @@ services:
       - REDIS_HOST=${REDIS_HOST:-redis}
       - REDIS_PORT=6379
       - ALLOWED_ORIGINS=${ALLOWED_ORIGINS}
+      - SERVICE_NAME=fas-websocket
+      - INTERNAL_AUDIT_TOKEN=${INTERNAL_AUDIT_TOKEN}
     restart: always
 
