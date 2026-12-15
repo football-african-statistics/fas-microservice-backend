@@ -1,5 +1,6 @@
 import { DataSource } from 'typeorm';
 import 'dotenv/config';
+import { AuditOutboxOrmEntity } from '@fas/shared';
 
 export default new DataSource({
   type: 'postgres',
@@ -8,6 +9,10 @@ export default new DataSource({
   username: process.env.POSTGRES_USER || 'fas',
   password: process.env.POSTGRES_PASSWORD || 'fas',
   database: process.env.AUTH_POSTGRES_DB || process.env.POSTGRES_DB || 'fas_auth',
-  entities: ['src/infrastructure/persistence/**/*.orm-entity.ts'],
+  ssl: process.env.POSTGRES_SSL === 'true' ? { rejectUnauthorized: false } : false,
+  entities: [
+    AuditOutboxOrmEntity,
+    'src/infrastructure/persistence/postgres/entities/*.orm-entity.ts',
+  ],
   migrations: ['src/infrastructure/persistence/migrations/*.ts'],
 });

@@ -24,6 +24,9 @@ export const typeOrmAsyncConfig: TypeOrmModuleAsyncOptions = {
     // Production applies the FAILED enum migration and any future schema
     // changes explicitly; development keeps the existing synchronize flow.
     migrationsRun: process.env.NODE_ENV === 'production',
+    // Las migraciones de enums usan ALTER TYPE ... ADD VALUE, que no puede
+    // ejecutarse dentro de una transacción global.
+    migrationsTransactionMode: 'none',
     migrations: [join(__dirname, '..', 'persistence', 'migrations', '*.{ts,js}')],
   }),
 };
