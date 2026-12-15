@@ -1,81 +1,81 @@
 # FAS Platform — Backend Monorepo
 
-Monorepo de microservicios para Football African Statistics.
+Microservices monorepo for Football African Statistics.
 
-## Requisitos
+## Requirements
 
 - Node.js 20+
 - pnpm 11+
-- Docker (para infraestructura local)
-- Turbo (incluido como devDependency)
+- Docker (for local infrastructure)
+- Turbo (included as a devDependency)
 
 ## Quick Start
 
 ```bash
-# 1. Instalar dependencias
+# 1. Install dependencies
 pnpm install
 
-# 2. Levantar infraestructura (PostgreSQL, MongoDB, Redis)
+# 2. Start infrastructure (PostgreSQL, MongoDB, Redis)
 pnpm docker:infra
 
-# 3. Configurar variables de entorno
+# 3. Configure environment variables
 cp apps/geography-service/.env.example apps/geography-service/.env
 cp apps/auth-service/.env.example apps/auth-service/.env
 
-# 4. Iniciar todos los servicios en paralelo
+# 4. Start all services in parallel
 pnpm dev
 
-# O iniciar un servicio específico (compila libs automáticamente):
+# Or start a single service (workspace libs are built automatically):
 pnpm dev:auth          # Auth service → http://localhost:3001/graphql
 pnpm dev:geography     # Geography service → http://localhost:3000/graphql
 pnpm dev:gateway       # Gateway service → http://localhost:4000/graphql
 ```
 
-## Servicios
+## Services
 
-| Servicio | Puerto | Descripción |
-|----------|--------|-------------|
-| `@fas/auth-service` | 3001 | Autenticación (Cognito), MFA, RBAC |
-| `@fas/geography-service` | 3000 | Países, regiones, datos geográficos |
-| `@fas/teams-service` | 3002 | Equipos, jugadores, entrenadores, árbitros |
-| `@fas/membership-service` | 3003 | Membresías, planes, pagos |
-| `@fas/gateway-service` | 4000 | Apollo Gateway (composición de subgrafos) |
+| Service | Port | Description |
+|---------|------|-------------|
+| `@fas/auth-service` | 3001 | Authentication (Cognito), MFA, RBAC |
+| `@fas/geography-service` | 3000 | Countries, regions, geographic data |
+| `@fas/teams-service` | 3002 | Teams, players, coaches, referees |
+| `@fas/membership-service` | 3003 | Memberships, plans, payments |
+| `@fas/gateway-service` | 4000 | Apollo Gateway (subgraph composition) |
 
-## Librerías compartidas
+## Shared libraries
 
-| Paquete | Descripción |
+| Package | Description |
 |---------|-------------|
-| `@fas/shared` | Módulo NestJS con auth (JWT strategy, guards, decorators), paginación GraphQL, enums y validators |
-| `@fas/helpers` | Utilidades y helpers comunes entre servicios |
+| `@fas/shared` | NestJS module with auth (JWT strategy, guards, decorators), GraphQL pagination, enums and validators |
+| `@fas/helpers` | Common utilities and helpers shared across services |
 
-### `@fas/shared` — Estructura
+### `@fas/shared` — Structure
 
 ```
 libs/shared/src/
 ├── shared.module.ts              ← SharedModule.forRoot() (global, DynamicModule)
 ├── auth/
 │   ├── strategies/
-│   │   └── jwt.strategy.ts       ← Passport JWT con JWKS de Cognito
+│   │   └── jwt.strategy.ts       ← Passport JWT with Cognito JWKS
 │   ├── guards/
-│   │   ├── jwt-auth.guard.ts     ← Guard para proteger endpoints
-│   │   ├── roles.guard.ts        ← Guard basado en roles
-│   │   └── permissions.guard.ts  ← Guard basado en permisos granulares
+│   │   ├── jwt-auth.guard.ts     ← Guard to protect endpoints
+│   │   ├── roles.guard.ts        ← Role-based guard
+│   │   └── permissions.guard.ts  ← Fine-grained permission guard
 │   ├── decorators/
 │   │   ├── roles.decorator.ts    ← @Roles('ADMIN', 'EDITOR')
 │   │   └── permissions.decorator.ts ← @RequirePermissions('players:read')
 │   └── interfaces/
 │       └── jwt-payload.interface.ts
 ├── graphql/
-│   ├── pagination.ts             ← Paginated<T> genérico + PaginationMeta
+│   ├── pagination.ts             ← Generic Paginated<T> + PaginationMeta
 │   └── pagination.args.ts        ← PaginationArgs (page, limit)
 ├── enums/
 │   └── roles.enum.ts
 ├── validators/
-│   └── value-exists.validator.ts ← Validador async para existencia en DB
+│   └── value-exists.validator.ts ← Async validator for database existence
 └── index.ts                      ← Barrel exports
 ```
 
-### Uso de `SharedModule`
+### Using `SharedModule`
 
 ```typescript
 import { SharedModule } from '@fas/shared';
@@ -83,63 +83,63 @@ import { SharedModule } from '@fas/shared';
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
-    SharedModule.forRoot(), // Registra JwtStrategy + Guards (global)
+    SharedModule.forRoot(), // Registers JwtStrategy + Guards (global)
     // ...
   ],
 })
 export class AppModule {}
 ```
 
-`SharedModule.forRoot()` registra automáticamente:
+`SharedModule.forRoot()` automatically registers:
 - `JwtStrategy` (Passport + Cognito JWKS)
 - `JwtAuthGuard`, `RolesGuard`, `PermissionsGuard`
-- `PassportModule` con estrategia por defecto `jwt`
+- `PassportModule` with the default `jwt` strategy
 
-Los decorators y utilidades de GraphQL se importan directamente:
+Decorators and GraphQL utilities are imported directly:
 
 ```typescript
 import { Roles, RequirePermissions, JwtAuthGuard, PaginationArgs, Paginated } from '@fas/shared';
 ```
 
-## Arquitectura
+## Architecture
 
-Cada servicio sigue arquitectura hexagonal:
+Each service follows hexagonal architecture:
 
 ```
 src/
-├── domain/           # Núcleo de negocio (sin dependencias externas)
-│   ├── entities/     # Entidades y aggregates
-│   ├── ports/        # Interfaces (contratos)
-│   └── services/     # Servicios de dominio
-├── application/      # Casos de uso
-│   ├── commands/     # Escritura (CQRS, solo geography)
-│   ├── queries/      # Lectura (CQRS, solo geography)
-│   └── services/     # Servicios de aplicación (auth)
-├── infrastructure/   # Adaptadores (implementaciones)
+├── domain/           # Business core (no external dependencies)
+│   ├── entities/     # Entities and aggregates
+│   ├── ports/        # Interfaces (contracts)
+│   └── services/     # Domain services
+├── application/      # Use cases
+│   ├── commands/     # Writes (CQRS, geography only)
+│   ├── queries/      # Reads (CQRS, geography only)
+│   └── services/     # Application services (auth)
+├── infrastructure/   # Adapters (implementations)
 │   ├── persistence/  # PostgreSQL, MongoDB, Redis
 │   ├── cognito/      # AWS Cognito adapter (auth)
 │   ├── messaging/    # Event bus
-│   └── config/       # Configuración
-└── interfaces/       # Puertos de entrada
+│   └── config/       # Configuration
+└── interfaces/       # Inbound ports
     └── graphql/      # Resolvers, types, inputs
 ```
 
-### Flujo CQRS (geography-service)
+### CQRS flow (geography-service)
 
 ```
 [Mutation] → CommandHandler → PostgreSQL (write) → Event → MongoDB (read)
 [Query]    → QueryHandler → MongoDB (read) → Response
 ```
 
-### Flujo hexagonal (auth-service)
+### Hexagonal flow (auth-service)
 
 ```
 [Mutation] → Resolver → AuthService → AuthProvider (port) → CognitoAdapter
 ```
 
-## Pipeline de Turbo
+## Turbo pipeline
 
-Los comandos `dev:*` pasan por Turbo, que se encarga de compilar las dependencias del workspace (`@fas/shared`, `@fas/helpers`) antes de arrancar cada servicio.
+The `dev:*` commands go through Turbo, which builds workspace dependencies (`@fas/shared`, `@fas/helpers`) before starting each service.
 
 ```jsonc
 // turbo.json
@@ -154,13 +154,13 @@ Los comandos `dev:*` pasan por Turbo, que se encarga de compilar las dependencia
 }
 ```
 
-Esto garantiza que si modificas código en `libs/shared/src/`, al reiniciar el servicio Turbo recompile la lib automáticamente.
+This ensures that when you change code in `libs/shared/src/`, restarting the service rebuilds the library automatically.
 
 ## Testing
 
-Se usa **Jest** con **ts-jest** para tests unitarios. Los tests verifican guards, servicios RBAC y la lógica de autenticación.
+We use **Jest** with **ts-jest** for unit tests. Tests cover guards, RBAC services and authentication logic.
 
-### Ejecutar tests
+### Running tests
 
 ```bash
 # Auth service (16 tests)
@@ -169,58 +169,58 @@ cd apps/auth-service && npx jest
 # Shared library (24 tests)
 cd libs/shared && npx jest
 
-# Con coverage
+# With coverage
 cd apps/auth-service && npx jest --coverage
 
-# Un archivo específico
+# A single file
 cd apps/auth-service && npx jest rbac.service.spec.ts
 
 # Watch mode
 cd apps/auth-service && npx jest --watch
 ```
 
-### Estructura de tests
+### Test structure
 
 ```
 apps/auth-service/
 ├── src/
 │   └── application/services/
-│       ├── auth.service.spec.ts     ← Tests del AuthService
-│       └── rbac.service.spec.ts     ← Tests del RbacService (Postgres + Redis)
+│       ├── auth.service.spec.ts     ← AuthService tests
+│       └── rbac.service.spec.ts     ← RbacService tests (Postgres + Redis)
 └── test/
-    ├── tsconfig.json                ← Tipos de Jest para el IDE
+    ├── tsconfig.json                ← Jest types for the IDE
     └── __mocks__/
-        └── jwks-rsa.ts              ← Mock de módulo ESM incompatible con Jest
+        └── jwks-rsa.ts              ← Mock for an ESM module incompatible with Jest
 
 libs/shared/src/auth/
 ├── guards/
-│   ├── permissions.guard.spec.ts    ← Tests del PermissionsGuard
-│   └── roles.guard.spec.ts          ← Tests del RolesGuard
+│   ├── permissions.guard.spec.ts    ← PermissionsGuard tests
+│   └── roles.guard.spec.ts          ← RolesGuard tests
 └── rbac/
-    └── rbac.service.spec.ts         ← Tests del RbacService compartido (Redis + fallback)
+    └── rbac.service.spec.ts         ← Shared RbacService tests (Redis + fallback)
 ```
 
-### Hooks de Git
+### Git hooks
 
 - **pre-commit**: `lint-staged` (Prettier + ESLint)
-- **pre-push**: Ejecuta tests + build. Si algún test falla, el push se bloquea.
+- **pre-push**: Runs tests + build. If any test fails, the push is blocked.
 
-## Comandos
+## Commands
 
-| Comando | Descripción |
+| Command | Description |
 |---------|-------------|
-| `pnpm dev` | Todos los servicios con hot-reload |
-| `pnpm dev:auth` | Solo auth-service (compila libs primero) |
-| `pnpm dev:geography` | Solo geography-service (compila libs primero) |
-| `pnpm dev:gateway` | Solo gateway-service |
-| `pnpm build` | Build de todos los paquetes |
-| `pnpm lint` | Lint de todos los paquetes |
-| `pnpm test` | Tests de todos los paquetes |
-| `pnpm docker:infra` | Levanta PostgreSQL + MongoDB + Redis |
-| `pnpm docker:up` | Levanta toda la infraestructura + servicios |
-| `pnpm docker:down` | Baja contenedores |
+| `pnpm dev` | All services with hot reload |
+| `pnpm dev:auth` | Auth service only (builds libs first) |
+| `pnpm dev:geography` | Geography service only (builds libs first) |
+| `pnpm dev:gateway` | Gateway service only |
+| `pnpm build` | Build all packages |
+| `pnpm lint` | Lint all packages |
+| `pnpm test` | Test all packages |
+| `pnpm docker:infra` | Start PostgreSQL + MongoDB + Redis |
+| `pnpm docker:up` | Start the whole infrastructure + services |
+| `pnpm docker:down` | Stop containers |
 
-## Variables de entorno
+## Environment variables
 
 ### auth-service (`.env`)
 
@@ -254,12 +254,12 @@ REDIS_HOST=localhost
 REDIS_PORT=6379
 ```
 
-## Crear un nuevo microservicio
+## Adding a new microservice
 
-1. Crear directorio en `apps/<nombre>-service/`
-2. Agregar `package.json` con nombre `@fas/<nombre>-service`
-3. Seguir la estructura hexagonal
-4. Importar `SharedModule.forRoot()` para auth
-5. Definir ports en `domain/`, implementar adapters en `infrastructure/`
-6. Exponer via GraphQL Federation en `interfaces/graphql/`
-7. Agregar script en el `package.json` raíz: `"dev:<nombre>": "turbo run start:dev --filter=@fas/<nombre>-service"`
+1. Create a directory under `apps/<name>-service/`
+2. Add a `package.json` named `@fas/<name>-service`
+3. Follow the hexagonal structure
+4. Import `SharedModule.forRoot()` for authentication
+5. Define ports in `domain/` and implement adapters in `infrastructure/`
+6. Expose it via GraphQL Federation in `interfaces/graphql/`
+7. Add a script to the root `package.json`: `"dev:<name>": "turbo run start:dev --filter=@fas/<name>-service"`
