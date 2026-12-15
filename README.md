@@ -28,18 +28,30 @@ pnpm dev
 # Or start a single service (workspace libs are built automatically):
 pnpm dev:auth          # Auth service → http://localhost:3001/graphql
 pnpm dev:geography     # Geography service → http://localhost:3000/graphql
-pnpm dev:gateway       # Gateway service → http://localhost:4000/graphql
+pnpm dev:teams         # Teams service → http://localhost:3002/graphql
+pnpm dev:membership    # Membership service → http://localhost:3003/graphql
+pnpm dev:competitions  # Competitions service → http://localhost:3004/graphql
+pnpm dev:data-ingestion # Data ingestion service → http://localhost:3005/graphql
+pnpm dev:websocket     # WebSocket service → ws://localhost:3006/graphql
+pnpm dev:news          # News service → http://localhost:3007/graphql
+pnpm dev:fascast       # FASCAST service → http://localhost:3008/graphql
+pnpm dev:gateway       # Gateway service → http://localhost:3010/graphql
 ```
 
 ## Services
 
 | Service | Port | Description |
 |---------|------|-------------|
-| `@fas/auth-service` | 3001 | Authentication (Cognito), MFA, RBAC |
 | `@fas/geography-service` | 3000 | Countries, regions, geographic data |
+| `@fas/auth-service` | 3001 | Authentication (Cognito), MFA, RBAC |
 | `@fas/teams-service` | 3002 | Teams, players, coaches, referees |
 | `@fas/membership-service` | 3003 | Memberships, plans, payments |
-| `@fas/gateway-service` | 4000 | Apollo Gateway (subgraph composition) |
+| `@fas/competitions-service` | 3004 | Seasons, competitions, stages, fixtures, matches, standings |
+| `@fas/data-ingestion-service` | 3005 | Document upload, OCR pipeline (MinerU), moderation and AV scanning |
+| `@fas/websocket-service` | 3006 (gRPC 50051) | Real-time GraphQL subscriptions (ingestion, standings, media) |
+| `@fas/news-service` | 3007 | Editorial news and articles |
+| `@fas/fascast-service` | 3008 | FAS podcast: shows and episodes (audio/video) |
+| `@fas/gateway-service` | 3010 | Apollo Gateway (federated subgraph composition) |
 
 ## Shared libraries
 
@@ -212,6 +224,13 @@ libs/shared/src/auth/
 | `pnpm dev` | All services with hot reload |
 | `pnpm dev:auth` | Auth service only (builds libs first) |
 | `pnpm dev:geography` | Geography service only (builds libs first) |
+| `pnpm dev:teams` | Teams service only (builds libs first) |
+| `pnpm dev:membership` | Membership service only (builds libs first) |
+| `pnpm dev:competitions` | Competitions service only (builds libs first) |
+| `pnpm dev:data-ingestion` | Data ingestion service only (builds libs first) |
+| `pnpm dev:websocket` | WebSocket service only (builds libs first) |
+| `pnpm dev:news` | News service only (builds libs first) |
+| `pnpm dev:fascast` | FASCAST service only (builds libs first) |
 | `pnpm dev:gateway` | Gateway service only |
 | `pnpm build` | Build all packages |
 | `pnpm lint` | Lint all packages |
