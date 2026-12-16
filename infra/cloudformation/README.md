@@ -49,6 +49,7 @@ folder.
 | `AUDIT-code-vs-aws.md` | Cross-check between backend code and AWS resources (used vs. replicated services) |
 | `migration/` | SQL for the 8 databases and scripts for the EB hook EIP |
 | `template.yaml` | **CloudFormation template** with all the resources above |
+| `ARCHITECTURE.md` | Mermaid diagrams for runtime topology, async flows, CI/CD, and connection verification |
 | `params.json` | Deployment parameters (fill in secrets and unique names) |
 | `deploy.sh` | Safe deployment to the destination account (verifies it is not the source account) |
 | `data-export.sh` | Data export (S3, optional RDS snapshot, and ECR images) |
@@ -189,4 +190,5 @@ aws cloudformation list-stack-resources --stack-name fas-dev-replica --profile f
 9. Route53: update DNS records with the actual generated endpoints (including the
    DKIM CNAMEs, which change when SES identities are recreated).
 
-Full details are in `AUDIT-code-vs-aws.md`.
+Full details are in `AUDIT-code-vs-aws.md`. For a visual view of the deployed
+resources and their connections, see `ARCHITECTURE.md` (Mermaid diagrams).

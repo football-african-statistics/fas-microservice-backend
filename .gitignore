@@ -13,3 +13,4 @@ tsconfig.build.tsbuildinfo
 *.tsbuildinfo
 
 infra/modal-mineru/__pycache__
+.agents/
