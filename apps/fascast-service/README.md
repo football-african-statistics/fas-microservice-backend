@@ -1,37 +1,37 @@
 # FASCAST service (`@fas/fascast-service`)
 
-Microservicio del pódcast de FAS (GraphQL federado, puerto **3008**, BD **`fas_fascast`**).
+FAS podcast microservice (federated GraphQL, port **3008**, database **`fas_fascast`**).
 
-## Modelo
+## Model
 
-- **Pódcast** (`fascast_podcasts`): programa que agrupa episodios (en v1, `FASCAST`).
-- **Episodio** (`fascast_episodes`): audio y/o vídeo, con **formato** (`NEWS_ROUNDUP`,
-  `ANALYSIS`, `INTERVIEW`, `PREVIEW`, `DEBATE`, `SPECIAL`), **temática** (`GENERAL`,
+- **Podcast** (`fascast_podcasts`): a show that groups episodes together (in v1, `FASCAST`).
+- **Episode** (`fascast_episodes`): audio and/or video, with a **format** (`NEWS_ROUNDUP`,
+  `ANALYSIS`, `INTERVIEW`, `PREVIEW`, `DEBATE`, `SPECIAL`), **topic** (`GENERAL`,
   `CAF`, `NATIONAL_TEAMS`, `CLUB_FOOTBALL`, `TRANSFERS`, `WOMEN`, `YOUTH`,
-  `STATISTICS`), idioma, temporada agosto–julio y entidad relacionada opcional.
-- Los archivos se guardan como **keys** en el bucket privado S3; las URLs de
-  lectura se firman por consulta.
+  `STATISTICS`), language, an August–July season, and an optional related entity.
+- Files are stored as **keys** in the private S3 bucket; read URLs are signed per
+  query.
 
 ## API
 
-Pública (sólo pódcasts/episodios `PUBLISHED`):
+Public (only `PUBLISHED` podcasts/episodes):
 - `fascastPodcasts`, `fascastPodcast`, `fascastEpisodes`, `fascastEpisode`,
   `fascastEpisodeByNumber`.
 
-Administración (JWT + rol `SUPER_ADMIN` o `MEDIA`):
-- `fascastAdminPodcasts`, `fascastAdminEpisodes` (incluyen borradores).
+Administration (JWT + `SUPER_ADMIN` or `MEDIA` role):
+- `fascastAdminPodcasts`, `fascastAdminEpisodes` (include drafts).
 - `fascastPodcastCreate/Update/Delete`, `fascastEpisodeCreate/Update/Delete`.
-- `fascastRequestUpload` → URL presigned para subir audio/vídeo/portada.
+- `fascastRequestUpload` → presigned URL for uploading audio/video/cover art.
 
-## Subida de un episodio
+## Uploading an episode
 
 1. `fascastRequestUpload(kind: AUDIO|VIDEO|COVER, ownerId, filename, contentType)`.
-2. `PUT` del archivo a la URL presigned (desde el navegador).
-3. `fascastEpisodeCreate/Update` con la `key` devuelta.
+2. `PUT` the file to the presigned URL (from the browser).
+3. `fascastEpisodeCreate/Update` with the returned `key`.
 
-Un episodio `PUBLISHED` requiere `audioKey` o `videoKey`.
+A `PUBLISHED` episode requires `audioKey` or `videoKey`.
 
-## Desarrollo
+## Development
 
 ```bash
 pnpm --filter @fas/fascast-service build
@@ -39,13 +39,13 @@ pnpm --filter @fas/fascast-service test
 pnpm --filter @fas/fascast-service start:dev  # http://localhost:3008/graphql
 ```
 
-En local con `NODE_ENV=development`, TypeORM usa `synchronize`. En producción,
-`migrationsRun` ejecuta `src/infrastructure/persistence/migrations` y crea la BD
-(`fas_fascast`) desde `buildspec.yml` o `infra/init-databases.sql`.
+Locally with `NODE_ENV=development`, TypeORM uses `synchronize`. In production,
+`migrationsRun` runs `src/infrastructure/persistence/migrations` and the database
+(`fas_fascast`) is created from `buildspec.yml` or `infra/init-databases.sql`.
 
-## Despliegue
+## Deployment
 
-- Target Docker: `fascast` (puerto 3008).
-- Imagen ECR: `fas/fascast` (build en `buildspec.yml`).
-- Compose: servicio `fascast` interno + `FASCAST_SERVICE_URL=http://fascast:3008/graphql`
-  en el gateway.
+- Docker target: `fascast` (port 3008).
+- ECR image: `fas/fascast` (build in `buildspec.yml`).
+- Compose: internal `fascast` service +
+  `FASCAST_SERVICE_URL=http://fascast:3008/graphql` in the gateway.

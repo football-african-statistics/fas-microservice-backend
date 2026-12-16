@@ -1,24 +1,25 @@
 #!/usr/bin/env bash
-# El hook .ebextensions/03_associate_eip.config del repo tiene hardcoded la EIP
-# de la cuenta ORIGEN (eipalloc-0d914f4154a2eabbd / 35.181.211.143).
-# En la cuenta destino CFN crea EIPs nuevas: hay que reemplazar el allocation ID
-# en el source bundle antes de subirlo a S3, si no el deploy de EB fallara.
+# The repository's .ebextensions/03_associate_eip.config hook has the SOURCE
+# account EIP hardcoded (eipalloc-0d914f4154a2eabbd / 35.181.211.143).
+# In the destination account CFN creates new EIPs: the allocation ID must be
+# replaced in the source bundle before uploading it to S3, otherwise the EB
+# deployment will fail.
 #
-# Uso:
-#   bash fix-eip-hook.sh <ruta-al-repo-backend> <nuevo-allocation-id>
-# Ejemplo:
-#   bash fix-eip-hook.sh "/home/fabian/Documents/Football African Statistics/Repositories/Backend/fas-microservice-backend" eipalloc-NUEVO
+# Usage:
+#   bash fix-eip-hook.sh <path-to-backend-repo> <new-allocation-id>
+# Example:
+#   bash fix-eip-hook.sh "/home/fabian/Documents/Football African Statistics/Repositories/Backend/fas-microservice-backend" eipalloc-NEW
 set -euo pipefail
-REPO="${1:?Ruta al repo backend}"
-NEW="${2:?Nuevo allocation ID (output NewEip1/2/3 del stack)}"
+REPO="${1:?Path to the backend repo}"
+NEW="${2:?New allocation ID (NewEip1/2/3 output from the stack)}"
 HOOK="$REPO/.ebextensions/03_associate_eip.config"
 OLD='eipalloc-0d914f4154a2eabbd'
 
-[ -f "$HOOK" ] || { echo "No existe $HOOK" >&2; exit 1; }
-grep -q "$OLD" "$HOOK" || { echo "El hook no contiene la EIP origen; ¿ya fue migrado?" >&2; exit 1; }
+[ -f "$HOOK" ] || { echo "$HOOK does not exist" >&2; exit 1; }
+grep -q "$OLD" "$HOOK" || { echo "The hook does not contain the source EIP; was it already migrated?" >&2; exit 1; }
 
 cp "$HOOK" "$HOOK.bak"
 sed -i "s/$OLD/$NEW/g" "$HOOK"
-echo "Actualizado $HOOK: $OLD -> $NEW"
-echo "Backup en $HOOK.bak"
-echo "Tras esto, reempaqueta el bundle (fas-gateway.zip) y súbelo a ApplicationSourceBucket."
+echo "Updated $HOOK: $OLD -> $NEW"
+echo "Backup at $HOOK.bak"
+echo "After this, repackage the bundle (fas-gateway.zip) and upload it to ApplicationSourceBucket."

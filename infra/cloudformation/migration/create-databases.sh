@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
-# Crea las 7 bases de datos en el RDS de la cuenta destino.
-# Uso:
-#   PGPASSWORD='...' bash create-databases.sh <host> [puerto] [usuario] [bd-inicial]
+# Creates the 8 databases in the destination account's RDS instance.
+# Usage:
+#   PGPASSWORD='...' bash create-databases.sh <host> [port] [user] [initial-db]
 set -euo pipefail
-HOST="${1:?Uso: bash create-databases.sh <host> [puerto] [usuario] [bd]}"
+HOST="${1:?Usage: bash create-databases.sh <host> [port] [user] [db]}"
 PORT="${2:-5432}"
 USER="${3:-fas_dev}"
 DB="${4:-postgres}"
 BASE="$(cd "$(dirname "$0")" && pwd)"
 
-: "${PGPASSWORD:?Define PGPASSWORD con la contraseña maestra (NoEcho)}"
+: "${PGPASSWORD:?Set PGPASSWORD to the master password (NoEcho)}"
 
-echo "Creando bases en $HOST:$PORT como $USER ..."
+echo "Creating databases in $HOST:$PORT as $USER ..."
 psql -h "$HOST" -p "$PORT" -U "$USER" -d "$DB" -v ON_ERROR_STOP=1 -f "$BASE/init-databases.sql"
-echo "Bases disponibles:"
+echo "Available databases:"
 psql -h "$HOST" -p "$PORT" -U "$USER" -d "$DB" -Atc \
   "SELECT datname FROM pg_database WHERE datname LIKE 'fas_%' ORDER BY 1"

@@ -1,7 +1,7 @@
 #!/bin/bash
 set -e
 
-# Cargar variables de entorno
+# Load environment variables
 ENV_FILE="/var/app/current/.env"
 if [ -f "$ENV_FILE" ]; then
   set -a
@@ -12,7 +12,7 @@ else
   exit 0
 fi
 
-# Solo configurar SSL si hay dominios definidos
+# Only configure SSL if domains are defined
 if [ -z "$GATEWAY_DOMAIN" ]; then
   echo "GATEWAY_DOMAIN not set, skipping SSL setup"
   exit 0

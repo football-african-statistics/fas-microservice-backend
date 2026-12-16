@@ -1,22 +1,22 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-# Marca como aplicadas las migraciones presentes en el codigo de un servicio.
-# Uso: bash tools/migrations/mark-applied.sh <servicio>
+# Marks migrations present in a service's code as applied.
+# Usage: bash tools/migrations/mark-applied.sh <service>
 #
-# Util para adoptar el baseline en BDs cuyo esquema ya existia por
-# synchronize/importaciones. No ejecuta DDL.
+# Useful for adopting the baseline in databases whose schema already existed due to
+# synchronize/imports. It does not run DDL.
 
 SERVICE="${1:-}"
 if [[ -z "$SERVICE" ]]; then
-  echo "Uso: $0 <servicio>" >&2
+  echo "Usage: $0 <service>" >&2
   exit 2
 fi
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 SERVICE_DIR="$ROOT/apps/$SERVICE"
 if [[ ! -d "$SERVICE_DIR" ]]; then
-  echo "No existe $SERVICE_DIR" >&2
+  echo "$SERVICE_DIR does not exist" >&2
   exit 2
 fi
 

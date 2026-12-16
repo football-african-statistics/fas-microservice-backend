@@ -1,7 +1,7 @@
 #!/bin/bash
 set -e
 
-# Cargar variables de entorno
+# Load environment variables
 ENV_FILE="/var/app/current/.env"
 if [ -f "$ENV_FILE" ]; then
   set -a
@@ -45,7 +45,7 @@ for domain in "${!DOMAIN_MAP[@]}"; do
 "
 
   if [ -f "$CERT" ]; then
-    # HTTPS con redirect
+    # HTTPS with redirect
     NGINX_CONF+="server {
     listen 80;
     server_name ${domain};
@@ -110,8 +110,8 @@ server {
   fi
 done
 
-# Proxy opcional del OCR serverless (Modal). Oculta el hostname del workspace
-# detrás de un dominio propio. Se activa con OCR_PROXY_DOMAIN y OCR_UPSTREAM.
+# Optional proxy for the serverless OCR (Modal). Hides the workspace hostname
+# behind a custom domain. Enabled with OCR_PROXY_DOMAIN and OCR_UPSTREAM.
 if [ -n "$OCR_PROXY_DOMAIN" ] && [ -n "$OCR_UPSTREAM" ]; then
   echo "Adding OCR proxy for ${OCR_PROXY_DOMAIN} -> ${OCR_UPSTREAM}"
   OCR_CERT="/etc/letsencrypt/live/${OCR_PROXY_DOMAIN}/fullchain.pem"
@@ -180,7 +180,7 @@ fi
 
 echo "$NGINX_CONF" | sudo tee /etc/nginx/conf.d/proxy.conf > /dev/null
 
-# Aumentar hash bucket size para dominios largos
+# Increase hash bucket size for long domains
 echo "server_names_hash_bucket_size 128;" | sudo tee /etc/nginx/conf.d/00_hash_bucket.conf > /dev/null
 
 if sudo nginx -t 2>&1; then

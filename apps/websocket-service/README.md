@@ -1,33 +1,36 @@
 # WebSocket Service
 
-Microservicio de notificaciones en tiempo real para el pipeline de ingesta de documentos (OCR + LLM).
+Real-time notification microservice for the document ingestion pipeline (OCR + LLM).
 
-## Funcionalidades
+## Features
 
-- Suscripción GraphQL `ingestionDocumentProgress(documentId)` para seguir el avance del procesamiento de un documento.
-- Servidor gRPC `ingestion.DocumentNotification.NotifyDocumentProgress` que recibe los eventos de progreso desde `data-ingestion-service`.
-- Fan-out distribuido con `graphql-redis-subscriptions` (Redis Pub/Sub), escalable a múltiples instancias.
+- GraphQL subscription `ingestionDocumentProgress(documentId)` for tracking the
+  processing progress of a document.
+- gRPC server `ingestion.DocumentNotification.NotifyDocumentProgress` that receives
+  progress events from `data-ingestion-service`.
+- Distributed fan-out with `graphql-redis-subscriptions` (Redis Pub/Sub), scalable to
+  multiple instances.
 
-## Estados de progreso
+## Progress states
 
 `PROCESSING` → `OCR_SUBMITTED` → `OCR_COMPLETED` → `LLM_PROCESSING` → `READY_FOR_REVIEW` / `FAILED`
 
-## Puertos
+## Ports
 
 - HTTP/GraphQL (WebSocket): `3006`
 - gRPC: `50051`
 
-## Ejecución
+## Running
 
 ```bash
 pnpm dev:websocket
 ```
 
-## Ejemplo de suscripción
+## Subscription example
 
 ```graphql
 subscription {
-  ingestionDocumentProgress(documentId: "uuid-del-documento") {
+  ingestionDocumentProgress(documentId: "document-uuid") {
     documentId
     documentType
     status
@@ -40,7 +43,7 @@ subscription {
 }
 ```
 
-## Configuración
+## Configuration
 
 ```env
 SOCKET_HOST=0.0.0.0
@@ -51,6 +54,7 @@ REDIS_PORT=6379
 ALLOWED_ORIGINS=*
 ```
 
-## Nota
+## Note
 
-El proto compartido vive en `apps/proto/ingestion.proto`. Tanto este servicio (servidor gRPC) como `data-ingestion-service` (cliente gRPC) lo referencian en runtime.
+The shared proto lives in `apps/proto/ingestion.proto`. Both this service (gRPC
+server) and `data-ingestion-service` (gRPC client) reference it at runtime.

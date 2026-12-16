@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-# Ejecuta comandos de TypeORM contra el data-source de un microservicio.
+# Runs TypeORM commands against a microservice's data-source.
 #
-# Uso:
+# Usage:
 #   bash tools/migrations/migrate.sh run auth-service
 #   bash tools/migrations/migrate.sh revert auth-service
 #   bash tools/migrations/migrate.sh generate auth-service AddSomething
 #
-# La BD se toma del .env del servicio salvo que se exporten antes las
-# variables POSTGRES_* correspondientes.
+# The database is taken from the service .env unless the corresponding
+# POSTGRES_* variables are exported first.
 
 ACTION="${1:-}"
 SERVICE="${2:-}"
@@ -19,15 +19,15 @@ case "$ACTION" in
   run|revert) ;;
   generate)
     if [[ -z "$NAME" ]]; then
-      echo "Falta el nombre de la migracion: generate <servicio> <Nombre>" >&2
+      echo "Missing migration name: generate <service> <Name>" >&2
       exit 2
     fi
     ;;
-  *) echo "Uso: $0 run|revert|generate <servicio> [Nombre]" >&2; exit 2 ;;
+  *) echo "Usage: $0 run|revert|generate <service> [Name]" >&2; exit 2 ;;
 esac
 
 if [[ -z "$SERVICE" ]]; then
-  echo "Indica el microservicio, por ejemplo: auth-service" >&2
+  echo "Specify the microservice, for example: auth-service" >&2
   exit 2
 fi
 
@@ -37,7 +37,7 @@ cd "$ROOT"
 export NODE_OPTIONS="${NODE_OPTIONS:--r tsconfig-paths/register}"
 SERVICE_DIR="apps/$SERVICE"
 if [[ ! -d "$SERVICE_DIR" ]]; then
-  echo "No existe $SERVICE_DIR" >&2
+  echo "$SERVICE_DIR does not exist" >&2
   exit 2
 fi
 cd "$SERVICE_DIR"

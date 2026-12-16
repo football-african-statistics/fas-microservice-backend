@@ -1,86 +1,86 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Description: >
-  Replica de la infraestructura de la cuenta AWS 456197019264 (region eu-west-3)
-  generada a partir de un inventario en solo lectura. Incluye red, IAM, RDS, S3,
+  Replica of the infrastructure of AWS account 456197019264 (eu-west-3 region),
+  generated from a read-only inventory. Includes networking, IAM, RDS, S3,
   ElastiCache, Elastic Beanstalk, Lambda, SQS, EventBridge, Secrets Manager,
-  CloudWatch Logs, ECR, CodeBuild, CodePipeline, Amplify, CloudFront, Route53 y Cognito.
-  Los secretos y datos no se incluyen: se pasan como parametros o se exportan aparte.
+  CloudWatch Logs, ECR, CodeBuild, CodePipeline, Amplify, CloudFront, Route53, and Cognito.
+  Secrets and data are not included: pass them as parameters or export them separately.
 
 Parameters:
   Environment:
     Type: String
     Default: development
-    Description: Nombre del entorno (AWS_REGION/ENVIRONMENT en Elastic Beanstalk).
+    Description: Environment name (AWS_REGION/ENVIRONMENT in Elastic Beanstalk).
 
   VpcCidr:
     Type: String
     Default: 172.31.0.0/16
     Description: >
-      CIDR de la VPC. Cambiar si la cuenta destino ya tiene una VPC con este rango.
+      VPC CIDR. Change it if the destination account already has a VPC with this range.
 
   MediaBucketName:
     Type: String
     Default: fas-platform-media-456197019264
-    Description: Nombre unico global del bucket de medios. Cambiar en la cuenta destino.
+    Description: Globally unique media bucket name. Change it in the destination account.
 
   ElasticBeanstalkBucketName:
     Type: String
     Default: elasticbeanstalk-eu-west-3-456197019264
-    Description: Bucket de artefactos de Elastic Beanstalk (nombre unico global).
+    Description: Elastic Beanstalk artifacts bucket (globally unique name).
 
   CodePipelineBucketName:
     Type: String
     Default: codepipeline-eu-west-3-e905d7c0fe0e-42eb-96c2-0ca331ad1801
-    Description: Bucket de artefactos de CodePipeline (nombre unico global).
+    Description: CodePipeline artifacts bucket (globally unique name).
 
   ApplicationSourceBucket:
     Type: String
     Default: codepipeline-eu-west-3-e905d7c0fe0e-42eb-96c2-0ca331ad1801
-    Description: Bucket que contiene el bundle inicial de la aplicacion EB.
+    Description: Bucket containing the initial EB application bundle.
 
   ApplicationSourceKey:
     Type: String
     Default: fas-gateway.zip
-    Description: Clave del bundle inicial de la aplicacion EB (subir antes de desplegar).
+    Description: Key of the initial EB application bundle (upload before deploying).
 
   DbMasterPassword:
     Type: String
     NoEcho: true
     MinLength: 8
-    Description: Password del usuario maestro de PostgreSQL (no se copying del source).
+    Description: PostgreSQL master user password (not copied from the source).
 
   ApplicationSecretString:
     Type: String
     NoEcho: true
     Description: >
-      Valor completo del secreto fas/development (JSON). No se copia del source por seguridad.
+      Full value of the fas/development secret (JSON). Not copied from the source for security.
 
   SolutionStackName:
     Type: String
     Default: 64bit Amazon Linux 2023 v4.14.4 running Docker
-    Description: Plataforma Docker de Elastic Beanstalk (la original ya no esta disponible).
+    Description: Elastic Beanstalk Docker platform (the original one is no longer available).
 
   BeanstalkAmiId:
     Type: String
     Default: ami-0b5e7b98022541c93
-    Description: AMI ARM64 usada por la instancia (especifica de eu-west-3).
+    Description: ARM64 AMI used by the instance (eu-west-3 specific).
 
   CodeConnectionsConnectionArn:
     Type: String
     Default: arn:aws:codeconnections:eu-west-3:456197019264:connection/cb9bf9cc-2483-4afe-9322-c6e8530fadfe
-    Description: Conexion CodeConnections a GitHub. Debe recrearse en la cuenta destino.
+    Description: CodeConnections connection to GitHub. It must be recreated in the destination account.
 
   CreateAmplifyApp:
     Type: String
     Default: 'false'
     AllowedValues: ['true', 'false']
-    Description: Crear la app de Amplify (requiere OAuth token).
+    Description: Create the Amplify app (requires an OAuth token).
 
   AmplifyOAuthToken:
     Type: String
     NoEcho: true
-    Default: REEMPLAZAR_OAUTH_TOKEN
-    Description: OAuth token de GitHub para Amplify (solo si CreateAmplifyApp=true).
+    Default: REPLACE_WITH_OAUTH_TOKEN
+    Description: GitHub OAuth token for Amplify (only when CreateAmplifyApp=true).
 
 Conditions:
   DeployAmplify: !Equals [!Ref CreateAmplifyApp, 'true']
@@ -434,7 +434,7 @@ Resources:
         - arn:aws:iam::aws:policy/AdministratorAccess
 
   # =====================================================================
-  # RED
+  # NETWORK
   # =====================================================================
   FasVpc:
     Type: AWS::EC2::VPC
@@ -581,7 +581,7 @@ Resources:
   FasDbSecurityGroup:
     Type: AWS::EC2::SecurityGroup
     Properties:
-      GroupDescription: PostgreSQL acceso publico (igual que la cuenta origen)
+      GroupDescription: Public PostgreSQL access (same as the source account)
       VpcId: !Ref FasVpc
       GroupName: fas-db-sg
       SecurityGroupIngress:
@@ -597,7 +597,7 @@ Resources:
   FasRedisSecurityGroup:
     Type: AWS::EC2::SecurityGroup
     Properties:
-      GroupDescription: Acceso Redis desde el security group de Elastic Beanstalk
+      GroupDescription: Redis access from the Elastic Beanstalk security group
       VpcId: !Ref FasVpc
       GroupName: fas-redis-sg
       SecurityGroupIngress:
@@ -614,32 +614,28 @@ Resources:
     Type: AWS::ElastiCache::SubnetGroup
     Properties:
       CacheSubnetGroupName: fas-redis-subnets
-      Description: Subredes publicas para ElastiCache
+      Description: Public subnets for ElastiCache
       SubnetIds:
         - !Ref PublicSubnetA
         - !Ref PublicSubnetB
         - !Ref PublicSubnetC
 
   FasRedis:
-    Type: AWS::ElastiCache::ReplicationGroup
+    Type: AWS::ElastiCache::CacheCluster
     Properties:
-      ReplicationGroupId: fas-redis-dev
-      ReplicationGroupDescription: Redis FAS sin cifrado en transito
+      ClusterName: fas-redis-dev
       Engine: redis
       EngineVersion: '7.1'
       CacheNodeType: cache.t4g.micro
-      NumCacheClusters: 1
-      AutomaticFailoverEnabled: false
+      NumCacheNodes: 1
       CacheSubnetGroupName: !Ref FasRedisSubnetGroup
-      SecurityGroupIds: [!Ref FasRedisSecurityGroup]
-      TransitEncryptionEnabled: false
-      AtRestEncryptionEnabled: false
+      VpcSecurityGroupIds: [!Ref FasRedisSecurityGroup]
 
   FasRedisTls:
     Type: AWS::ElastiCache::ReplicationGroup
     Properties:
       ReplicationGroupId: fas-redis-dev-tls
-      ReplicationGroupDescription: Redis FAS con cifrado en transito y reposo
+      ReplicationGroupDescription: FAS Redis with encryption in transit and at rest
       Engine: redis
       EngineVersion: '7.1'
       CacheNodeType: cache.t4g.micro
@@ -653,7 +649,7 @@ Resources:
   EbSecurityGroup:
     Type: AWS::EC2::SecurityGroup
     Properties:
-      GroupDescription: Seguridad group generado por Elastic Beanstalk
+      GroupDescription: Security group generated by Elastic Beanstalk
       VpcId: !Ref FasVpc
       GroupName: fas-eb-security-group
       SecurityGroupIngress:
@@ -673,7 +669,7 @@ Resources:
   FasGeneralSecurityGroup:
     Type: AWS::EC2::SecurityGroup
     Properties:
-      GroupDescription: Reglas generales HTTP/HTTPS/PostgreSQL
+      GroupDescription: General HTTP/HTTPS/PostgreSQL rules
       VpcId: !Ref FasVpc
       GroupName: FasGeneralSg
       SecurityGroupIngress:
@@ -694,7 +690,7 @@ Resources:
           CidrIp: 0.0.0.0/0
       Tags: [{Key: Name, Value: FasGeneralSg}]
 
-  # Las EIP no se pueden migrar: se asignan direcciones nuevas en la cuenta destino.
+  # EIPs cannot be migrated: new addresses are allocated in the destination account.
   FasEip1:
     Type: AWS::EC2::EIP
     Properties: {Domain: vpc}
@@ -719,7 +715,7 @@ Resources:
             AllowedOrigins: ['*']
             ExposedHeaders: [ETag]
             MaxAge: 3000
-      # Notificacion origen: dispara el scanner de antivirus sobre objetos nuevos
+      # Source notification: triggers the antivirus scanner on new objects
       NotificationConfiguration:
         LambdaConfigurations:
           - Event: 's3:ObjectCreated:*'
@@ -840,7 +836,7 @@ Resources:
     Type: AWS::RDS::DBSubnetGroup
     Properties:
       DBSubnetGroupName: fas-db-subnet-group
-      DBSubnetGroupDescription: Subredes publicas de FAS
+      DBSubnetGroupDescription: Public FAS subnets
       SubnetIds:
         - !Ref PublicSubnetA
         - !Ref PublicSubnetB
@@ -876,13 +872,13 @@ Resources:
     Type: AWS::ElasticBeanstalk::Application
     Properties:
       ApplicationName: Fas-dev-gateway
-      Description: Servicio gateway FAS (Docker)
+      Description: FAS gateway service (Docker)
 
   FasApplicationVersion:
     Type: AWS::ElasticBeanstalk::ApplicationVersion
     Properties:
       ApplicationName: !Ref FasApplication
-      Description: Version inicial replicada desde la cuenta 456197019264
+      Description: Initial version replicated from account 456197019264
       SourceBundle:
         S3Bucket: !Ref ApplicationSourceBucket
         S3Key: !Ref ApplicationSourceKey
@@ -997,7 +993,7 @@ Resources:
     Properties:
       Name: fas-mediaconvert-job-state-change
       State: ENABLED
-      Description: Eventos de estado de trabajos MediaConvert hacia SQS
+      Description: MediaConvert job state events to SQS
       EventPattern:
         source: [aws.mediaconvert]
         detail-type: [MediaConvert Job State Change]
@@ -1027,7 +1023,7 @@ Resources:
           MAX_BYTES: '0'
           SKIP_PREFIXES: quarantine/
 
-  # El repo usa el alias "torneo" (infra/av-lambda/create_lambda.sh)
+  # The repository uses the "torneo" alias (infra/av-lambda/create_lambda.sh)
   FasAvScannerVersion:
     Type: AWS::Lambda::Version
     Properties:
@@ -1039,7 +1035,7 @@ Resources:
       FunctionName: !Ref FasAvScannerFunction
       FunctionVersion: !GetAtt FasAvScannerVersion.Version
       Name: torneo
-      Description: Alias usado por los scripts y el backend
+      Description: Alias used by scripts and the backend
 
   FasAvScannerS3Permission:
     Type: AWS::Lambda::Permission
@@ -1050,19 +1046,19 @@ Resources:
       SourceAccount: !Ref AWS::AccountId
       SourceArn: !Sub 'arn:aws:s3:::${MediaBucketName}'
 
-  # Metadatos replicables del secreto: Name, Description, KMS key (AWS managed),
-  # tags, politica de recursos y rotacion. El valor (SecretString/VersionIdsToStages)
-  # no se exporta: se inyecta como parametro NoEcho.
-  # Origen: ARN ...:secret:fas/development-zs7Abj, sin KMS propio, sin tags,
-  # sin politica de recursos, sin rotacion, 2 versiones (AWSCURRENT/AWSPREVIOUS).
+  # Replicable secret metadata: Name, Description, KMS key (AWS managed),
+  # tags, resource policy, and rotation. The value (SecretString/VersionIdsToStages)
+  # is not exported: it is injected as a NoEcho parameter.
+  # Source: ARN ...:secret:fas/development-zs7Abj, no custom KMS key, no tags,
+  # no resource policy, no rotation, 2 versions (AWSCURRENT/AWSPREVIOUS).
   #
-  # IMPORTANTE - FIRMAS DE URLS FIRMADAS DE CLOUDFRONT:
-  # La clave PUBLICA se crea abajo (FasSigningPublicKey / FasKeyGroup), pero la
-  # clave PRIVADA no esta en AWS: esta en la configuracion del backend. Tras el
-  # despliegue hay que copiar la clave privada al secreto fas/development
-  # (o a la variable de entorno que use el firmador) en la cuenta destino.
-  # Sin ese paso, las URLs firmadas de /media fallaran con 403 aunque la
-  # distribucion, el OAC y la politica del bucket esten correctos.
+  # IMPORTANT - CLOUDFRONT SIGNED URL SIGNING:
+  # The PUBLIC key is created below (FasSigningPublicKey / FasKeyGroup), but the
+  # PRIVATE key is not in AWS: it is in the backend configuration. After
+  # deployment, copy the private key to the fas/development secret
+  # (or to the environment variable used by the signer) in the destination account.
+  # Without this step, signed /media URLs will fail with 403 even if the
+  # distribution, OAC, and bucket policy are correct.
   FasApplicationSecret:
     Type: AWS::SecretsManager::Secret
     Properties:
@@ -1097,7 +1093,7 @@ Resources:
           TemporaryPasswordValidityDays: 7
         SignInPolicy:
           AllowedFirstAuthFactors: [PASSWORD]
-      # Solo el atributo custom se declara: los estandar usan los valores por defecto
+      # Only the custom attribute is declared: standard attributes use default values
       Schema:
         - Name: custom:role
           AttributeDataType: String
@@ -1117,13 +1113,13 @@ Resources:
         - ALLOW_USER_SRP_AUTH
       EnableTokenRevocation: true
       AuthSessionValidity: 3
-      # El codigo usa COGNITO_CLIENT_SECRET y el cliente original tenia secreto.
-      # El valor NO se copia: leerlo con describe-user-pool-client tras el deploy
-      # y guardarlo en fas/development.
+      # The code uses COGNITO_CLIENT_SECRET and the original client had a secret.
+      # The value is NOT copied: read it with describe-user-pool-client after deployment
+      # and store it in fas/development.
       GenerateSecret: true
 
   # =====================================================================
-  # CLOUDWATCH LOGS (se crean antes que EB para evitar conflictos)
+  # CLOUDWATCH LOGS (created before EB to avoid conflicts)
   # =====================================================================
   CodeBuildLogGroup:
     Type: AWS::Logs::LogGroup
@@ -1188,7 +1184,7 @@ Resources:
   EcrWebsocket: {Type: AWS::ECR::Repository, Properties: {RepositoryName: fas/websocket}}
   EcrMembership: {Type: AWS::ECR::Repository, Properties: {RepositoryName: fas/membership}}
   EcrCompetitions: {Type: AWS::ECR::Repository, Properties: {RepositoryName: fas/competitions}}
-  # Politica original del repo del scanner: permite a Lambda leer imagenes
+  # Original scanner repository policy: allows Lambda to read images
   EcrAvScanner:
     Type: AWS::ECR::Repository
     Properties:
@@ -1345,7 +1341,7 @@ Resources:
       SubDomainSettings: []
 
   # =====================================================================
-  # SES (identidades verificadas por DNS)
+  # SES (DNS-verified identities)
   # =====================================================================
   SesDomainIdentity:
     Type: AWS::SES::EmailIdentity
@@ -1360,15 +1356,15 @@ Resources:
   # =====================================================================
   # CLOUDFRONT
   # =====================================================================
-  # La clave privada correspondiente NO se puede importar a CloudFormation:
-  # debe copiarse de forma segura al secreto fas/development en la cuenta destino.
+  # The corresponding private key cannot be imported into CloudFormation:
+  # it must be securely copied to the fas/development secret in the destination account.
   FasSigningPublicKey:
     Type: AWS::CloudFront::PublicKey
     Properties:
       PublicKeyConfig:
         Name: fas-signing-key
         CallerReference: fas-signing-key-2026
-        Comment: Clave publica para firmar URLs de medios FAS
+        Comment: Public key for signing FAS media URLs
         EncodedKey: |
           -----BEGIN PUBLIC KEY-----
           MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA0kSweYt8/JRl+gMxlkqk
@@ -1434,7 +1430,7 @@ Resources:
     Type: AWS::Route53::HostedZone
     Properties:
       Name: fas-dev.site.
-      HostedZoneConfig: {Comment: Zona FAS dev (replicada)}
+      HostedZoneConfig: {Comment: FAS dev zone (replica)}
 
   AcmValidationRecord:
     Type: AWS::Route53::RecordSet
@@ -1504,24 +1500,30 @@ Resources:
 
 Outputs:
   VpcId:
-    Description: VPC creada
+    Description: Created VPC
     Value: !Ref FasVpc
   PublicSubnets:
-    Description: Subredes publicas
+    Description: Public subnets
     Value: !Join [',', [!Ref PublicSubnetA, !Ref PublicSubnetB, !Ref PublicSubnetC]]
   RdsEndpoint:
-    Description: Endpoint de PostgreSQL
+    Description: PostgreSQL endpoint
     Value: !GetAtt FasDatabase.Endpoint.Address
   RdsPort:
     Value: !GetAtt FasDatabase.Endpoint.Port
   BeanstalkEndpoint:
-    Description: CNAME del entorno Elastic Beanstalk
+    Description: Elastic Beanstalk environment CNAME
     Value: !GetAtt FasEnvironment.EndpointURL
   CloudFrontDomain:
-    Description: Dominio de la distribucion
+    Description: Distribution domain
     Value: !GetAtt FasDistribution.DomainName
   HostedZoneId:
     Value: !Ref FasHostedZone
+  RedisEndpoint:
+    Description: Standalone Redis endpoint (fas-redis-dev)
+    Value: !GetAtt FasRedis.RedisEndpoint.Address
+  RedisTlsEndpoint:
+    Description: TLS Redis primary endpoint (fas-redis-dev-tls)
+    Value: !GetAtt FasRedisTls.PrimaryEndPoint.Address
   AvScanQueueUrl:
     Value: !Ref AvScanEventsQueue
   MediaConvertQueueUrl:
@@ -1533,17 +1535,17 @@ Outputs:
   CognitoClientId:
     Value: !Ref FasUserPoolClient
   CognitoClientSecretNextStep:
-    Description: Leer el ClientSecret con describe-user-pool-client y guardarlo en fas/development
+    Description: Read the ClientSecret with describe-user-pool-client and store it in fas/development
     Value: COGNITO_CLIENT_SECRET
   LambdaAliasArn:
     Value: !Ref FasAvScannerTorneoAlias
   SigningKeyNextStep:
     Description: >-
-      Paso manual: copiar la clave PRIVADA de firma (CloudFront) al secreto
-      fas/development en la cuenta destino. Solo la clave publica se crea aqui.
-    Value: Copiar clave privada de firma a fas/development
+      Manual step: copy the CloudFront signing PRIVATE key to the fas/development
+      secret in the destination account. Only the public key is created here.
+    Value: Copy signing private key to fas/development
   NewEip1:
-    Description: Nueva EIP asignada (la IP original no se puede migrar)
+    Description: New EIP allocated (the original IP cannot be migrated)
     Value: !Ref FasEip1
   NewEip2:
     Value: !Ref FasEip2

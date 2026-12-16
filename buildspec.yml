@@ -1,9 +1,9 @@
 version: 0.2
 
-# Variables requeridas en CodeBuild Environment Variables:
+# Required variables in CodeBuild Environment Variables:
 # - ENVIRONMENT: development | production
-# - AWS_REGION: la región (eu-west-3)
-# - ECR_REPO_PREFIX: (opcional, default: fas)
+# - AWS_REGION: the region (eu-west-3)
+# - ECR_REPO_PREFIX: (optional, default: fas)
 
 env:
   exported-variables:

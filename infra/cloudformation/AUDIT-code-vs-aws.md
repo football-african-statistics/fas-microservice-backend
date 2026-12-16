@@ -1,47 +1,48 @@
-# Auditoría: servicios usados por el código vs. plantilla CloudFormation
+# Audit: services used by the code vs. CloudFormation template
 
-Cruce entre el inventario de la cuenta `456197019264` y el repositorio
+Cross-check between the inventory of account `456197019264` and the repository
 `/home/fabian/Documents/Football African Statistics/Repositories/Backend/fas-microservice-backend`.
 
-## Matriz de cobertura
+## Coverage matrix
 
-| Servicio (uso en código) | En la cuenta | En `template.yaml` | Notas |
+| Service (code usage) | In the account | In `template.yaml` | Notes |
 |---|---|---|---|
-| **S3** — PUT/GET/DELETE/ListObjects/Copy/Tagging, presigned PUT/GET, bucket de medios | ✅ 3 buckets | ✅ buckets + política OAC + CORS + lifecycle + notificación Lambda | Las presigned URLs son comportamiento en runtime; requieren credenciales IAM válidas en el secreto. |
-| **CloudFront** — distribución, OAC, key group, invalidación (`CreateInvalidation`), URLs/cookies firmadas, HLS | ✅ 1 distribución | ✅ distribución + OAC + public key + key group + `TrustedKeyGroups` + CNAME DNS | La invalidación la hace el backend con `CloudFrontFullAccess` (usuario `fas-backend`, replicado). La **clave privada** no está en AWS → paso manual. |
-| **Cognito** — signup/auth/MFA TOTP/forgot password, JWKS, seed de usuarios | ✅ 1 user pool + 1 cliente | ✅ user pool + cliente + atributo `custom:role` | Ver discrepancias abajo. |
-| **SES** — `SendEmail`, remitente `noreply@fas-dev.site` | ✅ 2 identidades | ✅ 2 `AWS::SES::EmailIdentity` | La identidad email estaba **Failed** en origen; DKIM/verificación se regeneran. |
-| **MediaConvert** — `CreateJob`/`GetJob`, HLS ABR, watermark desde S3 | ✅ cola `Default` + endpoint + rol | ✅ rol IAM + 2 colas SQS + regla EventBridge | No hay recursos propios (no hay job templates ni colas custom). El job usa la cola por defecto. |
-| **SQS** — 2 workers (eventos MC y AV) + DLQs | ✅ 4 colas | ✅ 4 colas con redrive | Correcto. |
-| **EventBridge** — regla `aws.mediaconvert` | ✅ 1 regla | ✅ regla + target SQS | Correcto. |
-| **Lambda** — ClamAV en imagen, alias `torneo` | ✅ función + alias | ✅ función + permiso S3 + **alias `torneo` + versión** | No había Provisioned Concurrency en la cuenta (el script la menciona pero no está aplicada). |
-| **IAM** — roles, usuario de app, permisos ECR/secretos | ✅ 6 roles relevantes + 2 usuarios | ✅ roles, políticas, instance profile, usuarios | Las **access keys estáticas** de los `.env` no se migran: hay que crearlas en destino. |
-| **ECR** — push de 9 imágenes + scanner | ✅ 11 repos | ✅ 11 repos + política del repo del scanner | Las imágenes se exportan con `data-export.sh --with-images`. |
-| **STS / CodeBuild / EB** — deploy | ✅ | ✅ | Correcto. |
-| **Secrets Manager** — `fas/${ENVIRONMENT}` volcado a `.env` | ✅ solo `fas/development` | ✅ secreto con metadatos + valor por parámetro | El código referencia `fas/production`, que **no existe en la cuenta origen**. |
-| **RDS PostgreSQL** — 7 bases | ✅ instancia `fas-db` | ✅ instancia | Las **bases** no son recursos CFN → `migration/create-databases.sh`. |
-| **EC2 / EIP / Route53** — hook de EIP, SG 80/443 | ✅ 3 EIP, 4 SG, zona DNS | ✅ VPC, SG, EIPs, zona + registros | El hook tiene una EIP hardcodeada → `migration/fix-eip-hook.sh`. |
-| **Textract** — OCR | ✅ solo permisos IAM | ✅ política inline del usuario + de `fas-backend` | No hay recursos Textract propios. |
-| **Bedrock** — `ConverseCommand`, modelo `eu.anthropic.claude-haiku-4-5-20251001-v1:0` | ✅ acceso implícito | ❌ no hay recurso CFN | Hay que **habilitar el modelo** en la cuenta destino (Bedrock Model access). |
-| **SNS** — solo parseo defensivo de mensajes envueltos | ❌ sin tópicos | ❌ | No hay nada que replicar. |
+| **S3** — PUT/GET/DELETE/ListObjects/Copy/Tagging, presigned PUT/GET, media bucket | ✅ 3 buckets | ✅ buckets + OAC policy + CORS + lifecycle + Lambda notification | Presigned URLs are runtime behavior; they require valid IAM credentials in the secret. |
+| **CloudFront** — distribution, OAC, key group, invalidation (`CreateInvalidation`), signed URLs/cookies, HLS | ✅ 1 distribution | ✅ distribution + OAC + public key + key group + `TrustedKeyGroups` + DNS CNAME | Invalidation is performed by the backend with `CloudFrontFullAccess` (`fas-backend` user, replicated). The **private key** is not in AWS → manual step. |
+| **Cognito** — signup/auth/MFA TOTP/forgot password, JWKS, user seeding | ✅ 1 user pool + 1 client | ✅ user pool + client + `custom:role` attribute | See discrepancies below. |
+| **SES** — `SendEmail`, sender `noreply@fas-dev.site` | ✅ 2 identities | ✅ 2 `AWS::SES::EmailIdentity` | The email identity was **Failed** in the source; DKIM/verification are regenerated. |
+| **MediaConvert** — `CreateJob`/`GetJob`, HLS ABR, watermark from S3 | ✅ `Default` queue + endpoint + role | ✅ IAM role + 2 SQS queues + EventBridge rule | No service-owned resources (no job templates or custom queues). The job uses the default queue. |
+| **SQS** — 2 workers (MC and AV events) + DLQs | ✅ 4 queues | ✅ 4 queues with redrive | Correct. |
+| **EventBridge** — `aws.mediaconvert` rule | ✅ 1 rule | ✅ rule + SQS target | Correct. |
+| **Lambda** — ClamAV in image, `torneo` alias | ✅ function + alias | ✅ function + S3 permission + **`torneo` alias + version** | No Provisioned Concurrency existed in the account (the script mentions it, but it is not applied). |
+| **IAM** — roles, app user, ECR/secret permissions | ✅ 6 relevant roles + 2 users | ✅ roles, policies, instance profile, users | Static **access keys** from `.env` are not migrated: create them in the destination. |
+| **ECR** — push 10 images + scanner | ✅ 12 repos | ✅ 12 repos + scanner repository policy | Images are exported with `data-export.sh --with-images`. |
+| **STS / CodeBuild / EB** — deploy | ✅ | ✅ | Correct. |
+| **Secrets Manager** — `fas/${ENVIRONMENT}` dumped to `.env` | ✅ only `fas/development` | ✅ secret with metadata + value via parameter | The code references `fas/production`, which **does not exist in the source account**. |
+| **RDS PostgreSQL** — 8 databases | ✅ `fas-db` instance | ✅ instance | The **databases** are not CFN resources → `migration/create-databases.sh`. |
+| **EC2 / EIP / Route53** — EIP hook, SG 80/443 | ✅ 3 EIPs, 4 SGs, DNS zone | ✅ VPC, SGs, EIPs, zone + records | The hook has a hardcoded EIP → `migration/fix-eip-hook.sh`. |
+| **Textract** — OCR | ✅ IAM permissions only | ✅ inline user policy + `fas-backend` policy | No Textract-owned resources. |
+| **Bedrock** — `ConverseCommand`, model `eu.anthropic.claude-haiku-4-5-20251001-v1:0` | ✅ implicit access | ❌ no CFN resource | The model must be **enabled** in the destination account (Bedrock Model access). |
+| **ElastiCache** — Redis 7.1 (standalone `fas-redis-dev` and TLS replication group `fas-redis-dev-tls`) | ✅ 2 clusters | ✅ subnet group + SG + both Redis resources | TLS replication group uses `fas-redis-dev-tls`; its cache node is `fas-redis-dev-tls-001`. |
+| **SNS** — only defensive parsing of wrapped messages | ❌ no topics | ❌ | Nothing to replicate. |
 
-**No usados** (confirmado en código e inventario): DynamoDB, KMS propio, OpenSearch, Rekognition, Translate, Comprehend, Step Functions, CloudWatch alarms reales, CloudTrail, API Gateway, ElastiCache (Redis es local), MediaPackage/SPEKE.
+**Not used** (confirmed in code and inventory): DynamoDB, custom KMS, OpenSearch, Rekognition, Translate, Comprehend, Step Functions, real CloudWatch alarms, CloudTrail, API Gateway, MediaPackage/SPEKE.
 
-## Discrepancias detectadas y acciones correctoras
+## Detected discrepancies and corrective actions
 
-1. **Cognito MFA**: el código implementa `AssociateSoftwareToken` / `VerifySoftwareToken` / `SetUserMFAPreference` / `RespondToAuthChallenge(SOFTWARE_TOKEN_MFA)`, pero el pool original tiene `MfaConfiguration: OFF`. La réplica es fiel al origen (OFF). Si quieres que el backend use TOTP en destino, cambia `MfaConfiguration` a `ON` y ajusta `AllowedFirstAuthFactors`.
-2. **Cognito ClientSecret**: el código espera `COGNITO_CLIENT_SECRET` y el cliente original tenía secreto. Añadido `GenerateSecret: true`. Hay que leer el valor con `describe-user-pool-client` y guardarlo en `fas/development`.
-3. **Alias de Lambda**: el repo usa `:torneo`. Añadido `AWS::Lambda::Version` + `AWS::Lambda::Alias`.
-4. **7 bases de datos**: `buildspec.yml` crea `fas_auth`, `fas_geography`, `fas_teams`, `fas_membership`, `fas_competitions`, `fas_ingestion`, `fas_news`. Ejecutar `migration/create-databases.sh`.
-5. **EIP del hook EB**: `03_associate_eip.config` lleva `eipalloc-0d914f4154a2eabbd` / `35.181.211.143`, que no existirá en destino. Ejecutar `migration/fix-eip-hook.sh` con uno de los outputs `NewEip1/2/3`, reempaquetar y subir el bundle.
-6. **Credenciales estáticas**: los `.env` del repo contienen access keys reales (AKIA…), `COGNITO_CLIENT_SECRET`, la clave privada PEM de CloudFront y claves de pago. No se migran: hay que rotarlas/crearlas en destino y actualizar `fas/development`. **No compartas el repo sin limpiarlas**.
-7. **Bedrock**: habilitar el modelo en la cuenta destino; no hay IaC posible.
-8. **DNS**: los comentarios del hook mencionan 4 registros A (`api/auth/geography/websocket`), pero en la cuenta solo existen alias A de `api` y `websocket` y el CNAME de `platform`. No hay registros `auth`/`geography` que migrar.
-9. **Clave privada de firma**: comprobado que `fas-key.pem` y `Fas-ireland-key.pem` del proyecto **no coinciden** con `fas-signing-key`. La clave correcta está en los `.env` del repo (variable `CLOUDFRONT_PRIVATE_KEY`). Cópiala de forma segura al secreto destino.
+1. **Cognito MFA**: the code implements `AssociateSoftwareToken` / `VerifySoftwareToken` / `SetUserMFAPreference` / `RespondToAuthChallenge(SOFTWARE_TOKEN_MFA)`, but the original pool has `MfaConfiguration: OFF`. The replica is faithful to the source (OFF). If you want the backend to use TOTP in the destination, change `MfaConfiguration` to `ON` and adjust `AllowedFirstAuthFactors`.
+2. **Cognito ClientSecret**: the code expects `COGNITO_CLIENT_SECRET` and the original client had a secret. Added `GenerateSecret: true`. Read the value with `describe-user-pool-client` and store it in `fas/development`.
+3. **Lambda alias**: the repo uses `:torneo`. Added `AWS::Lambda::Version` + `AWS::Lambda::Alias`.
+4. **8 databases**: `buildspec.yml` creates `fas_auth`, `fas_geography`, `fas_teams`, `fas_membership`, `fas_competitions`, `fas_ingestion`, `fas_news`, `fas_fascast`. Run `migration/create-databases.sh`.
+5. **EB hook EIP**: `03_associate_eip.config` contains `eipalloc-0d914f4154a2eabbd` / `35.181.211.143`, which will not exist in the destination. Run `migration/fix-eip-hook.sh` with one of the `NewEip1/2/3` outputs, repackage, and upload the bundle.
+6. **Static credentials**: the repo's `.env` files contain real access keys (AKIA…), `COGNITO_CLIENT_SECRET`, the CloudFront private PEM key, and payment keys. They are not migrated: rotate/create them in the destination and update `fas/development`. **Do not share the repo without cleaning them**.
+7. **Bedrock**: enable the model in the destination account; no IaC is possible.
+8. **DNS**: hook comments mention 4 A records (`api/auth/geography/websocket`), but the account only has alias A records for `api` and `websocket` and the `platform` CNAME. There are no `auth`/`geography` records to migrate.
+9. **Signing private key**: verified that the project's `fas-key.pem` and `Fas-ireland-key.pem` **do not match** `fas-signing-key`. The correct key is in the repo's `.env` files (`CLOUDFRONT_PRIVATE_KEY`). Copy it securely to the destination secret.
 
-## Archivos nuevos
+## New files
 
-- `migration/init-databases.sql` — copia del SQL del repo.
-- `migration/create-databases.sh` — ejecuta el SQL contra el RDS destino.
-- `migration/fix-eip-hook.sh` — sustituye la EIP origen en el hook de EB.
-- `template.yaml` — alias `torneo`, versión de Lambda, `GenerateSecret`, outputs nuevos.
+- `migration/init-databases.sql` — copy of the repository SQL.
+- `migration/create-databases.sh` — runs the SQL against the destination RDS.
+- `migration/fix-eip-hook.sh` — replaces the source EIP in the EB hook.
+- `template.yaml` — `torneo` alias, Lambda version, `GenerateSecret`, new outputs.

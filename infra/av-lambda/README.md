@@ -1,104 +1,104 @@
-# Antivirus (ClamAV) — Lambda disparada por S3
+# Antivirus (ClamAV) — S3-triggered Lambda
 
-Escaneo antivirus **global y automático** de cualquier archivo subido al bucket
-`fas-platform-media`. No está atado al dominio de media: cubre media assets,
-fotos de perfil, logos, CVs… cualquier objeto que entre al bucket.
+**Global, automatic antivirus scanning** of any file uploaded to the
+`fas-platform-media` bucket. It is not tied to the media domain: it covers media
+assets, profile photos, logos, CVs, and any other object entering the bucket.
 
-## Cómo funciona
+## How it works
 
 ```
-Subida (presigned PUT) → S3 → evento s3:ObjectCreated → Lambda (ClamAV)
-                                                           │
-                                     ┌─────────────────────┴─────────────────────┐
-                                     │ limpio    → tag  av-status=CLEAN           │
-                                     │ infectado → mueve a quarantine/… + borra   │
-                                     │             original, tag av-status=INFECTED│
-                                     │ error     → tag av-status=ERROR            │
-                                     └────────────────────────────────────────────┘
+Upload (presigned PUT) → S3 → s3:ObjectCreated event → Lambda (ClamAV)
+                                                            │
+                                      ┌─────────────────────┴─────────────────────┐
+                                      │ clean     → tag av-status=CLEAN            │
+                                      │ infected  → move to quarantine/… + delete  │
+                                      │             original, tag av-status=INFECTED│
+                                      │ error     → tag av-status=ERROR            │
+                                      └────────────────────────────────────────────┘
 ```
 
-ClamAV corre **dentro de la Lambda** (empaquetado en la imagen de contenedor en
-ECR). No consume RAM de la instancia de la aplicación ni corre en local.
+ClamAV runs **inside the Lambda** (packaged in the container image in ECR). It does
+not consume application instance RAM and it does not run locally.
 
-El backend lee la tag `av-status` del objeto para decidir si publica /
-transcodifica / modera. Un asset solo debería avanzar cuando `av-status=CLEAN`.
+The backend reads the object's `av-status` tag to decide whether to publish,
+transcode, or moderate. An asset should only advance when `av-status=CLEAN`.
 
-## Archivos
+## Files
 
-| Archivo | Qué hace |
+| File | Purpose |
 |---|---|
-| `handler.py` | Handler de la Lambda: descarga, escanea, etiqueta, pone en cuarentena. |
-| `Dockerfile` | Imagen: base Lambda Python 3.12 + ClamAV + firmas horneadas + handler. |
-| `requirements.txt` | Deps Python (boto3). |
-| `deploy.sh` | Build + push a ECR + update de la función. **También refresca firmas.** |
-| `create_lambda.sh` | Crea (una vez) rol IAM, función, permiso S3 y la notificación del bucket. |
+| `handler.py` | Lambda handler: download, scan, tag, quarantine. |
+| `Dockerfile` | Image: Lambda Python 3.12 base + ClamAV + baked-in signatures + handler. |
+| `requirements.txt` | Python dependencies (boto3). |
+| `deploy.sh` | Build + push to ECR + function update. **Also refreshes signatures.** |
+| `create_lambda.sh` | Creates (once) the IAM role, function, S3 permission, and bucket notification. |
 
-## Despliegue inicial
+## Initial deployment
 
 ```bash
 cd infra/av-lambda
-AWS_PROFILE=fas AWS_REGION=eu-west-3 ./deploy.sh         # construye y sube la imagen
-AWS_PROFILE=fas AWS_REGION=eu-west-3 ./create_lambda.sh  # crea función + trigger S3
+AWS_PROFILE=fas AWS_REGION=eu-west-3 ./deploy.sh         # builds and uploads the image
+AWS_PROFILE=fas AWS_REGION=eu-west-3 ./create_lambda.sh  # creates function + S3 trigger
 ```
 
-## Actualizar firmas de virus
+## Updating virus signatures
 
-Las firmas NO se descargan de la CDN de ClamAV en build-time (esa CDN devuelve
-403 "Blocked by CDN" en muchos entornos). En su lugar, el Dockerfile toma las
-firmas **ya horneadas** de la imagen oficial `clamav/clamav:stable` (multi-stage
-`COPY --from=sigs`). Esa imagen se publica con firmas recientes.
+Signatures are NOT downloaded from the ClamAV CDN at build time (that CDN returns
+403 "Blocked by CDN" in many environments). Instead, the Dockerfile takes
+signatures **already baked into** the official `clamav/clamav:stable` image
+(multi-stage `COPY --from=sigs`). That image is published with recent signatures.
 
-Para mantenerlas al día, re-ejecuta `deploy.sh` periódicamente (semanal
-recomendado, vía cron/CI). Como el build hace `pull` de `clamav/clamav:stable`,
-cada rebuild recoge las firmas más recientes de la imagen oficial y actualiza la
-función — sin tocar la CDN de ClamAV ni la infra.
+To keep them up to date, re-run `deploy.sh` periodically (weekly recommended, via
+cron/CI). Since the build pulls `clamav/clamav:stable`, each rebuild picks up the
+latest signatures from the official image and updates the function—without
+touching the ClamAV CDN or the infrastructure.
 
-## Variables de entorno de la Lambda
+## Lambda environment variables
 
-| Var | Default | Descripción |
+| Var | Default | Description |
 |---|---|---|
-| `QUARANTINE_PREFIX` | `quarantine/` | Prefijo S3 donde se aíslan los infectados. |
-| `SKIP_PREFIXES` | `quarantine/,textract-input/` | Prefijos a ignorar (coma). `textract-input/` se excluye siempre porque son objetos temporales que pueden borrarse antes del etiquetado. Útil también para `media/*/hls/`. |
-| `MAX_BYTES` | `0` | Si >0, escanea solo los primeros N bytes (escaneo parcial de archivos grandes como video). |
-| `CLAMAV_DB_PATH` | `/var/lib/clamav` | Ruta de la base de firmas dentro de la imagen. |
+| `QUARANTINE_PREFIX` | `quarantine/` | S3 prefix where infected files are isolated. |
+| `SKIP_PREFIXES` | `quarantine/,textract-input/` | Prefixes to ignore (comma-separated). `textract-input/` is always excluded because these are temporary objects that may be deleted before tagging. Also useful for `media/*/hls/`. |
+| `MAX_BYTES` | `0` | If >0, scans only the first N bytes (partial scanning for large files such as video). |
+| `CLAMAV_DB_PATH` | `/var/lib/clamav` | Signature database path inside the image. |
 
-## Notas de costo y operación
+## Cost and operational notes
 
-- Pago por invocación/duración (~$0–3/mes a volumen bajo-medio). No hay coste
-  fijo de RAM permanente.
-- Arranque en frío de varios segundos por cargar las firmas (~1 GB); aceptable
-  para un escaneo asíncrono.
-- La notificación del bucket se **reemplaza** en `create_lambda.sh`; si el
-  bucket ya tenía otras notificaciones, fusiónalas a mano.
-- `MAX_BYTES` conviene si subes vídeos grandes y quieres acotar tiempo/memoria
-  de la Lambda (escaneo de cabecera).
+- Pay per invocation/duration (~$0–3/month at low-to-medium volume). There is no
+  fixed cost for permanently reserved RAM.
+- Cold start of several seconds to load signatures (~1 GB); acceptable for
+  asynchronous scanning.
+- The bucket notification is **replaced** in `create_lambda.sh`; if the bucket
+  already had other notifications, merge them manually.
+- `MAX_BYTES` is useful if you upload large videos and want to cap Lambda
+  execution time/memory (header scanning).
 
-## Ciclo de vida de los objetos en cuarentena (S3)
+## Lifecycle of quarantined objects (S3)
 
-Cuando ClamAV detecta una amenaza, el handler **copia** el objeto a
-`quarantine/<key-original>`, etiqueta la copia con `av-status=INFECTED` (y la
-firma detectada) y **borra el original**. La Lambda ignora el prefijo
-`quarantine/` (`SKIP_PREFIXES`), así que no re-escanea lo ya aislado. Esos
-objetos infectados NO deben acumularse indefinidamente en el bucket. Se
-gobiernan con una **S3 Lifecycle rule** en el bucket de media
+When ClamAV detects a threat, the handler **copies** the object to
+`quarantine/<original-key>`, tags the copy with `av-status=INFECTED` (and the
+detected signature), and **deletes the original**. The Lambda ignores the
+`quarantine/` prefix (`SKIP_PREFIXES`), so it does not re-scan isolated objects.
+These infected objects must NOT accumulate indefinitely in the bucket. They are
+governed by an **S3 Lifecycle rule** on the media bucket
 (`fas-platform-media-<account-id>`):
 
-| Regla | Prefijo | Acción |
+| Rule | Prefix | Action |
 |---|---|---|
-| `expire-quarantined-infected` | `quarantine/` | Expira (borra) los objetos a los **30 días**. Incluye `NoncurrentVersionExpiration` de **7 días** como salvaguarda: el bucket hoy **no tiene versionado**, así que sólo aplicaría si se activa. |
-| `abort-incomplete-multipart-uploads` | (todo el bucket) | Aborta subidas multipart incompletas a los **7 días** (higiene/coste). |
+| `expire-quarantined-infected` | `quarantine/` | Expires (deletes) objects after **30 days**. Includes `NoncurrentVersionExpiration` of **7 days** as a safeguard: the bucket currently has **no versioning**, so it would only apply if enabled. |
+| `abort-incomplete-multipart-uploads` | (whole bucket) | Aborts incomplete multipart uploads after **7 days** (hygiene/cost). |
 
-Los 30 días dan margen para análisis forense o auditoría del incidente antes de
-purgar el archivo malicioso. Ajusta el plazo según tu política de retención.
+The 30 days provide a window for forensic analysis or incident auditing before
+purging the malicious file. Adjust the period according to your retention policy.
 
-Aplicar / revisar la regla (idempotente):
+Apply/review the rule (idempotent):
 
 ```bash
-# Ver la configuración actual
+# View the current configuration
 aws s3api get-bucket-lifecycle-configuration \
   --bucket fas-platform-media-<account-id> --profile fasdev --region eu-west-3
 
-# Aplicar (reemplaza TODA la configuración de lifecycle del bucket)
+# Apply (replaces the bucket's ENTIRE lifecycle configuration)
 aws s3api put-bucket-lifecycle-configuration \
   --bucket fas-platform-media-<account-id> --profile fasdev --region eu-west-3 \
   --lifecycle-configuration file://lifecycle.json
@@ -126,6 +126,6 @@ aws s3api put-bucket-lifecycle-configuration \
 }
 ```
 
-> Nota: `put-bucket-lifecycle-configuration` **reemplaza** toda la configuración
-> de lifecycle del bucket. Si añades reglas nuevas, incluye también las
-> existentes en el mismo documento.
+> Note: `put-bucket-lifecycle-configuration` **replaces** the bucket's entire
+> lifecycle configuration. If you add new rules, include the existing ones in the
+> same document.

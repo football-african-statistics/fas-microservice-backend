@@ -1,16 +1,58 @@
 [
-  {"ParameterKey": "Environment", "ParameterValue": "development"},
-  {"ParameterKey": "VpcCidr", "ParameterValue": "172.31.0.0/16"},
-  {"ParameterKey": "MediaBucketName", "ParameterValue": "fas-platform-media-456197019264"},
-  {"ParameterKey": "ElasticBeanstalkBucketName", "ParameterValue": "elasticbeanstalk-eu-west-3-456197019264"},
-  {"ParameterKey": "CodePipelineBucketName", "ParameterValue": "codepipeline-eu-west-3-e905d7c0fe0e-42eb-96c2-0ca331ad1801"},
-  {"ParameterKey": "ApplicationSourceBucket", "ParameterValue": "codepipeline-eu-west-3-e905d7c0fe0e-42eb-96c2-0ca331ad1801"},
-  {"ParameterKey": "ApplicationSourceKey", "ParameterValue": "fas-gateway.zip"},
-  {"ParameterKey": "DbMasterPassword", "ParameterValue": "REEMPLAZAR_PASSWORD_SEGURO"},
-  {"ParameterKey": "ApplicationSecretString", "ParameterValue": "REEMPLAZAR_JSON_DEL_SECRETO"},
-  {"ParameterKey": "SolutionStackName", "ParameterValue": "64bit Amazon Linux 2023 v4.14.4 running Docker"},
-  {"ParameterKey": "BeanstalkAmiId", "ParameterValue": "ami-0b5e7b98022541c93"},
-  {"ParameterKey": "CodeConnectionsConnectionArn", "ParameterValue": "arn:aws:codeconnections:eu-west-3:456197019264:connection/cb9bf9cc-2483-4afe-9322-c6e8530fadfe"},
-  {"ParameterKey": "CreateAmplifyApp", "ParameterValue": "false"},
-  {"ParameterKey": "AmplifyOAuthToken", "ParameterValue": "REEMPLAZAR_OAUTH_TOKEN"}
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "development"
+  },
+  {
+    "ParameterKey": "VpcCidr",
+    "ParameterValue": "172.31.0.0/16"
+  },
+  {
+    "ParameterKey": "MediaBucketName",
+    "ParameterValue": "fas-platform-media-456197019264"
+  },
+  {
+    "ParameterKey": "ElasticBeanstalkBucketName",
+    "ParameterValue": "elasticbeanstalk-eu-west-3-456197019264"
+  },
+  {
+    "ParameterKey": "CodePipelineBucketName",
+    "ParameterValue": "codepipeline-eu-west-3-e905d7c0fe0e-42eb-96c2-0ca331ad1801"
+  },
+  {
+    "ParameterKey": "ApplicationSourceBucket",
+    "ParameterValue": "codepipeline-eu-west-3-e905d7c0fe0e-42eb-96c2-0ca331ad1801"
+  },
+  {
+    "ParameterKey": "ApplicationSourceKey",
+    "ParameterValue": "fas-gateway.zip"
+  },
+  {
+    "ParameterKey": "DbMasterPassword",
+    "ParameterValue": "REPLACE_WITH_SECURE_PASSWORD"
+  },
+  {
+    "ParameterKey": "ApplicationSecretString",
+    "ParameterValue": "REPLACE_WITH_SECRET_JSON"
+  },
+  {
+    "ParameterKey": "SolutionStackName",
+    "ParameterValue": "64bit Amazon Linux 2023 v4.14.4 running Docker"
+  },
+  {
+    "ParameterKey": "BeanstalkAmiId",
+    "ParameterValue": "ami-0b5e7b98022541c93"
+  },
+  {
+    "ParameterKey": "CodeConnectionsConnectionArn",
+    "ParameterValue": "arn:aws:codeconnections:eu-west-3:456197019264:connection/cb9bf9cc-2483-4afe-9322-c6e8530fadfe"
+  },
+  {
+    "ParameterKey": "CreateAmplifyApp",
+    "ParameterValue": "false"
+  },
+  {
+    "ParameterKey": "AmplifyOAuthToken",
+    "ParameterValue": "REPLACE_WITH_OAUTH_TOKEN"
+  }
 ]
