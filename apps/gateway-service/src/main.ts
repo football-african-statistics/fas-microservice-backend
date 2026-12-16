@@ -3,6 +3,7 @@ import { FastifyAdapter, NestFastifyApplication } from '@nestjs/platform-fastify
 import { GatewayModule } from './gateway.module';
 import fastifyHelmet from '@fastify/helmet';
 import fastifyRateLimit from '@fastify/rate-limit';
+import { trustedProxySetting } from '@fas/shared';
 
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -30,7 +31,10 @@ async function tryBootstrap(): Promise<void> {
   const isProduction = process.env.NODE_ENV === 'production';
 
   const adapter = new FastifyAdapter({
-    trustProxy: true,
+    // Trust only the local Nginx/Docker hops that actually proxy requests.
+    // `trustProxy: true` would let a client spoof X-Forwarded-For and bypass
+    // the rate limiter.
+    trustProxy: trustedProxySetting(),
     logger: false,
     bodyLimit: 50 * 1024 * 1024, //50MB
   });

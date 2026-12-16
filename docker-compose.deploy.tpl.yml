@@ -2,7 +2,9 @@ services:
   gateway:
     image: ${ECR_REGISTRY}/${ECR_PREFIX}/gateway:${IMAGE_TAG}
     ports:
-      - "3000:3000"
+      # Nginx on the host is the public entrypoint; do not expose the
+      # container directly on all host interfaces.
+      - "127.0.0.1:3000:3000"
     env_file: .env
     environment:
       - NODE_ENV=${NODE_ENV}
@@ -205,8 +207,12 @@ services:
   websocket:
     image: ${ECR_REGISTRY}/${ECR_PREFIX}/websocket:${IMAGE_TAG}
     ports:
-      - "3006:3006"
-      - "50051:50051"
+      # Nginx on the host is the public entrypoint; do not expose the
+      # container directly on all host interfaces.
+      - "127.0.0.1:3006:3006"
+    # gRPC is internal to the Compose network; do not publish it on the host.
+    expose:
+      - "50051"
     env_file: .env
     environment:
       - NODE_ENV=${NODE_ENV}

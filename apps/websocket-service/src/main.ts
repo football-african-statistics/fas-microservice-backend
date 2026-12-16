@@ -2,6 +2,7 @@ import { NestFactory } from '@nestjs/core';
 import { FastifyAdapter, NestFastifyApplication } from '@nestjs/platform-fastify';
 import { ValidationPipe, Logger } from '@nestjs/common';
 import { Transport } from '@nestjs/microservices';
+import { trustedProxySetting } from '@fas/shared';
 import { existsSync } from 'fs';
 import { join, dirname } from 'path';
 import { WebsocketModule } from './websocket.module';
@@ -25,7 +26,7 @@ async function bootstrap() {
   const isProduction = process.env.NODE_ENV === 'production';
 
   const adapter = new FastifyAdapter({
-    trustProxy: true,
+    trustProxy: trustedProxySetting(),
     bodyLimit: 10 * 1024 * 1024,
   });
 

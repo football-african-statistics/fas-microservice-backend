@@ -62,6 +62,6 @@
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.4",
     "slugify": "^1.6.9",
-    "typeorm": "^0.3.30"
+    "typeorm": "0.3.31"
   }
 }

@@ -37,6 +37,7 @@ export * from './auth/access/editorial-operation.map';
 export * from './auth/guards/editorial-scope.guard';
 
 // Common
+export * from './common/trusted-proxy';
 export * from './common/scalars/date-only.scalar';
 export * from './common/dto/pagination-meta';
 export * from './common/dto/build-pagination-meta';

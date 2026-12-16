@@ -10,9 +10,9 @@
     "test": "jest"
   },
   "dependencies": {
-    "@nestjs/common": "^11.1.0",
+    "@nestjs/common": "11.2.14",
     "class-validator": "^0.14.4",
-    "typeorm": "^0.3.30"
+    "typeorm": "0.3.31"
   },
   "devDependencies": {
     "@types/jest": "^30.0.0",
