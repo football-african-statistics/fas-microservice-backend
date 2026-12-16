@@ -4,10 +4,8 @@ Date: 2026-12-16
 
 ## Result
 
-- Backend npm workspace: **0 production advisories**. 38 advisories remain in
-  development-only tools (`spectaql`, `eslint`, `@nestjs/cli`, `jest`, `swc`
-  and their transitive dependencies).
-- Frontend npm workspace: 0 known vulnerabilities in production and development.
+- Backend npm workspace: **0 known vulnerabilities** in production and development.
+- Frontend npm workspace: **0 known vulnerabilities** in production and development.
 - Python Lambda dependencies (`pip-audit`): 0 known vulnerabilities.
 - ECR repositories have `scanOnPush=false`; a full image scan was not completed.
   Enabling ECR scanning remains a follow-up.
@@ -20,9 +18,8 @@ Date: 2026-12-16
 - Upgraded Mongoose to 9.13.6 and its MongoDB driver to 7.9.1 for the geography
   read model. TypeORM stays at 0.3.31 because 1.1.4 changes the `relations` API
   and would require a code migration.
-- Upgraded Axios, Sharp, gRPC, multipart, TypeORM-adjacent tooling, and other
-  direct dependencies.
-- Added targeted pnpm overrides for vulnerable transitive packages.
+- Added targeted pnpm overrides for all vulnerable production and development
+  transitive packages.
 - Frontend upgraded React Router, Vite, Storybook, Vitest, Zod, Axios and
   i18next. Its workspace and lockfile were corrected to the single root package
   so backend-specific overrides are not applied to the frontend.
@@ -33,34 +30,21 @@ Date: 2026-12-16
 - Disabled TypeScript incremental builds: with `deleteOutDir`, stale
   `.tsbuildinfo` files could leave `dist/` empty and break Docker images.
 
-## Remaining development-only advisories
-
-The remaining backend advisories are confined to development tools and are not
-present in production runtime dependencies:
-
-- `spectaql` transitive dependencies: `css-what`, `js-yaml`, `nanoid`,
-  `postcss`, `source-map-js`, `tmp`, `websocket-driver`.
-- `@nestjs/cli`/`eslint` transitive dependencies: `browserslist`,
-  `baseline-browser-mapping`, `immutable`, `terser`, `handlebars`, `piscina`,
-  `@xhmikosr/decompress`, `graphql-scalars`, `morgan`.
-
-They do not affect built service images, but should still be addressed when
-compatible releases are available.
-
 ## Verification
 
-- `pnpm audit --prod`: clean in both repositories.
-- `pnpm audit`: frontend clean; backend reports only development-tool advisories.
-- Backend build: passed (`turbo run build --force`, 12 packages) and emitted
-  `main.js` for all 10 services.
+- `pnpm audit` and `pnpm audit --prod`: clean in both repositories.
+- Backend build: passed (`turbo run build --force`, 12 packages) after the final
+  dependency tree, emitting `main.js` for all 10 services.
 - Backend unit tests passed package by package with a single Jest worker:
   helpers 4, shared 45, gateway 15, geography 23, auth 29, teams 82,
-  membership 18, competitions 114, data-ingestion 37, news 28. The websocket
-  suite was rerun after aligning NestJS versions.
+  membership 18, competitions 114, data-ingestion 37, news 28, websocket 8.
 - Frontend production build: passed.
 - Frontend: targeted unit test passed (5/5). The full suite previously hung on
   `TransfersPage.test.jsx`, which loads transfer data with 90-120s timeouts.
   This is a pre-existing test reliability item, not a dependency-audit failure.
+- `pnpm lint` fails with ESLint 10 "all files matching src/**/*.ts are ignored".
+  This was confirmed against the pre-change tree with `git stash`, so it is a
+  pre-existing configuration issue unrelated to this security work.
 
 ## Follow-up
 
@@ -72,5 +56,5 @@ compatible releases are available.
    upgrade to confirm `TransfersPage.test.jsx` completes.
 4. Transition the frontend security changes from `enhancement-ocr` to
    `release/development` after review.
-5. Review development-tool dependency advisories when compatible releases are
-   available.
+5. Fix the pre-existing ESLint configuration and schedule the TypeORM 1.x
+   migration (`relations` API changes).
