@@ -179,6 +179,22 @@ export function assertAdmin(ctx: WsContext | undefined, what: string): void {
  * be emitted. A subscription created while the user was an admin must stop
  * receiving data as soon as the role is revoked or the account is suspended.
  */
+/**
+ * Revalidates that the connected user still has a usable authoritative
+ * account. Used for streams that are not admin-only (in-app notifications)
+ * so suspension/deletion stops delivery on the next event.
+ */
+export async function assertCurrentUser(
+  access: AuthoritativeAccessService | undefined,
+  ctx: WsContext | undefined,
+  what: string,
+): Promise<void> {
+  const sub = ctx?.user?.sub;
+  if (!sub || !(await access?.isUsable(sub))) {
+    throw new ForbiddenException(`${what}: user access is revoked or suspended`);
+  }
+}
+
 export async function assertCurrentAdmin(
   access: AuthoritativeAccessService | undefined,
   ctx: WsContext | undefined,

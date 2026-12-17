@@ -78,6 +78,25 @@ describe('CreateMatchEventHandler', () => {
     );
   });
 
+  it('uses a stable notification id for ingestion-created goals', async () => {
+    const input = {
+      matchId: 'm-1',
+      eventType: 'GOAL',
+      minute: 55,
+      playerId: 'p-1',
+      teamId: 't-1',
+      sourceDocumentId: 'doc-1',
+    };
+    await handler.execute(new CreateMatchEventCommand(input as any));
+    expect(eventBus.publish).toHaveBeenCalledWith(
+      'goal.scored',
+      expect.objectContaining({
+        eventId: 'goal:doc-1:m-1:t-1:p-1:55:0',
+      }),
+      'competitions-service',
+    );
+  });
+
   it('does NOT publish for non-goal events', async () => {
     const input = {
       matchId: 'm-1',

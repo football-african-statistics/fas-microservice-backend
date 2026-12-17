@@ -1,8 +1,9 @@
 import { ForbiddenException, Inject, Logger } from '@nestjs/common';
 import { Context, Resolver, Subscription } from '@nestjs/graphql';
 import { RedisPubSub } from 'graphql-redis-subscriptions';
+import { AuthoritativeAccessService } from '@fas/shared';
 import { PUB_SUB } from '../pubsub/pubsub.module';
-import { WsContext, WsUser } from '../auth/ws-auth';
+import { assertCurrentUser, guardAsyncIterator, WsContext, WsUser } from '../auth/ws-auth';
 import { UserNotification } from './types/user-notification.type';
 import { NOTIFICATION_EVENTS } from './constants/events';
 
@@ -25,7 +26,10 @@ export const notificationRecipient = (payload: unknown): string | null => {
 export class NotificationResolver {
   private readonly logger = new Logger(NotificationResolver.name);
 
-  constructor(@Inject(PUB_SUB) private readonly pubSub: RedisPubSub) {}
+  constructor(
+    @Inject(PUB_SUB) private readonly pubSub: RedisPubSub,
+    private readonly access: AuthoritativeAccessService,
+  ) {}
 
   @Subscription(() => UserNotification, {
     name: 'myNotification',
@@ -40,7 +44,11 @@ export class NotificationResolver {
   myNotification(@Context() context: WsContext) {
     const user = this.requireUser(context);
     this.logger.log(`Notification subscription started for ${user.sub}`);
-    return this.pubSub.asyncIterator(NOTIFICATION_EVENTS.userNotification);
+    // Revalidate the account before every yielded event: a suspended or
+    // deleted user must stop receiving notifications on an open socket.
+    return guardAsyncIterator(this.pubSub.asyncIterator(NOTIFICATION_EVENTS.userNotification), () =>
+      assertCurrentUser(this.access, context, 'myNotification'),
+    );
   }
 
   private requireUser(context: WsContext): WsUser {

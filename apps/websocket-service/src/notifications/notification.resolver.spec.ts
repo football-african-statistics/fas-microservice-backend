@@ -28,14 +28,41 @@ describe('NotificationResolver', () => {
   });
 
   it('requires an authenticated user for the subscription', () => {
-    const resolver = new NotificationResolver({ asyncIterator: jest.fn() } as any);
+    const resolver = new NotificationResolver({ asyncIterator: jest.fn() } as any, {} as any);
     expect(() => resolver.myNotification({ user: null })).toThrow(ForbiddenException);
   });
 
   it('uses the shared user-notification channel for authenticated users', () => {
-    const pubSub = { asyncIterator: jest.fn().mockReturnValue('iterator') };
-    const resolver = new NotificationResolver(pubSub as any);
-    expect(resolver.myNotification({ user } as any)).toBe('iterator');
+    const pubSub = {
+      asyncIterator: jest.fn().mockReturnValue({
+        next: jest.fn().mockResolvedValue({ value: {}, done: false }),
+        return: jest.fn(),
+      }),
+    };
+    const access = {
+      isUsable: jest.fn().mockResolvedValue(true),
+      getAccess: jest.fn().mockResolvedValue({ roles: ['FAN'], suspended: false }),
+    };
+    const resolver = new NotificationResolver(pubSub as any, access as any);
+    const iterator = resolver.myNotification({ user } as any);
+    expect(iterator).toBeDefined();
     expect(pubSub.asyncIterator).toHaveBeenCalledWith(NOTIFICATION_EVENTS.userNotification);
+  });
+
+  it('stops a suspended user before yielding another event', async () => {
+    const source = {
+      next: jest.fn().mockResolvedValue({ value: { myNotification: {} }, done: false }),
+      return: jest.fn().mockResolvedValue({ value: undefined, done: true }),
+    };
+    const pubSub = { asyncIterator: jest.fn().mockReturnValue(source) };
+    const access = {
+      isUsable: jest.fn().mockResolvedValue(false),
+      getAccess: jest.fn(),
+    };
+    const resolver = new NotificationResolver(pubSub as any, access as any);
+    const iterator = resolver.myNotification({ user } as any);
+
+    await expect(iterator.next()).rejects.toBeInstanceOf(ForbiddenException);
+    expect(source.next).not.toHaveBeenCalled();
   });
 });
