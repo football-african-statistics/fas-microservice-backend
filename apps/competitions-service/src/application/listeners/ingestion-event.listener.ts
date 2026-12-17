@@ -527,6 +527,7 @@ export class IngestionEventListener implements OnModuleInit {
       playerName: unknown,
       team: unknown,
       secondaryName?: unknown,
+      sourceEventKey?: string,
     ) => {
       const teamId = teamIdFor(this.asString(team));
       const playerId = this.resolvePlayer(playerMap, this.asString(playerName));
@@ -543,16 +544,42 @@ export class IngestionEventListener implements OnModuleInit {
           playerId,
           secondaryPlayerId: this.resolvePlayer(playerMap, this.asString(secondaryName)),
           sourceDocumentId: this.currentDocumentId,
+          sourceEventKey,
         }),
       );
       created++;
     };
 
-    for (const g of goals) await emit('GOAL', g.minute, g.playerName, g.team);
-    for (const c of yellowCards) await emit('YELLOW_CARD', c.minute, c.playerName, c.team);
-    for (const c of redCards) await emit('RED_CARD', c.minute, c.playerName, c.team);
-    for (const s of substitutions)
-      await emit('SUBSTITUTION', s.minute, s.playerOut, s.team, s.playerIn);
+    let goalIndex = 0;
+    let yellowIndex = 0;
+    let redIndex = 0;
+    let substitutionIndex = 0;
+    for (const g of goals) {
+      await emit('GOAL', g.minute, g.playerName, g.team, undefined, `goal:${goalIndex++}`);
+    }
+    for (const c of yellowCards) {
+      await emit(
+        'YELLOW_CARD',
+        c.minute,
+        c.playerName,
+        c.team,
+        undefined,
+        `yellow:${yellowIndex++}`,
+      );
+    }
+    for (const c of redCards) {
+      await emit('RED_CARD', c.minute, c.playerName, c.team, undefined, `red:${redIndex++}`);
+    }
+    for (const s of substitutions) {
+      await emit(
+        'SUBSTITUTION',
+        s.minute,
+        s.playerOut,
+        s.team,
+        s.playerIn,
+        `substitution:${substitutionIndex++}`,
+      );
+    }
 
     if (created > 0 || skipped > 0) {
       this.logger.log(

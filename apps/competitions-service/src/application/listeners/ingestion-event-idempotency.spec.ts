@@ -61,4 +61,22 @@ describe('IngestionEventListener idempotency for FP-71', () => {
     expect(listener.matchEventRepo.delete).not.toHaveBeenCalled();
     expect(listener.commandBus.execute).toHaveBeenCalled();
   });
+
+  it('assigns stable per-goal indexes so same-minute goals stay distinct', async () => {
+    const listener = makeListener();
+    await listener.createEvents(
+      'match-1',
+      {
+        ...data,
+        goals: [
+          { minute: 12, playerName: 'Player One', team: 'HOME' },
+          { minute: 12, playerName: 'Player One', team: 'HOME' },
+        ],
+      },
+      references,
+    );
+
+    const inputs = listener.commandBus.execute.mock.calls.map((call: any[]) => call[0].input);
+    expect(inputs.map((input: any) => input.sourceEventKey)).toEqual(['goal:0', 'goal:1']);
+  });
 });

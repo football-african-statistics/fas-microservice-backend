@@ -49,7 +49,7 @@ export class CreateMatchEventHandler implements ICommandHandler<CreateMatchEvent
       // re-approved. Use a deterministic id derived from the source document so
       // the same goal does not produce a second in-app notification.
       const eventId = saved.sourceDocumentId
-        ? `goal:${saved.sourceDocumentId}:${saved.matchId}:${saved.teamId}:${saved.playerId ?? 'unknown'}:${saved.minute}:${saved.addedTime ?? 0}`
+        ? `goal:${saved.sourceDocumentId}:${command.input.sourceEventKey ?? `${saved.matchId}:${saved.teamId}:${saved.playerId ?? 'unknown'}:${saved.minute}:${saved.addedTime ?? 0}`}`
         : `goal:${saved.id}`;
       const payload: GoalScoredPayload = {
         eventId,

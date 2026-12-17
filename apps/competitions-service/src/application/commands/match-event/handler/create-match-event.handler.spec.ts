@@ -86,12 +86,13 @@ describe('CreateMatchEventHandler', () => {
       playerId: 'p-1',
       teamId: 't-1',
       sourceDocumentId: 'doc-1',
+      sourceEventKey: 'goal:0',
     };
     await handler.execute(new CreateMatchEventCommand(input as any));
     expect(eventBus.publish).toHaveBeenCalledWith(
       'goal.scored',
       expect.objectContaining({
-        eventId: 'goal:doc-1:m-1:t-1:p-1:55:0',
+        eventId: 'goal:doc-1:goal:0',
       }),
       'competitions-service',
     );
