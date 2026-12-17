@@ -6,6 +6,7 @@ import { StandingOrmEntity } from '@infrastructure/persistence/postgres/entities
 import { FixtureOrmEntity } from '@infrastructure/persistence/postgres/entities/fixture.orm-entity';
 import { StageOrmEntity } from '@infrastructure/persistence/postgres/entities/stage.orm-entity';
 import { STANDINGS_NOTIFIER } from '@domain/ports/standings-notifier.interface';
+import { StandingsCacheService } from '@infrastructure/cache/standings-cache.service';
 
 describe('StandingsService.recalculate', () => {
   let service: StandingsService;
@@ -14,6 +15,7 @@ describe('StandingsService.recalculate', () => {
   let fixtureRepo: any;
   let stageRepo: any;
   let notifier: any;
+  let standingsCache: any;
   let savedByTeam: Map<string, any>;
 
   beforeEach(async () => {
@@ -25,6 +27,7 @@ describe('StandingsService.recalculate', () => {
       find: jest.fn().mockResolvedValue([{ id: 'st-1' }, { id: 'st-2' }]),
     };
     notifier = { notifyStandingsUpdated: jest.fn().mockResolvedValue(undefined) };
+    standingsCache = { invalidate: jest.fn().mockResolvedValue(undefined) };
     standingRepo = {
       findOne: jest.fn(({ where }) => Promise.resolve(savedByTeam.get(where.teamId) ?? null)),
       create: jest.fn((d) => ({ ...d })),
@@ -32,7 +35,12 @@ describe('StandingsService.recalculate', () => {
         savedByTeam.set(s.teamId, s);
         return Promise.resolve(s);
       }),
-      // final ordering read: return current saved standings
+      remove: jest.fn((s) => {
+        savedByTeam.delete(s.teamId);
+        return Promise.resolve(s);
+      }),
+      // Every read returns the current persisted snapshot, so `find()` is used
+      // both to detect stale rows and to compute final positions.
       find: jest.fn(() =>
         Promise.resolve(
           [...savedByTeam.values()].sort(
@@ -51,16 +59,20 @@ describe('StandingsService.recalculate', () => {
         { provide: getRepositoryToken(FixtureOrmEntity), useValue: fixtureRepo },
         { provide: getRepositoryToken(StageOrmEntity), useValue: stageRepo },
         { provide: STANDINGS_NOTIFIER, useValue: notifier },
+        { provide: StandingsCacheService, useValue: standingsCache },
       ],
     }).compile();
 
     service = module.get(StandingsService);
   });
 
-  it('returns early when there are no fixtures', async () => {
+  it('clears the read model when a stage has no fixtures', async () => {
     fixtureRepo.find.mockResolvedValue([]);
+    savedByTeam.set('A', { stageId: 'st-1', teamId: 'A', points: 3 });
     await service.recalculate('st-1');
     expect(matchRepo.find).not.toHaveBeenCalled();
+    expect(savedByTeam.size).toBe(0);
+    expect(standingsCache.invalidate).toHaveBeenCalledWith('st-1');
   });
 
   it('computes points (3 win / 1 draw), goal difference and positions', async () => {
@@ -93,12 +105,38 @@ describe('StandingsService.recalculate', () => {
     expect(a.position).toBe(1);
   });
 
-  it('skips matches with null scores', async () => {
+  it('skips matches with null scores and removes stale rows', async () => {
+    savedByTeam.set('A', { stageId: 'st-1', teamId: 'A', points: 3 });
+    savedByTeam.set('B', { stageId: 'st-1', teamId: 'B', points: 0 });
     matchRepo.find.mockResolvedValue([
       { homeTeamId: 'A', awayTeamId: 'B', homeScore: null, awayScore: null },
     ]);
     await service.recalculate('st-1');
     expect(savedByTeam.size).toBe(0);
+    expect(standingRepo.remove).toHaveBeenCalledTimes(2);
+  });
+
+  it('invalidates the read-model cache before publishing the event', async () => {
+    matchRepo.find.mockResolvedValue([
+      { homeTeamId: 'A', awayTeamId: 'B', homeScore: 1, awayScore: 0 },
+    ]);
+    const order: string[] = [];
+    standingsCache.invalidate.mockImplementation(async () => void order.push('invalidate'));
+    notifier.notifyStandingsUpdated.mockImplementation(async () => void order.push('notify'));
+
+    await service.recalculate('st-1');
+
+    expect(order).toEqual(['invalidate', 'notify']);
+  });
+
+  it('keeps the persisted read model when the realtime notifier fails', async () => {
+    matchRepo.find.mockResolvedValue([
+      { homeTeamId: 'A', awayTeamId: 'B', homeScore: 1, awayScore: 0 },
+    ]);
+    notifier.notifyStandingsUpdated.mockRejectedValue(new Error('websocket down'));
+
+    await expect(service.recalculate('st-1')).resolves.toBeUndefined();
+    expect(savedByTeam.get('A')).toMatchObject({ points: 3 });
   });
 
   it('notifies the standings update when a notifier is present', async () => {

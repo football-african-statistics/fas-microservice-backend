@@ -57,21 +57,6 @@ export class IngestionEventListener implements OnModuleInit {
     private readonly playerStatsDerivation: PlayerStatsDerivationService,
   ) {}
 
-  /**
-   * Recalcula la tabla de posiciones de la stage a la que pertenece un fixture.
-   * El OCR crea matches directamente con CreateMatchCommand (que no recalcula),
-   * así que tras importar un acta con resultado disparamos el recálculo aquí
-   * para que las posiciones reflejen el partido recién importado (FP-55).
-   */
-  private async recalcForFixture(fixtureId: string): Promise<void> {
-    try {
-      const fixture = await this.fixtureRepo.findOne({ where: { id: fixtureId } });
-      if (fixture) await this.standingsService.recalculate(fixture.stageId);
-    } catch (err: any) {
-      this.logger.warn(`Standings recalc failed for fixture ${fixtureId}: ${err.message}`);
-    }
-  }
-
   onModuleInit() {
     this.eventBus.subscribe(EVENTS.INGESTION_APPROVED, (event) => this.handle(event));
     this.logger.log(`Listening for ${EVENTS.INGESTION_APPROVED} events`);
@@ -266,9 +251,9 @@ export class IngestionEventListener implements OnModuleInit {
     await this.createEvents(match.id, data, references);
     await this.createLineups(match.id, data, references);
     await this.deriveStats(match.id);
-    // El match se crea ya FINISHED (CreateMatchCommand no recalcula standings),
-    // así que al importar un acta con resultado recalculamos la tabla aquí.
-    if (this.hasScore(data)) await this.recalcForFixture(fixtureId);
+    // CreateMatchHandler already recalculated the table when the match was
+    // created directly as FINISHED, so do not trigger a second recalculation
+    // here (it would duplicate the realtime event).
     this.logger.log(`Created match ${match.id} from MATCH_SHEET`);
     return match.id;
   }

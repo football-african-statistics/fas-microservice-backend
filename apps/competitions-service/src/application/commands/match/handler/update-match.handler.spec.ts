@@ -91,6 +91,59 @@ describe('UpdateMatchHandler', () => {
     );
   });
 
+  it('recalculates when a finished match score is corrected', async () => {
+    repo.findOne.mockResolvedValue({
+      id: 'm-1',
+      status: 'FINISHED',
+      fixtureId: 'f-1',
+      homeScore: 1,
+      awayScore: 0,
+    });
+    repo.preload.mockResolvedValue({
+      id: 'm-1',
+      status: 'FINISHED',
+      fixtureId: 'f-1',
+      homeScore: 1,
+      awayScore: 1,
+    });
+    fixtureRepo.findOne.mockResolvedValue({ id: 'f-1', stageId: 'st-1' });
+
+    await handler.execute(
+      new UpdateMatchCommand({ id: 'm-1', status: 'FINISHED', awayScore: 1 } as any),
+    );
+
+    expect(standings.recalculate).toHaveBeenCalledWith('st-1');
+    // A correction is not a new result announcement.
+    expect(eventBus.publish).not.toHaveBeenCalled();
+  });
+
+  it('recalculates both stages when a finished match is moved to another stage', async () => {
+    repo.findOne.mockResolvedValue({
+      id: 'm-1',
+      status: 'FINISHED',
+      fixtureId: 'f-old',
+      homeScore: 2,
+      awayScore: 0,
+    });
+    repo.preload.mockResolvedValue({
+      id: 'm-1',
+      status: 'FINISHED',
+      fixtureId: 'f-new',
+      homeScore: 2,
+      awayScore: 0,
+    });
+    fixtureRepo.findOne.mockImplementation(async ({ where: { id } }: { where: { id: string } }) =>
+      id === 'f-old' ? { id: 'f-old', stageId: 'st-old' } : { id: 'f-new', stageId: 'st-new' },
+    );
+
+    await handler.execute(
+      new UpdateMatchCommand({ id: 'm-1', status: 'FINISHED', fixtureId: 'f-new' } as any),
+    );
+
+    expect(standings.recalculate).toHaveBeenCalledWith('st-new');
+    expect(standings.recalculate).toHaveBeenCalledWith('st-old');
+  });
+
   it('auto-generates the knockout when the last GROUP match finishes and the group stage is complete', async () => {
     repo.findOne.mockResolvedValue({ id: 'm-1', status: 'LIVE' });
     repo.preload.mockResolvedValue({ id: 'm-1', status: 'FINISHED', fixtureId: 'f-1' });

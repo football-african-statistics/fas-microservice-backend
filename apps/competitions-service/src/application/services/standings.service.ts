@@ -7,6 +7,7 @@ import { StandingOrmEntity } from '@infrastructure/persistence/postgres/entities
 import { FixtureOrmEntity } from '@infrastructure/persistence/postgres/entities/fixture.orm-entity';
 import { StageOrmEntity } from '@infrastructure/persistence/postgres/entities/stage.orm-entity';
 import { StandingsNotifier, STANDINGS_NOTIFIER } from '@domain/ports/standings-notifier.interface';
+import { StandingsCacheService } from '@infrastructure/cache/standings-cache.service';
 
 @Injectable()
 export class StandingsService {
@@ -24,6 +25,8 @@ export class StandingsService {
     @Optional()
     @Inject(STANDINGS_NOTIFIER)
     private readonly standingsNotifier?: StandingsNotifier,
+    @Optional()
+    private readonly standingsCache?: StandingsCacheService,
   ) {}
 
   /**
@@ -34,11 +37,11 @@ export class StandingsService {
     const fixtures = await this.fixtureRepo.find({ where: { stageId } });
     const fixtureIds = fixtures.map((f) => f.id);
 
-    if (fixtureIds.length === 0) return;
-
-    const matches = await this.matchRepo.find({
-      where: fixtureIds.map((id) => ({ fixtureId: id, status: 'FINISHED' })),
-    });
+    const matches = fixtureIds.length
+      ? await this.matchRepo.find({
+          where: fixtureIds.map((id) => ({ fixtureId: id, status: 'FINISHED' })),
+        })
+      : [];
 
     // Build standings map: teamId → stats
     const stats = new Map<
@@ -87,15 +90,21 @@ export class StandingsService {
       }
     }
 
-    // Upsert standings
+    // Persist the new read model. A team that no longer appears in FINISHED
+    // matches (score removed or match reopened) must not keep stale rows.
+    const existing = await this.standingRepo.find({ where: { stageId } });
+    const byTeam = new Map(existing.map((standing) => [standing.teamId, standing]));
+
+    for (const standing of existing) {
+      if (!stats.has(standing.teamId)) {
+        await this.standingRepo.remove(standing);
+      }
+    }
+
     for (const [teamId, s] of stats) {
       const points = s.won * 3 + s.drawn;
       const goalDifference = s.goalsFor - s.goalsAgainst;
-
-      let standing = await this.standingRepo.findOne({ where: { stageId, teamId } });
-      if (!standing) {
-        standing = this.standingRepo.create({ stageId, teamId });
-      }
+      const standing = byTeam.get(teamId) ?? this.standingRepo.create({ stageId, teamId });
 
       standing.played = s.played;
       standing.won = s.won;
@@ -109,7 +118,9 @@ export class StandingsService {
       await this.standingRepo.save(standing);
     }
 
-    // Update positions (ordered by points, GD, GF)
+    // Update positions (ordered by points, GD, GF). Persist every position
+    // before the realtime notification so subscribers never read a partial
+    // ordering through the read model.
     const allStandings = await this.standingRepo.find({
       where: { stageId },
       order: { points: 'DESC', goalDifference: 'DESC', goalsFor: 'DESC' },
@@ -122,13 +133,21 @@ export class StandingsService {
 
     this.logger.log(`Standings recalculated for stage ${stageId}: ${allStandings.length} teams`);
 
-    // Notify clients in real time that this stage's standings changed.
-    if (this.standingsNotifier) {
-      const stage = await this.stageRepo.findOne({ where: { id: stageId } });
-      await this.standingsNotifier.notifyStandingsUpdated({
+    // Invalidate first, then notify. The event means "the read model is ready";
+    // clients re-query after receiving it (they never trust the event payload
+    // as the full table). A Redis/pubsub outage must not undo the DB write.
+    await this.standingsCache?.invalidate(stageId);
+
+    const stage = await this.stageRepo.findOne({ where: { id: stageId } });
+    try {
+      await this.standingsNotifier?.notifyStandingsUpdated({
         stageId,
         competitionId: stage?.competitionId,
       });
+    } catch (error: any) {
+      this.logger.warn(
+        `Standings persisted but realtime notification failed for ${stageId}: ${error?.message ?? error}`,
+      );
     }
   }
 

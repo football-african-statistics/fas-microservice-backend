@@ -26,6 +26,7 @@ import { StatsRecalcWorker } from '@application/workers/stats-recalc.worker';
 import { STANDINGS_NOTIFIER } from '@domain/ports/standings-notifier.interface';
 import { StandingsNotifierGrpcAdapter } from '@infrastructure/adapters/standings-notifier.grpc.adapter';
 import { CompetitionsScopeResolver } from '@infrastructure/authz/competitions-scope.resolver';
+import { StandingsCacheService } from '@infrastructure/cache/standings-cache.service';
 
 @Module({
   imports: [
@@ -58,6 +59,7 @@ import { CompetitionsScopeResolver } from '@infrastructure/authz/competitions-sc
     IngestionEventListener,
     StatsRecalcWorker,
     CompetitionsScopeResolver,
+    StandingsCacheService,
   ],
 })
 export class AppModule {}

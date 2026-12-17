@@ -147,8 +147,14 @@ ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY --from=deps /app/apps/websocket-service/node_modules ./apps/websocket-service/node_modules
+COPY --from=deps /app/libs/shared/node_modules ./libs/shared/node_modules
+COPY --from=deps /app/libs/helpers/node_modules ./libs/helpers/node_modules
 COPY --from=build /app/apps/websocket-service/dist ./apps/websocket-service/dist
 COPY --from=build /app/apps/websocket-service/package.json ./apps/websocket-service/
+COPY --from=build /app/libs/shared/dist ./libs/shared/dist
+COPY --from=build /app/libs/shared/package.json ./libs/shared/
+COPY --from=build /app/libs/helpers/dist ./libs/helpers/dist
+COPY --from=build /app/libs/helpers/package.json ./libs/helpers/
 COPY --from=build /app/apps/proto ./apps/proto
 EXPOSE 3006 50051
 CMD ["node", "apps/websocket-service/dist/src/main"]

@@ -52,6 +52,7 @@ services:
       - PORT=3001
       - REDIS_HOST=${REDIS_HOST:-redis}
       - REDIS_PORT=6379
+      - REDIS_TLS=${REDIS_TLS:-false}
       - INTERNAL_AUDIT_TOKEN=${INTERNAL_AUDIT_TOKEN}
       - SERVICE_NAME=fas-auth
     healthcheck:
@@ -72,6 +73,7 @@ services:
       - PORT=3000
       - REDIS_HOST=${REDIS_HOST:-redis}
       - REDIS_PORT=6379
+      - REDIS_TLS=${REDIS_TLS:-false}
       - AUTH_SERVICE_URL=http://auth:3001/graphql
       - INTERNAL_AUDIT_TOKEN=${INTERNAL_AUDIT_TOKEN}
     healthcheck:
@@ -92,6 +94,7 @@ services:
       - PORT=3002
       - REDIS_HOST=${REDIS_HOST:-redis}
       - REDIS_PORT=6379
+      - REDIS_TLS=${REDIS_TLS:-false}
       - AUTH_SERVICE_URL=http://auth:3001/graphql
       - INTERNAL_AUDIT_TOKEN=${INTERNAL_AUDIT_TOKEN}
     healthcheck:
@@ -112,6 +115,7 @@ services:
       - PORT=3003
       - REDIS_HOST=${REDIS_HOST:-redis}
       - REDIS_PORT=6379
+      - REDIS_TLS=${REDIS_TLS:-false}
       - AUTH_SERVICE_URL=http://auth:3001/graphql
       - INTERNAL_AUDIT_TOKEN=${INTERNAL_AUDIT_TOKEN}
     healthcheck:
@@ -132,6 +136,7 @@ services:
       - PORT=3004
       - REDIS_HOST=${REDIS_HOST:-redis}
       - REDIS_PORT=6379
+      - REDIS_TLS=${REDIS_TLS:-false}
       - AUTH_SERVICE_URL=http://auth:3001/graphql
       - INTERNAL_AUDIT_TOKEN=${INTERNAL_AUDIT_TOKEN}
       - WEBSOCKET_GRPC_URL=websocket:50051
@@ -153,6 +158,7 @@ services:
       - PORT=3005
       - REDIS_HOST=${REDIS_HOST:-redis}
       - REDIS_PORT=6379
+      - REDIS_TLS=${REDIS_TLS:-false}
       - AUTH_SERVICE_URL=http://auth:3001/graphql
       - INTERNAL_AUDIT_TOKEN=${INTERNAL_AUDIT_TOKEN}
       - WEBSOCKET_GRPC_URL=websocket:50051
@@ -175,6 +181,7 @@ services:
       - PORT=3007
       - REDIS_HOST=${REDIS_HOST:-redis}
       - REDIS_PORT=6379
+      - REDIS_TLS=${REDIS_TLS:-false}
       - AUTH_SERVICE_URL=http://auth:3001/graphql
       - INTERNAL_AUDIT_TOKEN=${INTERNAL_AUDIT_TOKEN}
     healthcheck:
@@ -220,6 +227,7 @@ services:
       - GRPC_PORT=50051
       - REDIS_HOST=${REDIS_HOST:-redis}
       - REDIS_PORT=6379
+      - REDIS_TLS=${REDIS_TLS:-false}
       - ALLOWED_ORIGINS=${ALLOWED_ORIGINS}
       - SERVICE_NAME=fas-websocket
       - INTERNAL_AUDIT_TOKEN=${INTERNAL_AUDIT_TOKEN}
