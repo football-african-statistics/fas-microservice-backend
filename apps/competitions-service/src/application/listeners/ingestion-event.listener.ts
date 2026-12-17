@@ -14,6 +14,7 @@ import { SeasonOrmEntity } from '@infrastructure/persistence/postgres/entities/s
 import { CompetitionOrmEntity } from '@infrastructure/persistence/postgres/entities/competition.orm-entity';
 import { StageOrmEntity } from '@infrastructure/persistence/postgres/entities/stage.orm-entity';
 import { FixtureOrmEntity } from '@infrastructure/persistence/postgres/entities/fixture.orm-entity';
+import { MatchEventOrmEntity } from '@infrastructure/persistence/postgres/entities/match-event.orm-entity';
 
 /**
  * Listens for approved MATCH_SHEET documents and creates the real Match
@@ -53,6 +54,8 @@ export class IngestionEventListener implements OnModuleInit {
     private readonly stageRepo: Repository<StageOrmEntity>,
     @InjectRepository(FixtureOrmEntity)
     private readonly fixtureRepo: Repository<FixtureOrmEntity>,
+    @InjectRepository(MatchEventOrmEntity)
+    private readonly matchEventRepo: Repository<MatchEventOrmEntity>,
     private readonly standingsService: StandingsService,
     private readonly playerStatsDerivation: PlayerStatsDerivationService,
   ) {}
@@ -505,6 +508,16 @@ export class IngestionEventListener implements OnModuleInit {
     const redCards = Array.isArray(data.redCards) ? data.redCards : [];
     const substitutions = Array.isArray(data.substitutions) ? data.substitutions : [];
 
+    // Re-approval replaces events from this same document. Manual events
+    // (source_document_id IS NULL) are never touched. This also avoids
+    // re-emitting goal notifications for the same sheet.
+    if (this.currentDocumentId) {
+      await this.matchEventRepo.delete({
+        matchId,
+        sourceDocumentId: this.currentDocumentId,
+      });
+    }
+
     let created = 0;
     let skipped = 0;
 
@@ -529,6 +542,7 @@ export class IngestionEventListener implements OnModuleInit {
           teamId,
           playerId,
           secondaryPlayerId: this.resolvePlayer(playerMap, this.asString(secondaryName)),
+          sourceDocumentId: this.currentDocumentId,
         }),
       );
       created++;

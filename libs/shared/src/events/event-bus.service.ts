@@ -33,6 +33,19 @@ export class EventBusService implements OnModuleInit, OnModuleDestroy {
       this.subscriber.on('message', (channel, message) => {
         this.handleMessage(channel, message);
       });
+      // Restore channels both on the initial connection and after any
+      // automatic reconnect: ioredis does not resubscribe by itself.
+      this.subscriber.on('ready', () => {
+        for (const type of this.handlers.keys()) {
+          void this.subscriber?.subscribe(`fas:events:${type}`).catch(() => undefined);
+        }
+      });
+      // Handlers may have been registered before the Redis connection finished
+      // (Nest calls onModuleInit on all providers in the same tick). Restore
+      // their subscriptions so an event is never silently dropped.
+      for (const type of this.handlers.keys()) {
+        await this.subscriber.subscribe(`fas:events:${type}`);
+      }
 
       this.logger.log('EventBus connected to Redis');
     } catch {
@@ -66,7 +79,9 @@ export class EventBusService implements OnModuleInit, OnModuleDestroy {
 
     if (!this.handlers.has(type)) {
       this.handlers.set(type, []);
-      this.subscriber?.subscribe(channel);
+      // Subscriber may still be connecting; onModuleInit re-subscribes all
+      // registered channels once the connection is ready.
+      void this.subscriber?.subscribe(channel).catch(() => undefined);
     }
 
     this.handlers.get(type)!.push(handler);

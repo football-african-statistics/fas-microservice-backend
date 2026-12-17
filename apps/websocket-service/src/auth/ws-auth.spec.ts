@@ -1,5 +1,5 @@
 import { ForbiddenException } from '@nestjs/common';
-import { assertCurrentAdmin, guardAsyncIterator, isAdmin } from './ws-auth';
+import { assertCurrentAdmin, guardAsyncIterator, isAdmin, WsTokenVerifier } from './ws-auth';
 
 describe('ws-auth authoritative access', () => {
   it('uses server roles, not the JWT claim role', () => {
@@ -33,6 +33,44 @@ describe('ws-auth authoritative access', () => {
         'stream',
       ),
     ).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('accepts an HMAC-signed token only when NODE_ENV=test and a secret is set', async () => {
+    const jwt = require('jsonwebtoken');
+    const previousEnv = process.env.NODE_ENV;
+    const previousSecret = process.env.WS_AUTH_TEST_SECRET;
+    process.env.NODE_ENV = 'test';
+    process.env.WS_AUTH_TEST_SECRET = 'integration-test-secret';
+    try {
+      const verifier = new WsTokenVerifier('eu-west-3', undefined);
+      const token = jwt.sign({ sub: 'sub-1', roles: ['FAN'] }, 'integration-test-secret', {
+        algorithm: 'HS256',
+      });
+      await expect(verifier.verify(token)).resolves.toMatchObject({
+        sub: 'sub-1',
+        roles: ['FAN'],
+      });
+      await expect(verifier.verify(token + 'x')).rejects.toBeTruthy();
+    } finally {
+      process.env.NODE_ENV = previousEnv;
+      if (previousSecret === undefined) delete process.env.WS_AUTH_TEST_SECRET;
+      else process.env.WS_AUTH_TEST_SECRET = previousSecret;
+    }
+  });
+
+  it('never enables the test verifier in production', () => {
+    const previousEnv = process.env.NODE_ENV;
+    const previousSecret = process.env.WS_AUTH_TEST_SECRET;
+    process.env.NODE_ENV = 'production';
+    process.env.WS_AUTH_TEST_SECRET = 'should-not-be-used';
+    try {
+      const verifier = new WsTokenVerifier('eu-west-3', undefined);
+      expect(verifier.enabled).toBe(false);
+    } finally {
+      process.env.NODE_ENV = previousEnv;
+      if (previousSecret === undefined) delete process.env.WS_AUTH_TEST_SECRET;
+      else process.env.WS_AUTH_TEST_SECRET = previousSecret;
+    }
   });
 
   it('revalidates the current admin before yielding each event', async () => {

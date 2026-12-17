@@ -3,6 +3,7 @@ import { GraphQLSchemaBuilderModule, GraphQLSchemaFactory } from '@nestjs/graphq
 import { printSchema } from 'graphql';
 import { EditorAccessResolver } from './resolvers/editor-access.resolver';
 import { AuthResolver } from './resolvers/auth.resolver';
+import { NotificationResolver } from './resolvers/notification.resolver';
 import { TypeMetadataStorage } from '@nestjs/graphql/dist/schema-builder/storages/type-metadata.storage';
 
 describe('FP-69 GraphQL schema', () => {
@@ -15,9 +16,12 @@ describe('FP-69 GraphQL schema', () => {
       imports: [GraphQLSchemaBuilderModule],
     }).compile();
     const factory = moduleRef.get(GraphQLSchemaFactory);
-    const schema = await factory.create([EditorAccessResolver, AuthResolver], {
-      skipCheck: false,
-    });
+    const schema = await factory.create(
+      [EditorAccessResolver, AuthResolver, NotificationResolver],
+      {
+        skipCheck: false,
+      },
+    );
     const sdl = printSchema(schema);
 
     expect(sdl).toContain('myEditorAccess: UserEditorAccessType!');
@@ -27,5 +31,8 @@ describe('FP-69 GraphQL schema', () => {
     expect(sdl).toContain('outcome: String');
     expect(sdl).toContain('enum EditorScopeKind');
     expect(sdl).toContain('type EditorScope {');
+    expect(sdl).toContain('notificationPreferences: NotificationPreferencesType!');
+    expect(sdl).toContain('myNotifications(');
+    expect(sdl).toContain('markNotificationRead(id: ID!): Boolean!');
   });
 });

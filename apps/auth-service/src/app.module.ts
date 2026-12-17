@@ -16,11 +16,17 @@ import { PermissionOrmEntity } from './infrastructure/persistence/postgres/entit
 import { UserRoleOrmEntity } from './infrastructure/persistence/postgres/entities/user-role.orm-entity';
 import { UserScopeOrmEntity } from './infrastructure/persistence/postgres/entities/user-scope.orm-entity';
 import { AuditLogOrmEntity } from './infrastructure/persistence/postgres/entities/audit-log.orm-entity';
+import { NotificationPreferenceOrmEntity } from './infrastructure/persistence/postgres/entities/notification-preference.orm-entity';
+import { UserNotificationOrmEntity } from './infrastructure/persistence/postgres/entities/user-notification.orm-entity';
 import { AuthResolver } from './interfaces/graphql/resolvers/auth.resolver';
 import { EditorAccessResolver } from './interfaces/graphql/resolvers/editor-access.resolver';
 import { UserAccessService } from './application/services/user-access.service';
 import { AuditService } from './application/services/audit.service';
 import { InternalAuditController } from './interfaces/http/internal-audit.controller';
+import { InternalNotificationController } from './interfaces/http/internal-notification.controller';
+import { NotificationResolver } from './interfaces/graphql/resolvers/notification.resolver';
+import { NotificationService } from './application/services/notification.service';
+import { NotificationCleanupListener } from './application/listeners/notification-cleanup.listener';
 import cognitoConfig from './infrastructure/config/cognito.config';
 import redisConfig from './infrastructure/config/redis.config';
 import { typeormConfig } from './infrastructure/config/typeorm.config';
@@ -39,6 +45,8 @@ import { SubscriptionEventsListener } from './application/listeners/subscription
       UserRoleOrmEntity,
       UserScopeOrmEntity,
       AuditLogOrmEntity,
+      NotificationPreferenceOrmEntity,
+      UserNotificationOrmEntity,
     ]),
     GraphQLModule.forRoot<ApolloFederationDriverConfig>({
       driver: ApolloFederationDriver,
@@ -62,9 +70,12 @@ import { SubscriptionEventsListener } from './application/listeners/subscription
     },
     AuthResolver,
     EditorAccessResolver,
+    NotificationResolver,
+    NotificationService,
+    NotificationCleanupListener,
     SubscriptionEventsListener,
   ],
-  controllers: [InternalAuditController],
+  controllers: [InternalAuditController, InternalNotificationController],
   exports: [RbacService],
 })
 export class AppModule {}

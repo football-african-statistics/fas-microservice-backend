@@ -4,6 +4,9 @@ import { EventBusService } from '@fas/shared';
 import { CreateMatchEventHandler } from './create-match-event.handler';
 import { CreateMatchEventCommand } from '../create-match-event.command';
 import { MatchEventOrmEntity } from '@infrastructure/persistence/postgres/entities/match-event.orm-entity';
+import { MatchOrmEntity } from '@infrastructure/persistence/postgres/entities/match.orm-entity';
+import { FixtureOrmEntity } from '@infrastructure/persistence/postgres/entities/fixture.orm-entity';
+import { StageOrmEntity } from '@infrastructure/persistence/postgres/entities/stage.orm-entity';
 import { PlayerStatsDerivationService } from '@application/services/player-stats-derivation.service';
 
 describe('CreateMatchEventHandler', () => {
@@ -26,6 +29,24 @@ describe('CreateMatchEventHandler', () => {
           provide: PlayerStatsDerivationService,
           useValue: { deriveForMatch: jest.fn().mockResolvedValue(undefined) },
         },
+        {
+          provide: getRepositoryToken(MatchOrmEntity),
+          useValue: { findOne: jest.fn().mockResolvedValue({ id: 'm-1', fixtureId: 'f-1' }) },
+        },
+        {
+          provide: getRepositoryToken(FixtureOrmEntity),
+          useValue: { findOne: jest.fn().mockResolvedValue({ id: 'f-1', stageId: 'st-1' }) },
+        },
+        {
+          provide: getRepositoryToken(StageOrmEntity),
+          useValue: {
+            findOne: jest.fn().mockResolvedValue({
+              id: 'st-1',
+              competitionId: 'comp-1',
+              competition: { id: 'comp-1', name: 'NPFL' },
+            }),
+          },
+        },
       ],
     }).compile();
     handler = module.get(CreateMatchEventHandler);
@@ -44,7 +65,15 @@ describe('CreateMatchEventHandler', () => {
     await handler.execute(new CreateMatchEventCommand(input as any));
     expect(eventBus.publish).toHaveBeenCalledWith(
       'goal.scored',
-      expect.objectContaining({ matchId: 'm-1', playerId: 'p-1', minute: 55 }),
+      expect.objectContaining({
+        eventId: 'goal:e-1',
+        matchId: 'm-1',
+        playerId: 'p-1',
+        minute: 55,
+        competitionId: 'comp-1',
+        competitionName: 'NPFL',
+        stageId: 'st-1',
+      }),
       'competitions-service',
     );
   });

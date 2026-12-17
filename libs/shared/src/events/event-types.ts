@@ -37,6 +37,8 @@ export interface MatchFinishedPayload {
   matchId: string;
   stageId: string;
   competitionId?: string;
+  /** FP-71: human-readable context resolved by competitions-service. */
+  competitionName?: string;
   homeTeamId: string;
   awayTeamId: string;
   homeScore: number;
@@ -48,12 +50,18 @@ export interface MatchFinishedPayload {
 
 /** Emitted when a GOAL match event is recorded. Ids are cross-service UUIDs. */
 export interface GoalScoredPayload {
+  /** Unique id of the persisted match event (idempotency key). */
+  eventId?: string;
   matchId: string;
   teamId: string;
   playerId?: string;
   secondaryPlayerId?: string;
   minute: number;
   addedTime?: number;
+  /** FP-71: resolved server-side so notification preferences can match. */
+  competitionId?: string;
+  competitionName?: string;
+  stageId?: string;
 }
 
 export interface IngestionApprovedPayload {

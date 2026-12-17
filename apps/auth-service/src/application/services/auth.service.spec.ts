@@ -4,6 +4,7 @@ import { AuthService } from './auth.service';
 import { RbacService } from './rbac.service';
 import { UserAccessService } from './user-access.service';
 import { AuditService } from './audit.service';
+import { NotificationCleanupListener } from '../listeners/notification-cleanup.listener';
 import { AUTH_PROVIDER } from '../../domain/ports/auth-provider.interface';
 import { USER_REPOSITORY } from '../../domain/ports/user-repository.interface';
 
@@ -13,8 +14,10 @@ describe('AuthService', () => {
   let userRepository: any;
   let rbacService: any;
   let userAccessService: any;
+  let notificationCleanup: any;
 
   beforeEach(async () => {
+    notificationCleanup = { onAccountDeleted: jest.fn().mockResolvedValue(undefined) };
     authProvider = {
       signUp: jest.fn(),
       confirmSignUp: jest.fn(),
@@ -68,6 +71,7 @@ describe('AuthService', () => {
         { provide: RbacService, useValue: rbacService },
         { provide: UserAccessService, useValue: userAccessService },
         { provide: AuditService, useValue: auditService },
+        { provide: NotificationCleanupListener, useValue: notificationCleanup },
       ],
     }).compile();
 

@@ -7,6 +7,7 @@ import { PubsubModule } from './pubsub/pubsub.module';
 import { IngestionModule } from './ingestion/ingestion.module';
 import { StandingsModule } from './standings/standings.module';
 import { MediaModule } from './media/media.module';
+import { NotificationsModule } from './notifications/notifications.module';
 import { WsContext, WsTokenVerifier, WsUser, extractBearerToken } from './auth/ws-auth';
 import { AuthoritativeAccessService } from '@fas/shared';
 
@@ -71,6 +72,7 @@ const logger = new Logger('WsAuth');
     IngestionModule,
     StandingsModule,
     MediaModule,
+    NotificationsModule,
   ],
 })
 export class WebsocketModule {}

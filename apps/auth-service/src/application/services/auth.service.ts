@@ -1,4 +1,10 @@
-import { ForbiddenException, Inject, Injectable, BadRequestException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Inject,
+  Injectable,
+  BadRequestException,
+  Optional,
+} from '@nestjs/common';
 import { AUTH_PROVIDER, AuthProvider } from '@domain/ports/auth-provider.interface';
 import { USER_REPOSITORY, UserRepository } from '@domain/ports/user-repository.interface';
 import { SignInCredentials } from '@domain/ports/interfaces';
@@ -6,6 +12,7 @@ import { Role } from '@domain/entities/user.entity';
 import { SignUpInput } from '@interfaces/graphql/inputs/signup.input';
 import { RbacService } from './rbac.service';
 import { UserAccessService } from './user-access.service';
+import { NotificationCleanupListener } from '../listeners/notification-cleanup.listener';
 
 const PRIVILEGED_ROLES = new Set(['SUPER_ADMIN', 'ADMIN', 'OPERATOR']);
 
@@ -22,6 +29,8 @@ export class AuthService {
     @Inject(USER_REPOSITORY) private readonly userRepository: UserRepository,
     private readonly rbacService: RbacService,
     private readonly userAccessService: UserAccessService,
+    @Optional()
+    private readonly notificationCleanup?: NotificationCleanupListener,
   ) {}
 
   async signUp(input: SignUpInput) {
@@ -361,6 +370,7 @@ export class AuthService {
     }
     await this.userAccessService.invalidate(user.id);
     await this.userAccessService.removeAllScopes(user.id);
+    await this.notificationCleanup?.onAccountDeleted(user.id);
     await this.userRepository.deleteAccount(user.id);
     return true;
   }

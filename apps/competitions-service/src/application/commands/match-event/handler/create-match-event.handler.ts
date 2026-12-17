@@ -3,6 +3,9 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { EventBusService, EVENTS, GoalScoredPayload } from '@fas/shared';
 import { MatchEventOrmEntity } from '@infrastructure/persistence/postgres/entities/match-event.orm-entity';
+import { MatchOrmEntity } from '@infrastructure/persistence/postgres/entities/match.orm-entity';
+import { FixtureOrmEntity } from '@infrastructure/persistence/postgres/entities/fixture.orm-entity';
+import { StageOrmEntity } from '@infrastructure/persistence/postgres/entities/stage.orm-entity';
 import { CreateMatchEventCommand } from '../create-match-event.command';
 import { PlayerStatsDerivationService } from '@application/services/player-stats-derivation.service';
 
@@ -13,6 +16,12 @@ export class CreateMatchEventHandler implements ICommandHandler<CreateMatchEvent
     private readonly repo: Repository<MatchEventOrmEntity>,
     private readonly eventBus: EventBusService,
     private readonly playerStatsDerivation: PlayerStatsDerivationService,
+    @InjectRepository(MatchOrmEntity)
+    private readonly matchRepo: Repository<MatchOrmEntity>,
+    @InjectRepository(FixtureOrmEntity)
+    private readonly fixtureRepo: Repository<FixtureOrmEntity>,
+    @InjectRepository(StageOrmEntity)
+    private readonly stageRepo: Repository<StageOrmEntity>,
   ) {}
 
   async execute(command: CreateMatchEventCommand) {
@@ -26,13 +35,27 @@ export class CreateMatchEventHandler implements ICommandHandler<CreateMatchEvent
     // Announce goals so other services can react (e.g. news-service auto-drafts
     // a scorer article). Fire-and-forget — a bus failure must not fail the write.
     if (saved.eventType === 'GOAL') {
+      const match = await this.matchRepo.findOne({ where: { id: saved.matchId } });
+      const fixture = match
+        ? await this.fixtureRepo.findOne({ where: { id: match.fixtureId } })
+        : null;
+      const stage = fixture
+        ? await this.stageRepo.findOne({
+            where: { id: fixture.stageId },
+            relations: ['competition'],
+          })
+        : null;
       const payload: GoalScoredPayload = {
+        eventId: `goal:${saved.id}`,
         matchId: saved.matchId,
         teamId: saved.teamId,
         playerId: saved.playerId,
         secondaryPlayerId: saved.secondaryPlayerId,
         minute: saved.minute,
         addedTime: saved.addedTime,
+        competitionId: stage?.competitionId,
+        competitionName: stage?.competition?.name,
+        stageId: fixture?.stageId,
       };
       await this.eventBus.publish(
         EVENTS.GOAL_SCORED,

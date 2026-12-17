@@ -48,12 +48,21 @@ export class WsTokenVerifier {
   private readonly logger = new Logger(WsTokenVerifier.name);
   private readonly client?: JwksClient;
   private readonly issuer?: string;
+  private readonly testSecret?: string;
 
   constructor(
     region: string,
     userPoolId?: string,
     private readonly access?: AuthoritativeAccessService,
   ) {
+    // Integration tests may run without Cognito/Redis by using an HMAC secret.
+    // This path is hard-disabled outside NODE_ENV=test so production can never
+    // accept a token signed with a shared test secret.
+    if (process.env.NODE_ENV === 'test' && process.env.WS_AUTH_TEST_SECRET) {
+      this.testSecret = process.env.WS_AUTH_TEST_SECRET;
+      this.logger.warn('WebSocket test authentication enabled (NODE_ENV=test)');
+      return;
+    }
     if (!userPoolId) {
       this.logger.warn(
         'COGNITO_USER_POOL_ID no configurado: los tokens WebSocket no se validan y ' +
@@ -70,10 +79,13 @@ export class WsTokenVerifier {
   }
 
   get enabled(): boolean {
-    return Boolean(this.client);
+    return Boolean(this.client || this.testSecret);
   }
 
   verify(token: string): Promise<WsUser> {
+    if (this.testSecret) {
+      return this.verifyTestToken(token);
+    }
     const client = this.client;
     if (!client) return Promise.reject(new Error('Token verification disabled'));
 
@@ -97,6 +109,33 @@ export class WsTokenVerifier {
         void this.resolveAccess(sub, email).then(resolve, reject);
       });
     });
+  }
+
+  /**
+   * HMAC verification for integration tests. Only reachable when the verifier
+   * was constructed in NODE_ENV=test with WS_AUTH_TEST_SECRET set.
+   * The payload must carry sub and a roles array; no production claims are
+   * inferred from it.
+   */
+  private verifyTestToken(token: string): Promise<WsUser> {
+    try {
+      const decoded = jwt.verify(token, this.testSecret!, {
+        algorithms: ['HS256'],
+      }) as Record<string, unknown>;
+      const sub = typeof decoded.sub === 'string' ? decoded.sub : null;
+      if (!sub) throw new Error('Token without sub');
+      const roles = Array.isArray(decoded.roles)
+        ? decoded.roles.filter((role): role is string => typeof role === 'string')
+        : [];
+      return Promise.resolve({
+        sub,
+        email: typeof decoded.email === 'string' ? decoded.email : undefined,
+        role: roles[0] ?? 'PUBLIC',
+        roles,
+      });
+    } catch (error) {
+      return Promise.reject(error);
+    }
   }
 
   private async resolveAccess(sub: string, email?: string): Promise<WsUser> {

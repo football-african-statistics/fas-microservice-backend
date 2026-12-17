@@ -1,7 +1,16 @@
-import { Entity, Column, PrimaryGeneratedColumn, CreateDateColumn, ManyToOne, JoinColumn } from 'typeorm';
+import {
+  Entity,
+  Column,
+  PrimaryGeneratedColumn,
+  CreateDateColumn,
+  ManyToOne,
+  JoinColumn,
+  Index,
+} from 'typeorm';
 import { MatchOrmEntity } from './match.orm-entity';
 
 @Entity('match_events')
+@Index('idx_match_events_source_document', ['sourceDocumentId'])
 export class MatchEventOrmEntity {
   @PrimaryGeneratedColumn('uuid', { name: 'event_id' })
   id!: string;
@@ -13,7 +22,11 @@ export class MatchEventOrmEntity {
   @Column({ name: 'match_id' })
   matchId!: string;
 
-  @Column({ length: 30, name: 'event_type', comment: 'GOAL | YELLOW_CARD | RED_CARD | SUBSTITUTION | PENALTY | OWN_GOAL' })
+  @Column({
+    length: 30,
+    name: 'event_type',
+    comment: 'GOAL | YELLOW_CARD | RED_CARD | SUBSTITUTION | PENALTY | OWN_GOAL',
+  })
   eventType!: string;
 
   @Column({ type: 'int' })
@@ -33,6 +46,10 @@ export class MatchEventOrmEntity {
 
   @Column({ type: 'text', nullable: true })
   notes?: string;
+
+  /** Ingestion document that produced this event; NULL for manual entries. */
+  @Column({ name: 'source_document_id', length: 36, nullable: true })
+  sourceDocumentId?: string;
 
   @CreateDateColumn()
   createdAt!: Date;

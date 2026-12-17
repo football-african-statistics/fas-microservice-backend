@@ -50,6 +50,7 @@ export class UpdateMatchHandler implements ICommandHandler<UpdateMatchCommand> {
     if (becameFinished || affectsFinishedResult) {
       const fixture = await this.fixtureRepo.findOne({ where: { id: saved.fixtureId } });
       let competitionId: string | undefined;
+      let competitionName: string | undefined;
       if (fixture) {
         await this.standingsService.recalculate(fixture.stageId);
 
@@ -67,9 +68,13 @@ export class UpdateMatchHandler implements ICommandHandler<UpdateMatchCommand> {
         if (becameFinished) {
           // Hybrid auto-transition: if this was a GROUP-stage match and the
           // whole group stage is now complete, generate the knockout bracket.
-          const stage = await this.stageRepo.findOne({ where: { id: fixture.stageId } });
+          const stage = await this.stageRepo.findOne({
+            where: { id: fixture.stageId },
+            relations: ['competition'],
+          });
           if (stage) {
             competitionId = stage.competitionId;
+            competitionName = stage.competition?.name;
             if (stage.stageType === 'GROUP') {
               if (await this.hybrid.isGroupStageComplete(stage.competitionId)) {
                 await this.hybrid.generateKnockout(stage.competitionId);
@@ -88,6 +93,7 @@ export class UpdateMatchHandler implements ICommandHandler<UpdateMatchCommand> {
           matchId: saved.id,
           stageId: fixture?.stageId ?? '',
           competitionId,
+          competitionName,
           homeTeamId: saved.homeTeamId,
           awayTeamId: saved.awayTeamId,
           homeScore: saved.homeScore ?? 0,
