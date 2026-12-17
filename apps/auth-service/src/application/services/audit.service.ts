@@ -52,6 +52,14 @@ export class AuditService {
         }),
       );
     } catch (error: any) {
+      // Two deliveries of the same event can race past the existence check.
+      // The unique event_id makes the second insert harmless.
+      if (
+        error?.code === '23505' ||
+        /uq_audit_logs_event_id|event_id.*unique/i.test(error?.message ?? '')
+      ) {
+        return;
+      }
       this.logger.error(`Cannot persist audit action ${payload.action}: ${error.message}`);
       throw error;
     }

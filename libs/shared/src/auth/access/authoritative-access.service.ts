@@ -2,7 +2,7 @@ import { Injectable, OnModuleInit, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import Redis from 'ioredis';
 import { redisConnectionOptions } from '../../redis/redis-connection';
-import { UserAccess } from './user-access.interface';
+import { isAccessSnapshotCurrent, UserAccess } from './user-access.interface';
 
 export const USER_ACCESS_PREFIX = 'rbac:user_access:';
 
@@ -47,11 +47,7 @@ export class AuthoritativeAccessService implements OnModuleInit {
       ]);
       if (tombstone || !cached) return null;
       const access = JSON.parse(cached) as UserAccess;
-      if (version && Number(version) !== (access.version ?? 0)) return null;
-      if (!access.version && !version) {
-        const updatedAt = Date.parse(access.updatedAt ?? '');
-        if (!Number.isFinite(updatedAt) || Date.now() - updatedAt > 300_000) return null;
-      }
+      if (!isAccessSnapshotCurrent(access, version)) return null;
       return access;
     } catch {
       return null;

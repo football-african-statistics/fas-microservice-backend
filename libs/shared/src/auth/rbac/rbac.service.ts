@@ -2,7 +2,7 @@ import { Injectable, OnModuleInit, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import Redis from 'ioredis';
 import { ROLE_PERMISSIONS } from '../constants/role-permissions';
-import { UserAccess } from '../access/user-access.interface';
+import { isAccessSnapshotCurrent, UserAccess } from '../access/user-access.interface';
 import { redisConnectionOptions } from '../../redis/redis-connection';
 
 const CACHE_PREFIX = 'rbac:role_permissions:';
@@ -73,13 +73,7 @@ export class RbacService implements OnModuleInit {
       ]);
       if (tombstone || !cached) return null;
       const access = JSON.parse(cached) as UserAccess;
-      if (version && Number(version) !== (access.version ?? 0)) return null;
-      // Snapshots written before the version/tombstone epoch existed must not
-      // be trusted forever; they are only accepted until their short TTL.
-      if (!access.version && !version) {
-        const updatedAt = Date.parse(access.updatedAt ?? '');
-        if (!Number.isFinite(updatedAt) || Date.now() - updatedAt > 300_000) return null;
-      }
+      if (!isAccessSnapshotCurrent(access, version)) return null;
       return access;
     } catch {
       return null;

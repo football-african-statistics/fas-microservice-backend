@@ -107,4 +107,41 @@ describe('RolesGuard', () => {
     const guard = new RolesGuard(reflector, rbac as any, scopeRegistry as any);
     await expect(guard.canActivate(contextFor('CLUB_ADMIN', 'teamLinkUser'))).resolves.toBe(true);
   });
+
+  it('never lets a scoped editor execute a global-only mutation even if a resolver exists', async () => {
+    (reflector.getAllAndOverride as jest.Mock).mockReturnValue(['SUPER_ADMIN']);
+    rbac.getUserAccess.mockResolvedValue({
+      userId: 'u1',
+      cognitoSub: 'sub-1',
+      roles: ['EDITOR_COUNTRY'],
+      scopes: [{ id: 's1', scopeType: 'COUNTRY', countryCode: 'CM' }],
+      updatedAt: new Date().toISOString(),
+    });
+    const guard = new RolesGuard(
+      reflector,
+      rbac as any,
+      {
+        supports: jest.fn(() => true),
+        resolve: jest.fn(async () => ({ countryCode: 'CM', entityId: 'country-1' })),
+      } as any,
+    );
+
+    await expect(guard.canActivate(contextFor('EDITOR_COUNTRY', 'countryDelete'))).resolves.toBe(
+      false,
+    );
+    expect(((guard as any).scopeRegistry as { resolve: jest.Mock }).resolve).not.toHaveBeenCalled();
+  });
+
+  it('keeps global-only mutations available to operators', async () => {
+    (reflector.getAllAndOverride as jest.Mock).mockReturnValue(['SUPER_ADMIN']);
+    rbac.getUserAccess.mockResolvedValue({
+      userId: 'u1',
+      cognitoSub: 'sub-1',
+      roles: ['OPERATOR'],
+      scopes: [],
+      updatedAt: new Date().toISOString(),
+    });
+    const guard = new RolesGuard(reflector, rbac as any, scopeRegistry as any);
+    await expect(guard.canActivate(contextFor('OPERATOR', 'countryDelete'))).resolves.toBe(true);
+  });
 });

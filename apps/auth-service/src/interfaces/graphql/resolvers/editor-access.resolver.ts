@@ -63,7 +63,7 @@ export class EditorAccessResolver {
   @Roles('SUPER_ADMIN', 'ADMIN')
   @Mutation(() => EditorScope, { name: 'editorScopeAssign' })
   async assignScope(@Args('input') input: AssignEditorScopeInput, @CurrentUser() actor: Actor) {
-    await this.access.assertCanAdministerUser(actor.sub, input.userId, actor.email);
+    await this.access.assertCanAdministerUser(actor.sub, input.userId);
     // The global audit interceptor records this mutation once it succeeds;
     // RolesGuard records DENIED outcomes. Keeping a manual entry here would
     // duplicate the audit trail.
@@ -80,7 +80,7 @@ export class EditorAccessResolver {
   @Roles('SUPER_ADMIN', 'ADMIN')
   @Mutation(() => Boolean, { name: 'editorScopeRevoke' })
   async revokeScope(@Args('input') input: RevokeEditorScopeInput, @CurrentUser() actor: Actor) {
-    await this.access.assertCanAdministerUser(actor.sub, input.userId, actor.email);
+    await this.access.assertCanAdministerUser(actor.sub, input.userId);
     return this.access.revokeScope(input.scopeId, input.userId);
   }
 

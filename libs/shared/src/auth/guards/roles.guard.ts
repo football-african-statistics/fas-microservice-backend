@@ -58,6 +58,16 @@ export class RolesGuard implements CanActivate {
     }
 
     if (isEditorialMutation(operationName)) {
+      // Defense in depth: a global-only operation must never reach scoped
+      // authorization just because a service resolver lists it for entity
+      // lookup/audit. Only admins/operators may execute it.
+      if (GLOBAL_ONLY_MUTATIONS.has(operationName)) {
+        const allowed = admin || hasRole('OPERATOR');
+        if (allowed) await this.attachResolvedScope(context, operationName);
+        else
+          this.auditDenial(context, operationName, 'Global administrator/operator role required');
+        return allowed;
+      }
       const op: string = operationName;
       if (ADMIN_ONLY_MUTATIONS.has(op)) {
         // Account-linking operations may keep their legacy non-editorial

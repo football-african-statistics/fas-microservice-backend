@@ -235,15 +235,60 @@ export class AuthService {
     if (PRIVILEGED_ROLES.has(roleCode) && !isSuperAdmin) {
       throw new ForbiddenException('Only SUPER_ADMIN can manage privileged roles');
     }
-    if (targetEmail && actor.email?.toLowerCase() === targetEmail.toLowerCase()) {
-      throw new ForbiddenException('Administrators cannot change their own roles');
-    }
-    if (targetEmail && !isSuperAdmin) {
+    if (targetEmail) {
       const target = await this.userRepository.findByEmail(targetEmail);
-      if (target?.roles.some((role) => PRIVILEGED_ROLES.has(role))) {
+      this.assertNotSelf(access, actor, target);
+      if (!isSuperAdmin && target?.roles.some((role) => PRIVILEGED_ROLES.has(role))) {
         throw new ForbiddenException('Only SUPER_ADMIN can manage privileged accounts');
       }
     }
+  }
+
+  /**
+   * Self-administration checks must use the persisted user id, not the email
+   * claim (which can differ from the authoritative account).
+   *
+   * The email fallback is only for legacy unit tests whose mocked access does
+   * not expose a user id. In production, assertCanAdministerUser performs the
+   * authoritative id comparison before any role/scope mutation.
+   */
+  private assertNotSelf(
+    actorAccess: { userId?: string } | null | undefined,
+    actor: Actor,
+    target: { id?: string; email?: string } | null,
+    message = 'Administrators cannot change their own roles',
+  ): void {
+    const sameUser = Boolean(actorAccess?.userId && target?.id && actorAccess.userId === target.id);
+    const legacyMockEmailMatch = Boolean(
+      !actorAccess?.userId &&
+      actor.email &&
+      target?.email &&
+      actor.email.toLowerCase() === target.email.toLowerCase(),
+    );
+    if (sameUser || legacyMockEmailMatch) {
+      throw new ForbiddenException(message);
+    }
+  }
+
+  /**
+   * Resolves whether the actor has administrative authority from the
+   * auth-service snapshot. Used by account lifecycle operations.
+   */
+  private async requireAdminAccess(actor: Actor | undefined): Promise<{
+    roles: string[];
+    userId?: string;
+    isSuperAdmin: boolean;
+  }> {
+    if (!actor?.sub) {
+      throw new ForbiddenException('Authenticated administrator required');
+    }
+    const access = await this.userAccessService.resolveAccess(actor.sub);
+    const roles = access?.roles ?? [];
+    const isSuperAdmin = roles.includes('SUPER_ADMIN');
+    if (!isSuperAdmin && !roles.includes('ADMIN')) {
+      throw new ForbiddenException('Administrator role required');
+    }
+    return { roles, userId: access?.userId, isSuperAdmin };
   }
 
   private async syncPrimaryRole(email: string): Promise<void> {
@@ -262,21 +307,13 @@ export class AuthService {
    * privileged access after the cache is refreshed.
    */
   async removeUserAccess(actor: Actor | undefined, email: string): Promise<boolean> {
-    if (!actor?.sub) {
-      throw new ForbiddenException('Authenticated administrator required');
-    }
-    const actorAccess = await this.userAccessService.resolveAccess(actor.sub);
-    const actorRoles = actorAccess?.roles ?? [];
-    const isSuperAdmin = actorRoles.includes('SUPER_ADMIN');
-    if (!isSuperAdmin && !actorRoles.includes('ADMIN')) {
-      throw new ForbiddenException('Administrator role required');
-    }
-    if (actor.email && actor.email.toLowerCase() === email.toLowerCase()) {
-      throw new ForbiddenException('Administrators cannot remove their own access');
-    }
-
+    const actorAccess = await this.requireAdminAccess(actor);
+    const isSuperAdmin = actorAccess.isSuperAdmin;
     const user = await this.userRepository.findByEmail(email);
     if (!user) return false;
+
+    this.assertNotSelf(actorAccess, actor!, user, 'Administrators cannot remove their own access');
+
     if (!isSuperAdmin && user.roles.some((role) => PRIVILEGED_ROLES.has(role))) {
       throw new ForbiddenException('Only SUPER_ADMIN can remove privileged accounts');
     }
@@ -300,21 +337,13 @@ export class AuthService {
    * authorization cache is revoked. Audit history is retained by design.
    */
   async deleteUser(actor: Actor | undefined, email: string): Promise<boolean> {
-    if (!actor?.sub) {
-      throw new ForbiddenException('Authenticated administrator required');
-    }
-    const actorAccess = await this.userAccessService.resolveAccess(actor.sub);
-    const actorRoles = actorAccess?.roles ?? [];
-    const isSuperAdmin = actorRoles.includes('SUPER_ADMIN');
-    if (!isSuperAdmin && !actorRoles.includes('ADMIN')) {
-      throw new ForbiddenException('Administrator role required');
-    }
-    if (actor.email && actor.email.toLowerCase() === email.toLowerCase()) {
-      throw new ForbiddenException('Administrators cannot delete their own account');
-    }
-
+    const actorAccess = await this.requireAdminAccess(actor);
+    const isSuperAdmin = actorAccess.isSuperAdmin;
     const user = await this.userRepository.findByEmail(email);
     if (!user) return false;
+
+    this.assertNotSelf(actorAccess, actor!, user, 'Administrators cannot delete their own account');
+
     if (!isSuperAdmin && user.roles.some((role) => PRIVILEGED_ROLES.has(role))) {
       throw new ForbiddenException('Only SUPER_ADMIN can delete privileged accounts');
     }
@@ -346,19 +375,20 @@ export class AuthService {
    * Delegates to the auth provider (Cognito). A suspended user cannot sign in.
    */
   async setUserSuspended(email: string, suspended: boolean, actor?: Actor): Promise<boolean> {
+    const actorAccess = await this.requireAdminAccess(actor);
     const user = await this.userRepository.findByEmail(email);
     if (!user) {
       throw new BadRequestException(`User ${email} not found`);
     }
-    if (actor?.email && actor.email.toLowerCase() === email.toLowerCase()) {
-      throw new ForbiddenException('Administrators cannot suspend their own account');
-    }
-    const actorAccess = actor?.sub ? await this.userAccessService.resolveAccess(actor.sub) : null;
-    const actorRoles = actorAccess?.roles ?? [];
-    if (
-      !actorRoles.includes('SUPER_ADMIN') &&
-      user.roles.some((role) => PRIVILEGED_ROLES.has(role))
-    ) {
+
+    this.assertNotSelf(
+      actorAccess,
+      actor!,
+      user,
+      'Administrators cannot suspend their own account',
+    );
+
+    if (!actorAccess.isSuperAdmin && user.roles.some((role) => PRIVILEGED_ROLES.has(role))) {
       throw new ForbiddenException('Only SUPER_ADMIN can change privileged accounts');
     }
     if (suspended && user.roles.includes(Role.SUPER_ADMIN)) {

@@ -3,7 +3,12 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { ConfigService } from '@nestjs/config';
 import { Repository } from 'typeorm';
 import Redis from 'ioredis';
-import { redisConnectionOptions, UserAccess, UserScopeAssignment } from '@fas/shared';
+import {
+  isAccessSnapshotCurrent,
+  redisConnectionOptions,
+  UserAccess,
+  UserScopeAssignment,
+} from '@fas/shared';
 import { UserOrmEntity } from '@infrastructure/persistence/postgres/entities/user.orm-entity';
 import { UserRoleOrmEntity } from '@infrastructure/persistence/postgres/entities/user-role.orm-entity';
 import {
@@ -16,6 +21,7 @@ export const USER_ACCESS_PREFIX = 'rbac:user_access:';
 // last-resort expiry for stale entries, but legitimate users must never lose
 // access just because a cache entry aged out.
 export const USER_ACCESS_TTL_SECONDS = 3600;
+const ACCESS_REFRESH_INTERVAL_MS = 10 * 60 * 1000;
 
 @Injectable()
 export class UserAccessService implements OnModuleInit, OnModuleDestroy {
@@ -45,7 +51,7 @@ export class UserAccessService implements OnModuleInit, OnModuleDestroy {
       this.redis.on('error', () => undefined);
       await this.redis.connect();
       await this.refreshAll();
-      this.refreshTimer = setInterval(() => void this.refreshAll(), 10 * 60 * 1000);
+      this.refreshTimer = setInterval(() => void this.refreshAll(), ACCESS_REFRESH_INTERVAL_MS);
       this.refreshTimer.unref?.();
     } catch {
       this.redis = null;
@@ -72,24 +78,35 @@ export class UserAccessService implements OnModuleInit, OnModuleDestroy {
       this.userRoleRepo.find({ where: { userId }, relations: ['role'] }),
       this.scopeRepo.find({ where: { userId } }),
     ]);
-    const version = await this.currentVersion(user.cognitoSub);
     const access: UserAccess = {
       userId: user.id,
       cognitoSub: user.cognitoSub,
       roles: userRoles.map((userRole) => userRole.role.code),
       scopes: scopes.map((scope) => this.toAssignment(scope)),
       suspended: user.isActive === false,
-      version,
+      version: 0,
       updatedAt: new Date().toISOString(),
     };
 
     if (this.redis) {
       try {
-        await this.redis.setex(
-          `${USER_ACCESS_PREFIX}${user.cognitoSub}`,
-          USER_ACCESS_TTL_SECONDS,
-          JSON.stringify(access),
-        );
+        // Persist the epoch on initial provisioning. Readers fail closed when
+        // a versioned snapshot has no epoch marker, so write it before the
+        // snapshot; on first read the epoch is 0 and both match.
+        const version = await this.redis.set(this.versionKey(user.cognitoSub), '0', 'NX');
+        const current = version === 'OK' ? 0 : await this.currentVersion(user.cognitoSub);
+        access.version = current;
+        const snapshotKey = `${USER_ACCESS_PREFIX}${user.cognitoSub}`;
+        await this.redis.setex(snapshotKey, USER_ACCESS_TTL_SECONDS, JSON.stringify(access));
+        // If an invalidation bumped the epoch while this refresh was in
+        // flight, our DB snapshot may predate the role/scope change. Do not
+        // leave it behind: the next refresh will rebuild it from the DB.
+        const epochAfterWrite = await this.currentVersion(user.cognitoSub);
+        if (epochAfterWrite !== current) {
+          await this.redis.del(snapshotKey);
+          return null;
+        }
+        // A successful authoritative refresh supersedes a prior denial.
         await this.redis.del(this.tombstoneKey(user.cognitoSub));
       } catch {
         // Callers must fail closed when the cache cannot be written.
@@ -170,7 +187,7 @@ export class UserAccessService implements OnModuleInit, OnModuleDestroy {
       if (tombstone) return null;
       if (!cached) return null;
       const access = JSON.parse(cached) as UserAccess;
-      if (version && Number(version) !== (access.version ?? 0)) return null;
+      if (!isAccessSnapshotCurrent(access, version)) return null;
       return access;
     } catch {
       return null;
@@ -198,11 +215,7 @@ export class UserAccessService implements OnModuleInit, OnModuleDestroy {
    * scope mutation. SUPER_ADMIN can manage any account; ADMIN may only manage
    * non-privileged accounts and cannot modify itself.
    */
-  async assertCanAdministerUser(
-    actorSub: string,
-    targetUserId: string,
-    actorEmail?: string,
-  ): Promise<void> {
+  async assertCanAdministerUser(actorSub: string, targetUserId: string): Promise<void> {
     const actor = await this.resolveAccess(actorSub);
     const actorRoles = actor?.roles ?? [];
     const isSuperAdmin = actorRoles.includes('SUPER_ADMIN');
@@ -212,7 +225,9 @@ export class UserAccessService implements OnModuleInit, OnModuleDestroy {
 
     const target = await this.userRepo.findOne({ where: { id: targetUserId } });
     if (!target) throw new Error('User not found');
-    if (actorEmail && target.email.toLowerCase() === actorEmail.toLowerCase()) {
+    // The token email is mutable and must not be used as the self-check:
+    // compare the authoritative user id resolved from the actor's Cognito sub.
+    if (actor?.userId === target.id) {
       throw new Error('Administrators cannot change their own scopes');
     }
 

@@ -156,7 +156,12 @@ describe('AuthService', () => {
     });
 
     it('forbids administrators from changing their own roles', async () => {
-      userRepository.findByEmail.mockResolvedValue(null);
+      userRepository.findByEmail.mockResolvedValue({
+        id: 'u-admin',
+        email: 'admin@test.com',
+        roles: ['ADMIN'],
+        cognitoSub: 'admin-sub',
+      });
       await expect(
         service.assignRoleByEmail(
           { sub: 'admin-sub', email: 'admin@test.com', role: 'ADMIN' },

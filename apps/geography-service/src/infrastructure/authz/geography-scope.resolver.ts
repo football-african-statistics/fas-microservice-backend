@@ -14,7 +14,6 @@ import { FeaturedCountryOrmEntity } from '../persistence/postgres/entities/featu
 
 const OPERATIONS = new Set([
   'countryUpdate',
-  'countryDelete',
   'cityCreate',
   'cityUpdate',
   'cityDelete',
@@ -54,7 +53,6 @@ export class GeographyScopeResolver implements EditorialScopeResolver, OnModuleI
 
     switch (resource) {
       case 'countryUpdate':
-      case 'countryDelete':
         return this.countryScope(id, 'country', id);
       case 'cityCreate':
         return this.countryScope(inputCountryId, 'city');
