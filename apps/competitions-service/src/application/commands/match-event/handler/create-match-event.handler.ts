@@ -48,8 +48,12 @@ export class CreateMatchEventHandler implements ICommandHandler<CreateMatchEvent
       // Ingestion-created events can be deleted and recreated when a sheet is
       // re-approved. Use a deterministic id derived from the source document so
       // the same goal does not produce a second in-app notification.
+      const stableKey =
+        saved.sourceEventKey ??
+        command.input.sourceEventKey ??
+        `${saved.matchId}:${saved.teamId}:${saved.playerId ?? 'unknown'}:${saved.minute}:${saved.addedTime ?? 0}`;
       const eventId = saved.sourceDocumentId
-        ? `goal:${saved.sourceDocumentId}:${command.input.sourceEventKey ?? `${saved.matchId}:${saved.teamId}:${saved.playerId ?? 'unknown'}:${saved.minute}:${saved.addedTime ?? 0}`}`
+        ? `goal:${saved.sourceDocumentId}:${stableKey}`
         : `goal:${saved.id}`;
       const payload: GoalScoredPayload = {
         eventId,

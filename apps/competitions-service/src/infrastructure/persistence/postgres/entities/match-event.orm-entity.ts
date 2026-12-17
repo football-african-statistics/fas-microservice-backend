@@ -51,6 +51,10 @@ export class MatchEventOrmEntity {
   @Column({ name: 'source_document_id', length: 36, nullable: true })
   sourceDocumentId?: string;
 
+  /** Stable position within the source document (e.g. goal:0). */
+  @Column({ name: 'source_event_key', length: 80, nullable: true })
+  sourceEventKey?: string;
+
   @CreateDateColumn()
   createdAt!: Date;
 }
