@@ -1,0 +1,1776 @@
+diff --git a/build/esm/common/hex-to-binary.d.ts b/build/esm/common/hex-to-binary.d.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..688899968d7f2b440a40a5fca4c029346935f3ce
+--- /dev/null
++++ b/build/esm/common/hex-to-binary.d.ts
+@@ -0,0 +1,2 @@
++export declare function hexToBinary(hexStr: string): Uint8Array;
++//# sourceMappingURL=hex-to-binary.d.ts.map
+\ No newline at end of file
+diff --git a/build/esm/common/hex-to-binary.js b/build/esm/common/hex-to-binary.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..101548d40cfc1f84f02711d3d48f23d1af9e29cc
+--- /dev/null
++++ b/build/esm/common/hex-to-binary.js
+@@ -0,0 +1,38 @@
++/*
++ * Copyright The OpenTelemetry Authors
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      https://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++function intValue(charCode) {
++    // 0-9
++    if (charCode >= 48 && charCode <= 57) {
++        return charCode - 48;
++    }
++    // a-f
++    if (charCode >= 97 && charCode <= 102) {
++        return charCode - 87;
++    }
++    // A-F
++    return charCode - 55;
++}
++export function hexToBinary(hexStr) {
++    var buf = new Uint8Array(hexStr.length / 2);
++    var offset = 0;
++    for (var i = 0; i < hexStr.length; i += 2) {
++        var hi = intValue(hexStr.charCodeAt(i));
++        var lo = intValue(hexStr.charCodeAt(i + 1));
++        buf[offset++] = (hi << 4) | lo;
++    }
++    return buf;
++}
++//# sourceMappingURL=hex-to-binary.js.map
+\ No newline at end of file
+diff --git a/build/esm/index.js b/build/esm/index.js
+index 5529f183f2b41260965c463bc5b9f37b73412d50..015bca6988825de9ea89c354d4527125a30e19e0 100644
+--- a/build/esm/index.js
++++ b/build/esm/index.js
+@@ -11,7 +11,12 @@ export { addHrTimes, getTimeOrigin, hrTime, hrTimeDuration, hrTimeToMicroseconds
+ export { unrefTimer } from './common/timer-util';
+ export { ExportResultCode } from './ExportResult';
+ export { parseKeyPairsIntoRecord } from './baggage/utils';
+-export { SDK_INFO, _globalThis, getStringFromEnv, getBooleanFromEnv, getNumberFromEnv, getStringListFromEnv, otperformance, } from './platform';
++export { hexToBinary } from './common/hex-to-binary';
++export { DEFAULT_ATTRIBUTE_COUNT_LIMIT, DEFAULT_ATTRIBUTE_VALUE_LENGTH_LIMIT } from './utils/environment';
++export { TracesSamplerValues } from './utils/sampling';
++// Compatibility shim for @opentelemetry/otlp-exporter-base <=0.57.x (removed in 2.x).
++export * as baggageUtils from './baggage/utils';
++export { SDK_INFO, _globalThis, getStringFromEnv, getBooleanFromEnv, getNumberFromEnv, getStringListFromEnv, getEnv, getEnvWithoutDefaults, otperformance, } from './platform';
+ export { CompositePropagator } from './propagation/composite';
+ export { TRACE_PARENT_HEADER, TRACE_STATE_HEADER, W3CTraceContextPropagator, parseTraceParent, } from './trace/W3CTraceContextPropagator';
+ export { RPCType, deleteRPCMetadata, getRPCMetadata, setRPCMetadata, } from './trace/rpc-metadata';
+diff --git a/build/esm/platform/browser/index.js b/build/esm/platform/browser/index.js
+index f833383480f535fd7f60a3f235ad28298ec3b8ba..d335ba8b563bbf70cd75b49055a7a0d8015b1773 100644
+--- a/build/esm/platform/browser/index.js
++++ b/build/esm/platform/browser/index.js
+@@ -3,6 +3,7 @@
+  * SPDX-License-Identifier: Apache-2.0
+  */
+ export { getStringFromEnv, getBooleanFromEnv, getNumberFromEnv, getStringListFromEnv, } from './environment';
++export { getEnv, getEnvWithoutDefaults } from './environment';
+ export { _globalThis } from '../../common/globalThis';
+ export { SDK_INFO } from './sdk-info';
+ /**
+diff --git a/build/esm/platform/index.js b/build/esm/platform/index.js
+index a8b99b9b72834ad4f04fda2a94a1db42e4918e13..fe4d3bc6112f9b2ec2ef91fd1231fd767f79fc7a 100644
+--- a/build/esm/platform/index.js
++++ b/build/esm/platform/index.js
+@@ -2,5 +2,5 @@
+  * Copyright The OpenTelemetry Authors
+  * SPDX-License-Identifier: Apache-2.0
+  */
+-export { SDK_INFO, _globalThis, otperformance, getBooleanFromEnv, getStringFromEnv, getNumberFromEnv, getStringListFromEnv, } from './node';
++export { SDK_INFO, _globalThis, otperformance, getBooleanFromEnv, getStringFromEnv, getNumberFromEnv, getStringListFromEnv, getEnv, getEnvWithoutDefaults, } from './node';
+ //# sourceMappingURL=index.js.map
+\ No newline at end of file
+diff --git a/build/esm/platform/node/index.js b/build/esm/platform/node/index.js
+index f833383480f535fd7f60a3f235ad28298ec3b8ba..d335ba8b563bbf70cd75b49055a7a0d8015b1773 100644
+--- a/build/esm/platform/node/index.js
++++ b/build/esm/platform/node/index.js
+@@ -3,6 +3,7 @@
+  * SPDX-License-Identifier: Apache-2.0
+  */
+ export { getStringFromEnv, getBooleanFromEnv, getNumberFromEnv, getStringListFromEnv, } from './environment';
++export { getEnv, getEnvWithoutDefaults } from './environment';
+ export { _globalThis } from '../../common/globalThis';
+ export { SDK_INFO } from './sdk-info';
+ /**
+diff --git a/build/esm/utils/environment.d.ts b/build/esm/utils/environment.d.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..a1d0ed66d7c0d596d18e90856b9c9f7645aefbe5
+--- /dev/null
++++ b/build/esm/utils/environment.d.ts
+@@ -0,0 +1,87 @@
++import { DiagLogLevel } from '@opentelemetry/api';
++/**
++ * Environment interface to define all names
++ */
++declare const ENVIRONMENT_BOOLEAN_KEYS: readonly ["OTEL_SDK_DISABLED"];
++declare type ENVIRONMENT_BOOLEANS = {
++    [K in (typeof ENVIRONMENT_BOOLEAN_KEYS)[number]]?: boolean;
++};
++declare const ENVIRONMENT_NUMBERS_KEYS: readonly ["OTEL_BSP_EXPORT_TIMEOUT", "OTEL_BSP_MAX_EXPORT_BATCH_SIZE", "OTEL_BSP_MAX_QUEUE_SIZE", "OTEL_BSP_SCHEDULE_DELAY", "OTEL_BLRP_EXPORT_TIMEOUT", "OTEL_BLRP_MAX_EXPORT_BATCH_SIZE", "OTEL_BLRP_MAX_QUEUE_SIZE", "OTEL_BLRP_SCHEDULE_DELAY", "OTEL_ATTRIBUTE_VALUE_LENGTH_LIMIT", "OTEL_ATTRIBUTE_COUNT_LIMIT", "OTEL_SPAN_ATTRIBUTE_VALUE_LENGTH_LIMIT", "OTEL_SPAN_ATTRIBUTE_COUNT_LIMIT", "OTEL_LOGRECORD_ATTRIBUTE_VALUE_LENGTH_LIMIT", "OTEL_LOGRECORD_ATTRIBUTE_COUNT_LIMIT", "OTEL_SPAN_EVENT_COUNT_LIMIT", "OTEL_SPAN_LINK_COUNT_LIMIT", "OTEL_SPAN_ATTRIBUTE_PER_EVENT_COUNT_LIMIT", "OTEL_SPAN_ATTRIBUTE_PER_LINK_COUNT_LIMIT", "OTEL_EXPORTER_OTLP_TIMEOUT", "OTEL_EXPORTER_OTLP_TRACES_TIMEOUT", "OTEL_EXPORTER_OTLP_METRICS_TIMEOUT", "OTEL_EXPORTER_OTLP_LOGS_TIMEOUT", "OTEL_EXPORTER_JAEGER_AGENT_PORT"];
++declare type ENVIRONMENT_NUMBERS = {
++    [K in (typeof ENVIRONMENT_NUMBERS_KEYS)[number]]?: number;
++};
++declare const ENVIRONMENT_LISTS_KEYS: readonly ["OTEL_NO_PATCH_MODULES", "OTEL_PROPAGATORS", "OTEL_SEMCONV_STABILITY_OPT_IN"];
++declare type ENVIRONMENT_LISTS = {
++    [K in (typeof ENVIRONMENT_LISTS_KEYS)[number]]?: string[];
++};
++export declare type ENVIRONMENT = {
++    CONTAINER_NAME?: string;
++    ECS_CONTAINER_METADATA_URI_V4?: string;
++    ECS_CONTAINER_METADATA_URI?: string;
++    HOSTNAME?: string;
++    KUBERNETES_SERVICE_HOST?: string;
++    NAMESPACE?: string;
++    OTEL_EXPORTER_JAEGER_AGENT_HOST?: string;
++    OTEL_EXPORTER_JAEGER_ENDPOINT?: string;
++    OTEL_EXPORTER_JAEGER_PASSWORD?: string;
++    OTEL_EXPORTER_JAEGER_USER?: string;
++    OTEL_EXPORTER_OTLP_ENDPOINT?: string;
++    OTEL_EXPORTER_OTLP_TRACES_ENDPOINT?: string;
++    OTEL_EXPORTER_OTLP_METRICS_ENDPOINT?: string;
++    OTEL_EXPORTER_OTLP_LOGS_ENDPOINT?: string;
++    OTEL_EXPORTER_OTLP_HEADERS?: string;
++    OTEL_EXPORTER_OTLP_TRACES_HEADERS?: string;
++    OTEL_EXPORTER_OTLP_METRICS_HEADERS?: string;
++    OTEL_EXPORTER_OTLP_LOGS_HEADERS?: string;
++    OTEL_EXPORTER_ZIPKIN_ENDPOINT?: string;
++    OTEL_LOG_LEVEL?: DiagLogLevel;
++    OTEL_RESOURCE_ATTRIBUTES?: string;
++    OTEL_SERVICE_NAME?: string;
++    OTEL_TRACES_EXPORTER?: string;
++    OTEL_TRACES_SAMPLER_ARG?: string;
++    OTEL_TRACES_SAMPLER?: string;
++    OTEL_LOGS_EXPORTER?: string;
++    OTEL_EXPORTER_OTLP_INSECURE?: string;
++    OTEL_EXPORTER_OTLP_TRACES_INSECURE?: string;
++    OTEL_EXPORTER_OTLP_METRICS_INSECURE?: string;
++    OTEL_EXPORTER_OTLP_LOGS_INSECURE?: string;
++    OTEL_EXPORTER_OTLP_CERTIFICATE?: string;
++    OTEL_EXPORTER_OTLP_TRACES_CERTIFICATE?: string;
++    OTEL_EXPORTER_OTLP_METRICS_CERTIFICATE?: string;
++    OTEL_EXPORTER_OTLP_LOGS_CERTIFICATE?: string;
++    OTEL_EXPORTER_OTLP_COMPRESSION?: string;
++    OTEL_EXPORTER_OTLP_TRACES_COMPRESSION?: string;
++    OTEL_EXPORTER_OTLP_METRICS_COMPRESSION?: string;
++    OTEL_EXPORTER_OTLP_LOGS_COMPRESSION?: string;
++    OTEL_EXPORTER_OTLP_CLIENT_KEY?: string;
++    OTEL_EXPORTER_OTLP_TRACES_CLIENT_KEY?: string;
++    OTEL_EXPORTER_OTLP_METRICS_CLIENT_KEY?: string;
++    OTEL_EXPORTER_OTLP_LOGS_CLIENT_KEY?: string;
++    OTEL_EXPORTER_OTLP_CLIENT_CERTIFICATE?: string;
++    OTEL_EXPORTER_OTLP_TRACES_CLIENT_CERTIFICATE?: string;
++    OTEL_EXPORTER_OTLP_METRICS_CLIENT_CERTIFICATE?: string;
++    OTEL_EXPORTER_OTLP_LOGS_CLIENT_CERTIFICATE?: string;
++    OTEL_EXPORTER_OTLP_PROTOCOL?: string;
++    OTEL_EXPORTER_OTLP_TRACES_PROTOCOL?: string;
++    OTEL_EXPORTER_OTLP_METRICS_PROTOCOL?: string;
++    OTEL_EXPORTER_OTLP_LOGS_PROTOCOL?: string;
++    OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE?: string;
++} & ENVIRONMENT_BOOLEANS & ENVIRONMENT_NUMBERS & ENVIRONMENT_LISTS;
++export declare type RAW_ENVIRONMENT = {
++    [key: string]: string | number | undefined | string[];
++};
++export declare const DEFAULT_ATTRIBUTE_VALUE_LENGTH_LIMIT: number;
++export declare const DEFAULT_ATTRIBUTE_COUNT_LIMIT = 128;
++export declare const DEFAULT_SPAN_ATTRIBUTE_PER_EVENT_COUNT_LIMIT = 128;
++export declare const DEFAULT_SPAN_ATTRIBUTE_PER_LINK_COUNT_LIMIT = 128;
++/**
++ * Default environment variables
++ */
++export declare const DEFAULT_ENVIRONMENT: Required<ENVIRONMENT>;
++/**
++ * Parses environment values
++ * @param values
++ */
++export declare function parseEnvironment(values: RAW_ENVIRONMENT): ENVIRONMENT;
++export {};
++//# sourceMappingURL=environment.d.ts.map
+\ No newline at end of file
+diff --git a/build/esm/utils/environment.js b/build/esm/utils/environment.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..f6a082066c5b04d5db67f7ec83124b106fbb9f42
+--- /dev/null
++++ b/build/esm/utils/environment.js
+@@ -0,0 +1,259 @@
++/*
++ * Copyright The OpenTelemetry Authors
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      https://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++import { DiagLogLevel } from '@opentelemetry/api';
++import { TracesSamplerValues } from './sampling';
++var DEFAULT_LIST_SEPARATOR = ',';
++/**
++ * Environment interface to define all names
++ */
++var ENVIRONMENT_BOOLEAN_KEYS = ['OTEL_SDK_DISABLED'];
++function isEnvVarABoolean(key) {
++    return (ENVIRONMENT_BOOLEAN_KEYS.indexOf(key) > -1);
++}
++var ENVIRONMENT_NUMBERS_KEYS = [
++    'OTEL_BSP_EXPORT_TIMEOUT',
++    'OTEL_BSP_MAX_EXPORT_BATCH_SIZE',
++    'OTEL_BSP_MAX_QUEUE_SIZE',
++    'OTEL_BSP_SCHEDULE_DELAY',
++    'OTEL_BLRP_EXPORT_TIMEOUT',
++    'OTEL_BLRP_MAX_EXPORT_BATCH_SIZE',
++    'OTEL_BLRP_MAX_QUEUE_SIZE',
++    'OTEL_BLRP_SCHEDULE_DELAY',
++    'OTEL_ATTRIBUTE_VALUE_LENGTH_LIMIT',
++    'OTEL_ATTRIBUTE_COUNT_LIMIT',
++    'OTEL_SPAN_ATTRIBUTE_VALUE_LENGTH_LIMIT',
++    'OTEL_SPAN_ATTRIBUTE_COUNT_LIMIT',
++    'OTEL_LOGRECORD_ATTRIBUTE_VALUE_LENGTH_LIMIT',
++    'OTEL_LOGRECORD_ATTRIBUTE_COUNT_LIMIT',
++    'OTEL_SPAN_EVENT_COUNT_LIMIT',
++    'OTEL_SPAN_LINK_COUNT_LIMIT',
++    'OTEL_SPAN_ATTRIBUTE_PER_EVENT_COUNT_LIMIT',
++    'OTEL_SPAN_ATTRIBUTE_PER_LINK_COUNT_LIMIT',
++    'OTEL_EXPORTER_OTLP_TIMEOUT',
++    'OTEL_EXPORTER_OTLP_TRACES_TIMEOUT',
++    'OTEL_EXPORTER_OTLP_METRICS_TIMEOUT',
++    'OTEL_EXPORTER_OTLP_LOGS_TIMEOUT',
++    'OTEL_EXPORTER_JAEGER_AGENT_PORT',
++];
++function isEnvVarANumber(key) {
++    return (ENVIRONMENT_NUMBERS_KEYS.indexOf(key) > -1);
++}
++var ENVIRONMENT_LISTS_KEYS = [
++    'OTEL_NO_PATCH_MODULES',
++    'OTEL_PROPAGATORS',
++    'OTEL_SEMCONV_STABILITY_OPT_IN',
++];
++function isEnvVarAList(key) {
++    return ENVIRONMENT_LISTS_KEYS.indexOf(key) > -1;
++}
++export var DEFAULT_ATTRIBUTE_VALUE_LENGTH_LIMIT = Infinity;
++export var DEFAULT_ATTRIBUTE_COUNT_LIMIT = 128;
++export var DEFAULT_SPAN_ATTRIBUTE_PER_EVENT_COUNT_LIMIT = 128;
++export var DEFAULT_SPAN_ATTRIBUTE_PER_LINK_COUNT_LIMIT = 128;
++/**
++ * Default environment variables
++ */
++export var DEFAULT_ENVIRONMENT = {
++    OTEL_SDK_DISABLED: false,
++    CONTAINER_NAME: '',
++    ECS_CONTAINER_METADATA_URI_V4: '',
++    ECS_CONTAINER_METADATA_URI: '',
++    HOSTNAME: '',
++    KUBERNETES_SERVICE_HOST: '',
++    NAMESPACE: '',
++    OTEL_BSP_EXPORT_TIMEOUT: 30000,
++    OTEL_BSP_MAX_EXPORT_BATCH_SIZE: 512,
++    OTEL_BSP_MAX_QUEUE_SIZE: 2048,
++    OTEL_BSP_SCHEDULE_DELAY: 5000,
++    OTEL_BLRP_EXPORT_TIMEOUT: 30000,
++    OTEL_BLRP_MAX_EXPORT_BATCH_SIZE: 512,
++    OTEL_BLRP_MAX_QUEUE_SIZE: 2048,
++    OTEL_BLRP_SCHEDULE_DELAY: 5000,
++    OTEL_EXPORTER_JAEGER_AGENT_HOST: '',
++    OTEL_EXPORTER_JAEGER_AGENT_PORT: 6832,
++    OTEL_EXPORTER_JAEGER_ENDPOINT: '',
++    OTEL_EXPORTER_JAEGER_PASSWORD: '',
++    OTEL_EXPORTER_JAEGER_USER: '',
++    OTEL_EXPORTER_OTLP_ENDPOINT: '',
++    OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: '',
++    OTEL_EXPORTER_OTLP_METRICS_ENDPOINT: '',
++    OTEL_EXPORTER_OTLP_LOGS_ENDPOINT: '',
++    OTEL_EXPORTER_OTLP_HEADERS: '',
++    OTEL_EXPORTER_OTLP_TRACES_HEADERS: '',
++    OTEL_EXPORTER_OTLP_METRICS_HEADERS: '',
++    OTEL_EXPORTER_OTLP_LOGS_HEADERS: '',
++    OTEL_EXPORTER_OTLP_TIMEOUT: 10000,
++    OTEL_EXPORTER_OTLP_TRACES_TIMEOUT: 10000,
++    OTEL_EXPORTER_OTLP_METRICS_TIMEOUT: 10000,
++    OTEL_EXPORTER_OTLP_LOGS_TIMEOUT: 10000,
++    OTEL_EXPORTER_ZIPKIN_ENDPOINT: 'http://localhost:9411/api/v2/spans',
++    OTEL_LOG_LEVEL: DiagLogLevel.INFO,
++    OTEL_NO_PATCH_MODULES: [],
++    OTEL_PROPAGATORS: ['tracecontext', 'baggage'],
++    OTEL_RESOURCE_ATTRIBUTES: '',
++    OTEL_SERVICE_NAME: '',
++    OTEL_ATTRIBUTE_VALUE_LENGTH_LIMIT: DEFAULT_ATTRIBUTE_VALUE_LENGTH_LIMIT,
++    OTEL_ATTRIBUTE_COUNT_LIMIT: DEFAULT_ATTRIBUTE_COUNT_LIMIT,
++    OTEL_SPAN_ATTRIBUTE_VALUE_LENGTH_LIMIT: DEFAULT_ATTRIBUTE_VALUE_LENGTH_LIMIT,
++    OTEL_SPAN_ATTRIBUTE_COUNT_LIMIT: DEFAULT_ATTRIBUTE_COUNT_LIMIT,
++    OTEL_LOGRECORD_ATTRIBUTE_VALUE_LENGTH_LIMIT: DEFAULT_ATTRIBUTE_VALUE_LENGTH_LIMIT,
++    OTEL_LOGRECORD_ATTRIBUTE_COUNT_LIMIT: DEFAULT_ATTRIBUTE_COUNT_LIMIT,
++    OTEL_SPAN_EVENT_COUNT_LIMIT: 128,
++    OTEL_SPAN_LINK_COUNT_LIMIT: 128,
++    OTEL_SPAN_ATTRIBUTE_PER_EVENT_COUNT_LIMIT: DEFAULT_SPAN_ATTRIBUTE_PER_EVENT_COUNT_LIMIT,
++    OTEL_SPAN_ATTRIBUTE_PER_LINK_COUNT_LIMIT: DEFAULT_SPAN_ATTRIBUTE_PER_LINK_COUNT_LIMIT,
++    OTEL_TRACES_EXPORTER: '',
++    OTEL_TRACES_SAMPLER: TracesSamplerValues.ParentBasedAlwaysOn,
++    OTEL_TRACES_SAMPLER_ARG: '',
++    OTEL_LOGS_EXPORTER: '',
++    OTEL_EXPORTER_OTLP_INSECURE: '',
++    OTEL_EXPORTER_OTLP_TRACES_INSECURE: '',
++    OTEL_EXPORTER_OTLP_METRICS_INSECURE: '',
++    OTEL_EXPORTER_OTLP_LOGS_INSECURE: '',
++    OTEL_EXPORTER_OTLP_CERTIFICATE: '',
++    OTEL_EXPORTER_OTLP_TRACES_CERTIFICATE: '',
++    OTEL_EXPORTER_OTLP_METRICS_CERTIFICATE: '',
++    OTEL_EXPORTER_OTLP_LOGS_CERTIFICATE: '',
++    OTEL_EXPORTER_OTLP_COMPRESSION: '',
++    OTEL_EXPORTER_OTLP_TRACES_COMPRESSION: '',
++    OTEL_EXPORTER_OTLP_METRICS_COMPRESSION: '',
++    OTEL_EXPORTER_OTLP_LOGS_COMPRESSION: '',
++    OTEL_EXPORTER_OTLP_CLIENT_KEY: '',
++    OTEL_EXPORTER_OTLP_TRACES_CLIENT_KEY: '',
++    OTEL_EXPORTER_OTLP_METRICS_CLIENT_KEY: '',
++    OTEL_EXPORTER_OTLP_LOGS_CLIENT_KEY: '',
++    OTEL_EXPORTER_OTLP_CLIENT_CERTIFICATE: '',
++    OTEL_EXPORTER_OTLP_TRACES_CLIENT_CERTIFICATE: '',
++    OTEL_EXPORTER_OTLP_METRICS_CLIENT_CERTIFICATE: '',
++    OTEL_EXPORTER_OTLP_LOGS_CLIENT_CERTIFICATE: '',
++    OTEL_EXPORTER_OTLP_PROTOCOL: 'http/protobuf',
++    OTEL_EXPORTER_OTLP_TRACES_PROTOCOL: 'http/protobuf',
++    OTEL_EXPORTER_OTLP_METRICS_PROTOCOL: 'http/protobuf',
++    OTEL_EXPORTER_OTLP_LOGS_PROTOCOL: 'http/protobuf',
++    OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE: 'cumulative',
++    OTEL_SEMCONV_STABILITY_OPT_IN: [],
++};
++/**
++ * @param key
++ * @param environment
++ * @param values
++ */
++function parseBoolean(key, environment, values) {
++    if (typeof values[key] === 'undefined') {
++        return;
++    }
++    var value = String(values[key]);
++    // support case-insensitive "true"
++    environment[key] = value.toLowerCase() === 'true';
++}
++/**
++ * Parses a variable as number with number validation
++ * @param name
++ * @param environment
++ * @param values
++ * @param min
++ * @param max
++ */
++function parseNumber(name, environment, values, min, max) {
++    if (min === void 0) { min = -Infinity; }
++    if (max === void 0) { max = Infinity; }
++    if (typeof values[name] !== 'undefined') {
++        var value = Number(values[name]);
++        if (!isNaN(value)) {
++            if (value < min) {
++                environment[name] = min;
++            }
++            else if (value > max) {
++                environment[name] = max;
++            }
++            else {
++                environment[name] = value;
++            }
++        }
++    }
++}
++/**
++ * Parses list-like strings from input into output.
++ * @param name
++ * @param environment
++ * @param values
++ * @param separator
++ */
++function parseStringList(name, output, input, separator) {
++    if (separator === void 0) { separator = DEFAULT_LIST_SEPARATOR; }
++    var givenValue = input[name];
++    if (typeof givenValue === 'string') {
++        output[name] = givenValue.split(separator).map(function (v) { return v.trim(); });
++    }
++}
++// The support string -> DiagLogLevel mappings
++var logLevelMap = {
++    ALL: DiagLogLevel.ALL,
++    VERBOSE: DiagLogLevel.VERBOSE,
++    DEBUG: DiagLogLevel.DEBUG,
++    INFO: DiagLogLevel.INFO,
++    WARN: DiagLogLevel.WARN,
++    ERROR: DiagLogLevel.ERROR,
++    NONE: DiagLogLevel.NONE,
++};
++/**
++ * Environmentally sets log level if valid log level string is provided
++ * @param key
++ * @param environment
++ * @param values
++ */
++function setLogLevelFromEnv(key, environment, values) {
++    var value = values[key];
++    if (typeof value === 'string') {
++        var theLevel = logLevelMap[value.toUpperCase()];
++        if (theLevel != null) {
++            environment[key] = theLevel;
++        }
++    }
++}
++/**
++ * Parses environment values
++ * @param values
++ */
++export function parseEnvironment(values) {
++    var environment = {};
++    for (var env in DEFAULT_ENVIRONMENT) {
++        var key = env;
++        switch (key) {
++            case 'OTEL_LOG_LEVEL':
++                setLogLevelFromEnv(key, environment, values);
++                break;
++            default:
++                if (isEnvVarABoolean(key)) {
++                    parseBoolean(key, environment, values);
++                }
++                else if (isEnvVarANumber(key)) {
++                    parseNumber(key, environment, values);
++                }
++                else if (isEnvVarAList(key)) {
++                    parseStringList(key, environment, values);
++                }
++                else {
++                    var value = values[key];
++                    if (typeof value !== 'undefined' && value !== null) {
++                        environment[key] = String(value);
++                    }
++                }
++        }
++    }
++    return environment;
++}
++//# sourceMappingURL=environment.js.map
+\ No newline at end of file
+diff --git a/build/esm/utils/sampling.d.ts b/build/esm/utils/sampling.d.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..aad00d6d34aad3df365e01f556fbb7612af82619
+--- /dev/null
++++ b/build/esm/utils/sampling.d.ts
+@@ -0,0 +1,9 @@
++export declare enum TracesSamplerValues {
++    AlwaysOff = "always_off",
++    AlwaysOn = "always_on",
++    ParentBasedAlwaysOff = "parentbased_always_off",
++    ParentBasedAlwaysOn = "parentbased_always_on",
++    ParentBasedTraceIdRatio = "parentbased_traceidratio",
++    TraceIdRatio = "traceidratio"
++}
++//# sourceMappingURL=sampling.d.ts.map
+\ No newline at end of file
+diff --git a/build/esm/utils/sampling.js b/build/esm/utils/sampling.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..a6c726a63d894f80184c640f4c7fc06499a3b9fb
+--- /dev/null
++++ b/build/esm/utils/sampling.js
+@@ -0,0 +1,25 @@
++/*
++ * Copyright The OpenTelemetry Authors
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      https://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++export var TracesSamplerValues;
++(function (TracesSamplerValues) {
++    TracesSamplerValues["AlwaysOff"] = "always_off";
++    TracesSamplerValues["AlwaysOn"] = "always_on";
++    TracesSamplerValues["ParentBasedAlwaysOff"] = "parentbased_always_off";
++    TracesSamplerValues["ParentBasedAlwaysOn"] = "parentbased_always_on";
++    TracesSamplerValues["ParentBasedTraceIdRatio"] = "parentbased_traceidratio";
++    TracesSamplerValues["TraceIdRatio"] = "traceidratio";
++})(TracesSamplerValues || (TracesSamplerValues = {}));
++//# sourceMappingURL=sampling.js.map
+\ No newline at end of file
+diff --git a/build/esnext/common/hex-to-binary.d.ts b/build/esnext/common/hex-to-binary.d.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..688899968d7f2b440a40a5fca4c029346935f3ce
+--- /dev/null
++++ b/build/esnext/common/hex-to-binary.d.ts
+@@ -0,0 +1,2 @@
++export declare function hexToBinary(hexStr: string): Uint8Array;
++//# sourceMappingURL=hex-to-binary.d.ts.map
+\ No newline at end of file
+diff --git a/build/esnext/common/hex-to-binary.js b/build/esnext/common/hex-to-binary.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..d535c722ccaf6ac44d1f86968d6c1a5aeea7d728
+--- /dev/null
++++ b/build/esnext/common/hex-to-binary.js
+@@ -0,0 +1,38 @@
++/*
++ * Copyright The OpenTelemetry Authors
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      https://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++function intValue(charCode) {
++    // 0-9
++    if (charCode >= 48 && charCode <= 57) {
++        return charCode - 48;
++    }
++    // a-f
++    if (charCode >= 97 && charCode <= 102) {
++        return charCode - 87;
++    }
++    // A-F
++    return charCode - 55;
++}
++export function hexToBinary(hexStr) {
++    const buf = new Uint8Array(hexStr.length / 2);
++    let offset = 0;
++    for (let i = 0; i < hexStr.length; i += 2) {
++        const hi = intValue(hexStr.charCodeAt(i));
++        const lo = intValue(hexStr.charCodeAt(i + 1));
++        buf[offset++] = (hi << 4) | lo;
++    }
++    return buf;
++}
++//# sourceMappingURL=hex-to-binary.js.map
+\ No newline at end of file
+diff --git a/build/esnext/index.js b/build/esnext/index.js
+index 5529f183f2b41260965c463bc5b9f37b73412d50..015bca6988825de9ea89c354d4527125a30e19e0 100644
+--- a/build/esnext/index.js
++++ b/build/esnext/index.js
+@@ -11,7 +11,12 @@ export { addHrTimes, getTimeOrigin, hrTime, hrTimeDuration, hrTimeToMicroseconds
+ export { unrefTimer } from './common/timer-util';
+ export { ExportResultCode } from './ExportResult';
+ export { parseKeyPairsIntoRecord } from './baggage/utils';
+-export { SDK_INFO, _globalThis, getStringFromEnv, getBooleanFromEnv, getNumberFromEnv, getStringListFromEnv, otperformance, } from './platform';
++export { hexToBinary } from './common/hex-to-binary';
++export { DEFAULT_ATTRIBUTE_COUNT_LIMIT, DEFAULT_ATTRIBUTE_VALUE_LENGTH_LIMIT } from './utils/environment';
++export { TracesSamplerValues } from './utils/sampling';
++// Compatibility shim for @opentelemetry/otlp-exporter-base <=0.57.x (removed in 2.x).
++export * as baggageUtils from './baggage/utils';
++export { SDK_INFO, _globalThis, getStringFromEnv, getBooleanFromEnv, getNumberFromEnv, getStringListFromEnv, getEnv, getEnvWithoutDefaults, otperformance, } from './platform';
+ export { CompositePropagator } from './propagation/composite';
+ export { TRACE_PARENT_HEADER, TRACE_STATE_HEADER, W3CTraceContextPropagator, parseTraceParent, } from './trace/W3CTraceContextPropagator';
+ export { RPCType, deleteRPCMetadata, getRPCMetadata, setRPCMetadata, } from './trace/rpc-metadata';
+diff --git a/build/esnext/platform/browser/index.js b/build/esnext/platform/browser/index.js
+index f833383480f535fd7f60a3f235ad28298ec3b8ba..d335ba8b563bbf70cd75b49055a7a0d8015b1773 100644
+--- a/build/esnext/platform/browser/index.js
++++ b/build/esnext/platform/browser/index.js
+@@ -3,6 +3,7 @@
+  * SPDX-License-Identifier: Apache-2.0
+  */
+ export { getStringFromEnv, getBooleanFromEnv, getNumberFromEnv, getStringListFromEnv, } from './environment';
++export { getEnv, getEnvWithoutDefaults } from './environment';
+ export { _globalThis } from '../../common/globalThis';
+ export { SDK_INFO } from './sdk-info';
+ /**
+diff --git a/build/esnext/platform/index.js b/build/esnext/platform/index.js
+index a8b99b9b72834ad4f04fda2a94a1db42e4918e13..fe4d3bc6112f9b2ec2ef91fd1231fd767f79fc7a 100644
+--- a/build/esnext/platform/index.js
++++ b/build/esnext/platform/index.js
+@@ -2,5 +2,5 @@
+  * Copyright The OpenTelemetry Authors
+  * SPDX-License-Identifier: Apache-2.0
+  */
+-export { SDK_INFO, _globalThis, otperformance, getBooleanFromEnv, getStringFromEnv, getNumberFromEnv, getStringListFromEnv, } from './node';
++export { SDK_INFO, _globalThis, otperformance, getBooleanFromEnv, getStringFromEnv, getNumberFromEnv, getStringListFromEnv, getEnv, getEnvWithoutDefaults, } from './node';
+ //# sourceMappingURL=index.js.map
+\ No newline at end of file
+diff --git a/build/esnext/platform/node/index.js b/build/esnext/platform/node/index.js
+index f833383480f535fd7f60a3f235ad28298ec3b8ba..d335ba8b563bbf70cd75b49055a7a0d8015b1773 100644
+--- a/build/esnext/platform/node/index.js
++++ b/build/esnext/platform/node/index.js
+@@ -3,6 +3,7 @@
+  * SPDX-License-Identifier: Apache-2.0
+  */
+ export { getStringFromEnv, getBooleanFromEnv, getNumberFromEnv, getStringListFromEnv, } from './environment';
++export { getEnv, getEnvWithoutDefaults } from './environment';
+ export { _globalThis } from '../../common/globalThis';
+ export { SDK_INFO } from './sdk-info';
+ /**
+diff --git a/build/esnext/utils/environment.d.ts b/build/esnext/utils/environment.d.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..a1d0ed66d7c0d596d18e90856b9c9f7645aefbe5
+--- /dev/null
++++ b/build/esnext/utils/environment.d.ts
+@@ -0,0 +1,87 @@
++import { DiagLogLevel } from '@opentelemetry/api';
++/**
++ * Environment interface to define all names
++ */
++declare const ENVIRONMENT_BOOLEAN_KEYS: readonly ["OTEL_SDK_DISABLED"];
++declare type ENVIRONMENT_BOOLEANS = {
++    [K in (typeof ENVIRONMENT_BOOLEAN_KEYS)[number]]?: boolean;
++};
++declare const ENVIRONMENT_NUMBERS_KEYS: readonly ["OTEL_BSP_EXPORT_TIMEOUT", "OTEL_BSP_MAX_EXPORT_BATCH_SIZE", "OTEL_BSP_MAX_QUEUE_SIZE", "OTEL_BSP_SCHEDULE_DELAY", "OTEL_BLRP_EXPORT_TIMEOUT", "OTEL_BLRP_MAX_EXPORT_BATCH_SIZE", "OTEL_BLRP_MAX_QUEUE_SIZE", "OTEL_BLRP_SCHEDULE_DELAY", "OTEL_ATTRIBUTE_VALUE_LENGTH_LIMIT", "OTEL_ATTRIBUTE_COUNT_LIMIT", "OTEL_SPAN_ATTRIBUTE_VALUE_LENGTH_LIMIT", "OTEL_SPAN_ATTRIBUTE_COUNT_LIMIT", "OTEL_LOGRECORD_ATTRIBUTE_VALUE_LENGTH_LIMIT", "OTEL_LOGRECORD_ATTRIBUTE_COUNT_LIMIT", "OTEL_SPAN_EVENT_COUNT_LIMIT", "OTEL_SPAN_LINK_COUNT_LIMIT", "OTEL_SPAN_ATTRIBUTE_PER_EVENT_COUNT_LIMIT", "OTEL_SPAN_ATTRIBUTE_PER_LINK_COUNT_LIMIT", "OTEL_EXPORTER_OTLP_TIMEOUT", "OTEL_EXPORTER_OTLP_TRACES_TIMEOUT", "OTEL_EXPORTER_OTLP_METRICS_TIMEOUT", "OTEL_EXPORTER_OTLP_LOGS_TIMEOUT", "OTEL_EXPORTER_JAEGER_AGENT_PORT"];
++declare type ENVIRONMENT_NUMBERS = {
++    [K in (typeof ENVIRONMENT_NUMBERS_KEYS)[number]]?: number;
++};
++declare const ENVIRONMENT_LISTS_KEYS: readonly ["OTEL_NO_PATCH_MODULES", "OTEL_PROPAGATORS", "OTEL_SEMCONV_STABILITY_OPT_IN"];
++declare type ENVIRONMENT_LISTS = {
++    [K in (typeof ENVIRONMENT_LISTS_KEYS)[number]]?: string[];
++};
++export declare type ENVIRONMENT = {
++    CONTAINER_NAME?: string;
++    ECS_CONTAINER_METADATA_URI_V4?: string;
++    ECS_CONTAINER_METADATA_URI?: string;
++    HOSTNAME?: string;
++    KUBERNETES_SERVICE_HOST?: string;
++    NAMESPACE?: string;
++    OTEL_EXPORTER_JAEGER_AGENT_HOST?: string;
++    OTEL_EXPORTER_JAEGER_ENDPOINT?: string;
++    OTEL_EXPORTER_JAEGER_PASSWORD?: string;
++    OTEL_EXPORTER_JAEGER_USER?: string;
++    OTEL_EXPORTER_OTLP_ENDPOINT?: string;
++    OTEL_EXPORTER_OTLP_TRACES_ENDPOINT?: string;
++    OTEL_EXPORTER_OTLP_METRICS_ENDPOINT?: string;
++    OTEL_EXPORTER_OTLP_LOGS_ENDPOINT?: string;
++    OTEL_EXPORTER_OTLP_HEADERS?: string;
++    OTEL_EXPORTER_OTLP_TRACES_HEADERS?: string;
++    OTEL_EXPORTER_OTLP_METRICS_HEADERS?: string;
++    OTEL_EXPORTER_OTLP_LOGS_HEADERS?: string;
++    OTEL_EXPORTER_ZIPKIN_ENDPOINT?: string;
++    OTEL_LOG_LEVEL?: DiagLogLevel;
++    OTEL_RESOURCE_ATTRIBUTES?: string;
++    OTEL_SERVICE_NAME?: string;
++    OTEL_TRACES_EXPORTER?: string;
++    OTEL_TRACES_SAMPLER_ARG?: string;
++    OTEL_TRACES_SAMPLER?: string;
++    OTEL_LOGS_EXPORTER?: string;
++    OTEL_EXPORTER_OTLP_INSECURE?: string;
++    OTEL_EXPORTER_OTLP_TRACES_INSECURE?: string;
++    OTEL_EXPORTER_OTLP_METRICS_INSECURE?: string;
++    OTEL_EXPORTER_OTLP_LOGS_INSECURE?: string;
++    OTEL_EXPORTER_OTLP_CERTIFICATE?: string;
++    OTEL_EXPORTER_OTLP_TRACES_CERTIFICATE?: string;
++    OTEL_EXPORTER_OTLP_METRICS_CERTIFICATE?: string;
++    OTEL_EXPORTER_OTLP_LOGS_CERTIFICATE?: string;
++    OTEL_EXPORTER_OTLP_COMPRESSION?: string;
++    OTEL_EXPORTER_OTLP_TRACES_COMPRESSION?: string;
++    OTEL_EXPORTER_OTLP_METRICS_COMPRESSION?: string;
++    OTEL_EXPORTER_OTLP_LOGS_COMPRESSION?: string;
++    OTEL_EXPORTER_OTLP_CLIENT_KEY?: string;
++    OTEL_EXPORTER_OTLP_TRACES_CLIENT_KEY?: string;
++    OTEL_EXPORTER_OTLP_METRICS_CLIENT_KEY?: string;
++    OTEL_EXPORTER_OTLP_LOGS_CLIENT_KEY?: string;
++    OTEL_EXPORTER_OTLP_CLIENT_CERTIFICATE?: string;
++    OTEL_EXPORTER_OTLP_TRACES_CLIENT_CERTIFICATE?: string;
++    OTEL_EXPORTER_OTLP_METRICS_CLIENT_CERTIFICATE?: string;
++    OTEL_EXPORTER_OTLP_LOGS_CLIENT_CERTIFICATE?: string;
++    OTEL_EXPORTER_OTLP_PROTOCOL?: string;
++    OTEL_EXPORTER_OTLP_TRACES_PROTOCOL?: string;
++    OTEL_EXPORTER_OTLP_METRICS_PROTOCOL?: string;
++    OTEL_EXPORTER_OTLP_LOGS_PROTOCOL?: string;
++    OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE?: string;
++} & ENVIRONMENT_BOOLEANS & ENVIRONMENT_NUMBERS & ENVIRONMENT_LISTS;
++export declare type RAW_ENVIRONMENT = {
++    [key: string]: string | number | undefined | string[];
++};
++export declare const DEFAULT_ATTRIBUTE_VALUE_LENGTH_LIMIT: number;
++export declare const DEFAULT_ATTRIBUTE_COUNT_LIMIT = 128;
++export declare const DEFAULT_SPAN_ATTRIBUTE_PER_EVENT_COUNT_LIMIT = 128;
++export declare const DEFAULT_SPAN_ATTRIBUTE_PER_LINK_COUNT_LIMIT = 128;
++/**
++ * Default environment variables
++ */
++export declare const DEFAULT_ENVIRONMENT: Required<ENVIRONMENT>;
++/**
++ * Parses environment values
++ * @param values
++ */
++export declare function parseEnvironment(values: RAW_ENVIRONMENT): ENVIRONMENT;
++export {};
++//# sourceMappingURL=environment.d.ts.map
+\ No newline at end of file
+diff --git a/build/esnext/utils/environment.js b/build/esnext/utils/environment.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..87524b3b7eb4b5142cbe3045e49baa3d17fefda1
+--- /dev/null
++++ b/build/esnext/utils/environment.js
+@@ -0,0 +1,256 @@
++/*
++ * Copyright The OpenTelemetry Authors
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      https://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++import { DiagLogLevel } from '@opentelemetry/api';
++import { TracesSamplerValues } from './sampling';
++const DEFAULT_LIST_SEPARATOR = ',';
++/**
++ * Environment interface to define all names
++ */
++const ENVIRONMENT_BOOLEAN_KEYS = ['OTEL_SDK_DISABLED'];
++function isEnvVarABoolean(key) {
++    return (ENVIRONMENT_BOOLEAN_KEYS.indexOf(key) > -1);
++}
++const ENVIRONMENT_NUMBERS_KEYS = [
++    'OTEL_BSP_EXPORT_TIMEOUT',
++    'OTEL_BSP_MAX_EXPORT_BATCH_SIZE',
++    'OTEL_BSP_MAX_QUEUE_SIZE',
++    'OTEL_BSP_SCHEDULE_DELAY',
++    'OTEL_BLRP_EXPORT_TIMEOUT',
++    'OTEL_BLRP_MAX_EXPORT_BATCH_SIZE',
++    'OTEL_BLRP_MAX_QUEUE_SIZE',
++    'OTEL_BLRP_SCHEDULE_DELAY',
++    'OTEL_ATTRIBUTE_VALUE_LENGTH_LIMIT',
++    'OTEL_ATTRIBUTE_COUNT_LIMIT',
++    'OTEL_SPAN_ATTRIBUTE_VALUE_LENGTH_LIMIT',
++    'OTEL_SPAN_ATTRIBUTE_COUNT_LIMIT',
++    'OTEL_LOGRECORD_ATTRIBUTE_VALUE_LENGTH_LIMIT',
++    'OTEL_LOGRECORD_ATTRIBUTE_COUNT_LIMIT',
++    'OTEL_SPAN_EVENT_COUNT_LIMIT',
++    'OTEL_SPAN_LINK_COUNT_LIMIT',
++    'OTEL_SPAN_ATTRIBUTE_PER_EVENT_COUNT_LIMIT',
++    'OTEL_SPAN_ATTRIBUTE_PER_LINK_COUNT_LIMIT',
++    'OTEL_EXPORTER_OTLP_TIMEOUT',
++    'OTEL_EXPORTER_OTLP_TRACES_TIMEOUT',
++    'OTEL_EXPORTER_OTLP_METRICS_TIMEOUT',
++    'OTEL_EXPORTER_OTLP_LOGS_TIMEOUT',
++    'OTEL_EXPORTER_JAEGER_AGENT_PORT',
++];
++function isEnvVarANumber(key) {
++    return (ENVIRONMENT_NUMBERS_KEYS.indexOf(key) > -1);
++}
++const ENVIRONMENT_LISTS_KEYS = [
++    'OTEL_NO_PATCH_MODULES',
++    'OTEL_PROPAGATORS',
++    'OTEL_SEMCONV_STABILITY_OPT_IN',
++];
++function isEnvVarAList(key) {
++    return ENVIRONMENT_LISTS_KEYS.indexOf(key) > -1;
++}
++export const DEFAULT_ATTRIBUTE_VALUE_LENGTH_LIMIT = Infinity;
++export const DEFAULT_ATTRIBUTE_COUNT_LIMIT = 128;
++export const DEFAULT_SPAN_ATTRIBUTE_PER_EVENT_COUNT_LIMIT = 128;
++export const DEFAULT_SPAN_ATTRIBUTE_PER_LINK_COUNT_LIMIT = 128;
++/**
++ * Default environment variables
++ */
++export const DEFAULT_ENVIRONMENT = {
++    OTEL_SDK_DISABLED: false,
++    CONTAINER_NAME: '',
++    ECS_CONTAINER_METADATA_URI_V4: '',
++    ECS_CONTAINER_METADATA_URI: '',
++    HOSTNAME: '',
++    KUBERNETES_SERVICE_HOST: '',
++    NAMESPACE: '',
++    OTEL_BSP_EXPORT_TIMEOUT: 30000,
++    OTEL_BSP_MAX_EXPORT_BATCH_SIZE: 512,
++    OTEL_BSP_MAX_QUEUE_SIZE: 2048,
++    OTEL_BSP_SCHEDULE_DELAY: 5000,
++    OTEL_BLRP_EXPORT_TIMEOUT: 30000,
++    OTEL_BLRP_MAX_EXPORT_BATCH_SIZE: 512,
++    OTEL_BLRP_MAX_QUEUE_SIZE: 2048,
++    OTEL_BLRP_SCHEDULE_DELAY: 5000,
++    OTEL_EXPORTER_JAEGER_AGENT_HOST: '',
++    OTEL_EXPORTER_JAEGER_AGENT_PORT: 6832,
++    OTEL_EXPORTER_JAEGER_ENDPOINT: '',
++    OTEL_EXPORTER_JAEGER_PASSWORD: '',
++    OTEL_EXPORTER_JAEGER_USER: '',
++    OTEL_EXPORTER_OTLP_ENDPOINT: '',
++    OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: '',
++    OTEL_EXPORTER_OTLP_METRICS_ENDPOINT: '',
++    OTEL_EXPORTER_OTLP_LOGS_ENDPOINT: '',
++    OTEL_EXPORTER_OTLP_HEADERS: '',
++    OTEL_EXPORTER_OTLP_TRACES_HEADERS: '',
++    OTEL_EXPORTER_OTLP_METRICS_HEADERS: '',
++    OTEL_EXPORTER_OTLP_LOGS_HEADERS: '',
++    OTEL_EXPORTER_OTLP_TIMEOUT: 10000,
++    OTEL_EXPORTER_OTLP_TRACES_TIMEOUT: 10000,
++    OTEL_EXPORTER_OTLP_METRICS_TIMEOUT: 10000,
++    OTEL_EXPORTER_OTLP_LOGS_TIMEOUT: 10000,
++    OTEL_EXPORTER_ZIPKIN_ENDPOINT: 'http://localhost:9411/api/v2/spans',
++    OTEL_LOG_LEVEL: DiagLogLevel.INFO,
++    OTEL_NO_PATCH_MODULES: [],
++    OTEL_PROPAGATORS: ['tracecontext', 'baggage'],
++    OTEL_RESOURCE_ATTRIBUTES: '',
++    OTEL_SERVICE_NAME: '',
++    OTEL_ATTRIBUTE_VALUE_LENGTH_LIMIT: DEFAULT_ATTRIBUTE_VALUE_LENGTH_LIMIT,
++    OTEL_ATTRIBUTE_COUNT_LIMIT: DEFAULT_ATTRIBUTE_COUNT_LIMIT,
++    OTEL_SPAN_ATTRIBUTE_VALUE_LENGTH_LIMIT: DEFAULT_ATTRIBUTE_VALUE_LENGTH_LIMIT,
++    OTEL_SPAN_ATTRIBUTE_COUNT_LIMIT: DEFAULT_ATTRIBUTE_COUNT_LIMIT,
++    OTEL_LOGRECORD_ATTRIBUTE_VALUE_LENGTH_LIMIT: DEFAULT_ATTRIBUTE_VALUE_LENGTH_LIMIT,
++    OTEL_LOGRECORD_ATTRIBUTE_COUNT_LIMIT: DEFAULT_ATTRIBUTE_COUNT_LIMIT,
++    OTEL_SPAN_EVENT_COUNT_LIMIT: 128,
++    OTEL_SPAN_LINK_COUNT_LIMIT: 128,
++    OTEL_SPAN_ATTRIBUTE_PER_EVENT_COUNT_LIMIT: DEFAULT_SPAN_ATTRIBUTE_PER_EVENT_COUNT_LIMIT,
++    OTEL_SPAN_ATTRIBUTE_PER_LINK_COUNT_LIMIT: DEFAULT_SPAN_ATTRIBUTE_PER_LINK_COUNT_LIMIT,
++    OTEL_TRACES_EXPORTER: '',
++    OTEL_TRACES_SAMPLER: TracesSamplerValues.ParentBasedAlwaysOn,
++    OTEL_TRACES_SAMPLER_ARG: '',
++    OTEL_LOGS_EXPORTER: '',
++    OTEL_EXPORTER_OTLP_INSECURE: '',
++    OTEL_EXPORTER_OTLP_TRACES_INSECURE: '',
++    OTEL_EXPORTER_OTLP_METRICS_INSECURE: '',
++    OTEL_EXPORTER_OTLP_LOGS_INSECURE: '',
++    OTEL_EXPORTER_OTLP_CERTIFICATE: '',
++    OTEL_EXPORTER_OTLP_TRACES_CERTIFICATE: '',
++    OTEL_EXPORTER_OTLP_METRICS_CERTIFICATE: '',
++    OTEL_EXPORTER_OTLP_LOGS_CERTIFICATE: '',
++    OTEL_EXPORTER_OTLP_COMPRESSION: '',
++    OTEL_EXPORTER_OTLP_TRACES_COMPRESSION: '',
++    OTEL_EXPORTER_OTLP_METRICS_COMPRESSION: '',
++    OTEL_EXPORTER_OTLP_LOGS_COMPRESSION: '',
++    OTEL_EXPORTER_OTLP_CLIENT_KEY: '',
++    OTEL_EXPORTER_OTLP_TRACES_CLIENT_KEY: '',
++    OTEL_EXPORTER_OTLP_METRICS_CLIENT_KEY: '',
++    OTEL_EXPORTER_OTLP_LOGS_CLIENT_KEY: '',
++    OTEL_EXPORTER_OTLP_CLIENT_CERTIFICATE: '',
++    OTEL_EXPORTER_OTLP_TRACES_CLIENT_CERTIFICATE: '',
++    OTEL_EXPORTER_OTLP_METRICS_CLIENT_CERTIFICATE: '',
++    OTEL_EXPORTER_OTLP_LOGS_CLIENT_CERTIFICATE: '',
++    OTEL_EXPORTER_OTLP_PROTOCOL: 'http/protobuf',
++    OTEL_EXPORTER_OTLP_TRACES_PROTOCOL: 'http/protobuf',
++    OTEL_EXPORTER_OTLP_METRICS_PROTOCOL: 'http/protobuf',
++    OTEL_EXPORTER_OTLP_LOGS_PROTOCOL: 'http/protobuf',
++    OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE: 'cumulative',
++    OTEL_SEMCONV_STABILITY_OPT_IN: [],
++};
++/**
++ * @param key
++ * @param environment
++ * @param values
++ */
++function parseBoolean(key, environment, values) {
++    if (typeof values[key] === 'undefined') {
++        return;
++    }
++    const value = String(values[key]);
++    // support case-insensitive "true"
++    environment[key] = value.toLowerCase() === 'true';
++}
++/**
++ * Parses a variable as number with number validation
++ * @param name
++ * @param environment
++ * @param values
++ * @param min
++ * @param max
++ */
++function parseNumber(name, environment, values, min = -Infinity, max = Infinity) {
++    if (typeof values[name] !== 'undefined') {
++        const value = Number(values[name]);
++        if (!isNaN(value)) {
++            if (value < min) {
++                environment[name] = min;
++            }
++            else if (value > max) {
++                environment[name] = max;
++            }
++            else {
++                environment[name] = value;
++            }
++        }
++    }
++}
++/**
++ * Parses list-like strings from input into output.
++ * @param name
++ * @param environment
++ * @param values
++ * @param separator
++ */
++function parseStringList(name, output, input, separator = DEFAULT_LIST_SEPARATOR) {
++    const givenValue = input[name];
++    if (typeof givenValue === 'string') {
++        output[name] = givenValue.split(separator).map(v => v.trim());
++    }
++}
++// The support string -> DiagLogLevel mappings
++const logLevelMap = {
++    ALL: DiagLogLevel.ALL,
++    VERBOSE: DiagLogLevel.VERBOSE,
++    DEBUG: DiagLogLevel.DEBUG,
++    INFO: DiagLogLevel.INFO,
++    WARN: DiagLogLevel.WARN,
++    ERROR: DiagLogLevel.ERROR,
++    NONE: DiagLogLevel.NONE,
++};
++/**
++ * Environmentally sets log level if valid log level string is provided
++ * @param key
++ * @param environment
++ * @param values
++ */
++function setLogLevelFromEnv(key, environment, values) {
++    const value = values[key];
++    if (typeof value === 'string') {
++        const theLevel = logLevelMap[value.toUpperCase()];
++        if (theLevel != null) {
++            environment[key] = theLevel;
++        }
++    }
++}
++/**
++ * Parses environment values
++ * @param values
++ */
++export function parseEnvironment(values) {
++    const environment = {};
++    for (const env in DEFAULT_ENVIRONMENT) {
++        const key = env;
++        switch (key) {
++            case 'OTEL_LOG_LEVEL':
++                setLogLevelFromEnv(key, environment, values);
++                break;
++            default:
++                if (isEnvVarABoolean(key)) {
++                    parseBoolean(key, environment, values);
++                }
++                else if (isEnvVarANumber(key)) {
++                    parseNumber(key, environment, values);
++                }
++                else if (isEnvVarAList(key)) {
++                    parseStringList(key, environment, values);
++                }
++                else {
++                    const value = values[key];
++                    if (typeof value !== 'undefined' && value !== null) {
++                        environment[key] = String(value);
++                    }
++                }
++        }
++    }
++    return environment;
++}
++//# sourceMappingURL=environment.js.map
+\ No newline at end of file
+diff --git a/build/esnext/utils/sampling.d.ts b/build/esnext/utils/sampling.d.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..aad00d6d34aad3df365e01f556fbb7612af82619
+--- /dev/null
++++ b/build/esnext/utils/sampling.d.ts
+@@ -0,0 +1,9 @@
++export declare enum TracesSamplerValues {
++    AlwaysOff = "always_off",
++    AlwaysOn = "always_on",
++    ParentBasedAlwaysOff = "parentbased_always_off",
++    ParentBasedAlwaysOn = "parentbased_always_on",
++    ParentBasedTraceIdRatio = "parentbased_traceidratio",
++    TraceIdRatio = "traceidratio"
++}
++//# sourceMappingURL=sampling.d.ts.map
+\ No newline at end of file
+diff --git a/build/esnext/utils/sampling.js b/build/esnext/utils/sampling.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..a6c726a63d894f80184c640f4c7fc06499a3b9fb
+--- /dev/null
++++ b/build/esnext/utils/sampling.js
+@@ -0,0 +1,25 @@
++/*
++ * Copyright The OpenTelemetry Authors
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      https://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++export var TracesSamplerValues;
++(function (TracesSamplerValues) {
++    TracesSamplerValues["AlwaysOff"] = "always_off";
++    TracesSamplerValues["AlwaysOn"] = "always_on";
++    TracesSamplerValues["ParentBasedAlwaysOff"] = "parentbased_always_off";
++    TracesSamplerValues["ParentBasedAlwaysOn"] = "parentbased_always_on";
++    TracesSamplerValues["ParentBasedTraceIdRatio"] = "parentbased_traceidratio";
++    TracesSamplerValues["TraceIdRatio"] = "traceidratio";
++})(TracesSamplerValues || (TracesSamplerValues = {}));
++//# sourceMappingURL=sampling.js.map
+\ No newline at end of file
+diff --git a/build/src/common/hex-to-binary.d.ts b/build/src/common/hex-to-binary.d.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..688899968d7f2b440a40a5fca4c029346935f3ce
+--- /dev/null
++++ b/build/src/common/hex-to-binary.d.ts
+@@ -0,0 +1,2 @@
++export declare function hexToBinary(hexStr: string): Uint8Array;
++//# sourceMappingURL=hex-to-binary.d.ts.map
+\ No newline at end of file
+diff --git a/build/src/common/hex-to-binary.js b/build/src/common/hex-to-binary.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..48c7cb4e2549580e62aeaeb11ac09a56e0beed2f
+--- /dev/null
++++ b/build/src/common/hex-to-binary.js
+@@ -0,0 +1,42 @@
++"use strict";
++/*
++ * Copyright The OpenTelemetry Authors
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      https://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++Object.defineProperty(exports, "__esModule", { value: true });
++exports.hexToBinary = void 0;
++function intValue(charCode) {
++    // 0-9
++    if (charCode >= 48 && charCode <= 57) {
++        return charCode - 48;
++    }
++    // a-f
++    if (charCode >= 97 && charCode <= 102) {
++        return charCode - 87;
++    }
++    // A-F
++    return charCode - 55;
++}
++function hexToBinary(hexStr) {
++    const buf = new Uint8Array(hexStr.length / 2);
++    let offset = 0;
++    for (let i = 0; i < hexStr.length; i += 2) {
++        const hi = intValue(hexStr.charCodeAt(i));
++        const lo = intValue(hexStr.charCodeAt(i + 1));
++        buf[offset++] = (hi << 4) | lo;
++    }
++    return buf;
++}
++exports.hexToBinary = hexToBinary;
++//# sourceMappingURL=hex-to-binary.js.map
+\ No newline at end of file
+diff --git a/build/src/index.js b/build/src/index.js
+index 2e26489dd1aa4a52a651adb1acef482457d93f8c..ae7620ddf28df15ea13933a21b3a881cd24f4372 100644
+--- a/build/src/index.js
++++ b/build/src/index.js
+@@ -38,8 +38,20 @@ var ExportResult_1 = require("./ExportResult");
+ Object.defineProperty(exports, "ExportResultCode", { enumerable: true, get: function () { return ExportResult_1.ExportResultCode; } });
+ var utils_1 = require("./baggage/utils");
+ Object.defineProperty(exports, "parseKeyPairsIntoRecord", { enumerable: true, get: function () { return utils_1.parseKeyPairsIntoRecord; } });
++// Legacy API compatibility for OpenTelemetry SDK 1.x consumers.
++var hex_to_binary_1 = require("./common/hex-to-binary");
++Object.defineProperty(exports, "hexToBinary", { enumerable: true, get: function () { return hex_to_binary_1.hexToBinary; } });
++var environment_1 = require("./utils/environment");
++Object.defineProperty(exports, "DEFAULT_ATTRIBUTE_COUNT_LIMIT", { enumerable: true, get: function () { return environment_1.DEFAULT_ATTRIBUTE_COUNT_LIMIT; } });
++Object.defineProperty(exports, "DEFAULT_ATTRIBUTE_VALUE_LENGTH_LIMIT", { enumerable: true, get: function () { return environment_1.DEFAULT_ATTRIBUTE_VALUE_LENGTH_LIMIT; } });
++var sampling_1 = require("./utils/sampling");
++Object.defineProperty(exports, "TracesSamplerValues", { enumerable: true, get: function () { return sampling_1.TracesSamplerValues; } });
++// Compatibility shim for @opentelemetry/otlp-exporter-base <=0.57.x (removed in 2.x).
++exports.baggageUtils = utils_1;
+ var platform_1 = require("./platform");
+ Object.defineProperty(exports, "SDK_INFO", { enumerable: true, get: function () { return platform_1.SDK_INFO; } });
++Object.defineProperty(exports, "getEnv", { enumerable: true, get: function () { return platform_1.getEnv; } });
++Object.defineProperty(exports, "getEnvWithoutDefaults", { enumerable: true, get: function () { return platform_1.getEnvWithoutDefaults; } });
+ Object.defineProperty(exports, "_globalThis", { enumerable: true, get: function () { return platform_1._globalThis; } });
+ Object.defineProperty(exports, "getStringFromEnv", { enumerable: true, get: function () { return platform_1.getStringFromEnv; } });
+ Object.defineProperty(exports, "getBooleanFromEnv", { enumerable: true, get: function () { return platform_1.getBooleanFromEnv; } });
+diff --git a/build/src/platform/browser/environment.d.ts b/build/src/platform/browser/environment.d.ts
+index e4f380b4374e8f4728609258cfeca2864d286675..d25fbf6b168822471edba1c7cac91d6e52ff58af 100644
+--- a/build/src/platform/browser/environment.d.ts
++++ b/build/src/platform/browser/environment.d.ts
+@@ -1,5 +1,2 @@
+-export declare function getStringFromEnv(_: string): string | undefined;
+-export declare function getBooleanFromEnv(_: string): boolean | undefined;
+-export declare function getNumberFromEnv(_: string): number | undefined;
+-export declare function getStringListFromEnv(_: string): string[] | undefined;
+-//# sourceMappingURL=environment.d.ts.map
+\ No newline at end of file
++export declare function getEnv(): import("../../utils/environment").ENVIRONMENT;
++export declare function getEnvWithoutDefaults(): import("../../utils/environment").ENVIRONMENT;
+diff --git a/build/src/platform/browser/environment.js b/build/src/platform/browser/environment.js
+index e252ff9961d08775e463312ec580835687e80e2f..9367141d69f5829ca2d4ede75fde7bcf6f5b3077 100644
+--- a/build/src/platform/browser/environment.js
++++ b/build/src/platform/browser/environment.js
+@@ -1,24 +1,14 @@
+-"use strict";
+-/*
+- * Copyright The OpenTelemetry Authors
+- * SPDX-License-Identifier: Apache-2.0
+- */
++'use strict';
+ Object.defineProperty(exports, "__esModule", { value: true });
+-exports.getStringListFromEnv = exports.getNumberFromEnv = exports.getBooleanFromEnv = exports.getStringFromEnv = void 0;
+-function getStringFromEnv(_) {
+-    return undefined;
+-}
+-exports.getStringFromEnv = getStringFromEnv;
+-function getBooleanFromEnv(_) {
+-    return undefined;
+-}
+-exports.getBooleanFromEnv = getBooleanFromEnv;
+-function getNumberFromEnv(_) {
+-    return undefined;
+-}
+-exports.getNumberFromEnv = getNumberFromEnv;
+-function getStringListFromEnv(_) {
+-    return undefined;
+-}
+-exports.getStringListFromEnv = getStringListFromEnv;
+-//# sourceMappingURL=environment.js.map
+\ No newline at end of file
++exports.getEnvWithoutDefaults = exports.getEnv = void 0;
++const environment_1 = require("../../utils/environment");
++const globalThis_1 = require("../../common/globalThis");
++function getEnv() {
++    const globalEnv = (0, environment_1.parseEnvironment)(globalThis_1._globalThis);
++    return Object.assign({}, environment_1.DEFAULT_ENVIRONMENT, globalEnv);
++}
++exports.getEnv = getEnv;
++function getEnvWithoutDefaults() {
++    return (0, environment_1.parseEnvironment)(globalThis_1._globalThis);
++}
++exports.getEnvWithoutDefaults = getEnvWithoutDefaults;
+diff --git a/build/src/platform/browser/index.js b/build/src/platform/browser/index.js
+index 0bcfb31564ec285d79b5c32e2e74a5149e04c5c7..5169ff468e9cba4af3e7048dece28a1ae0c4e299 100644
+--- a/build/src/platform/browser/index.js
++++ b/build/src/platform/browser/index.js
+@@ -7,6 +7,8 @@ Object.defineProperty(exports, "__esModule", { value: true });
+ exports.otperformance = exports.SDK_INFO = exports._globalThis = exports.getStringListFromEnv = exports.getNumberFromEnv = exports.getBooleanFromEnv = exports.getStringFromEnv = void 0;
+ var environment_1 = require("./environment");
+ Object.defineProperty(exports, "getStringFromEnv", { enumerable: true, get: function () { return environment_1.getStringFromEnv; } });
++Object.defineProperty(exports, "getEnv", { enumerable: true, get: function () { return environment_1.getEnv; } });
++Object.defineProperty(exports, "getEnvWithoutDefaults", { enumerable: true, get: function () { return environment_1.getEnvWithoutDefaults; } });
+ Object.defineProperty(exports, "getBooleanFromEnv", { enumerable: true, get: function () { return environment_1.getBooleanFromEnv; } });
+ Object.defineProperty(exports, "getNumberFromEnv", { enumerable: true, get: function () { return environment_1.getNumberFromEnv; } });
+ Object.defineProperty(exports, "getStringListFromEnv", { enumerable: true, get: function () { return environment_1.getStringListFromEnv; } });
+diff --git a/build/src/platform/index.js b/build/src/platform/index.js
+index bf266c4ea04dee995238250fd17692552efe177b..48bbf711c06b91702371c4b0307a4d461bf59289 100644
+--- a/build/src/platform/index.js
++++ b/build/src/platform/index.js
+@@ -11,6 +11,8 @@ Object.defineProperty(exports, "_globalThis", { enumerable: true, get: function
+ Object.defineProperty(exports, "otperformance", { enumerable: true, get: function () { return node_1.otperformance; } });
+ Object.defineProperty(exports, "getBooleanFromEnv", { enumerable: true, get: function () { return node_1.getBooleanFromEnv; } });
+ Object.defineProperty(exports, "getStringFromEnv", { enumerable: true, get: function () { return node_1.getStringFromEnv; } });
++Object.defineProperty(exports, "getEnv", { enumerable: true, get: function () { return node_1.getEnv; } });
++Object.defineProperty(exports, "getEnvWithoutDefaults", { enumerable: true, get: function () { return node_1.getEnvWithoutDefaults; } });
+ Object.defineProperty(exports, "getNumberFromEnv", { enumerable: true, get: function () { return node_1.getNumberFromEnv; } });
+ Object.defineProperty(exports, "getStringListFromEnv", { enumerable: true, get: function () { return node_1.getStringListFromEnv; } });
+ //# sourceMappingURL=index.js.map
+\ No newline at end of file
+diff --git a/build/src/platform/node/environment.d.ts b/build/src/platform/node/environment.d.ts
+index d66635c3cf3930783260d9da3ee8a0956e0011c6..d25fbf6b168822471edba1c7cac91d6e52ff58af 100644
+--- a/build/src/platform/node/environment.d.ts
++++ b/build/src/platform/node/environment.d.ts
+@@ -1,40 +1,2 @@
+-/**
+- * Retrieves a number from an environment variable.
+- * - Returns `undefined` if the environment variable is empty, unset, contains only whitespace, or is not a number.
+- * - Returns a number in all other cases.
+- *
+- * @param {string} key - The name of the environment variable to retrieve.
+- * @returns {number | undefined} - The number value or `undefined`.
+- */
+-export declare function getNumberFromEnv(key: string): number | undefined;
+-/**
+- * Retrieves a string from an environment variable.
+- * - Returns `undefined` if the environment variable is empty, unset, or contains only whitespace.
+- *
+- * @param {string} key - The name of the environment variable to retrieve.
+- * @returns {string | undefined} - The string value or `undefined`.
+- */
+-export declare function getStringFromEnv(key: string): string | undefined;
+-/**
+- * Retrieves a boolean value from an environment variable.
+- * - Trims leading and trailing whitespace and ignores casing.
+- * - Returns `false` if the environment variable is empty, unset, or contains only whitespace.
+- * - Returns `false` for strings that cannot be mapped to a boolean.
+- *
+- * @param {string} key - The name of the environment variable to retrieve.
+- * @returns {boolean} - The boolean value or `false` if the environment variable is unset empty, unset, or contains only whitespace.
+- */
+-export declare function getBooleanFromEnv(key: string): boolean;
+-/**
+- * Retrieves a list of strings from an environment variable.
+- * - Uses ',' as the delimiter.
+- * - Trims leading and trailing whitespace from each entry.
+- * - Excludes empty entries.
+- * - Returns `undefined` if the environment variable is empty or contains only whitespace.
+- * - Returns an empty array if all entries are empty or whitespace.
+- *
+- * @param {string} key - The name of the environment variable to retrieve.
+- * @returns {string[] | undefined} - The list of strings or `undefined`.
+- */
+-export declare function getStringListFromEnv(key: string): string[] | undefined;
+-//# sourceMappingURL=environment.d.ts.map
+\ No newline at end of file
++export declare function getEnv(): import("../../utils/environment").ENVIRONMENT;
++export declare function getEnvWithoutDefaults(): import("../../utils/environment").ENVIRONMENT;
+diff --git a/build/src/platform/node/environment.js b/build/src/platform/node/environment.js
+index ab8b035726a1dd750babbf0c1c953b1548b4c115..3ae8671a82f54efec7beb018939291bea1f10791 100644
+--- a/build/src/platform/node/environment.js
++++ b/build/src/platform/node/environment.js
+@@ -1,93 +1,13 @@
+-"use strict";
+-/*
+- * Copyright The OpenTelemetry Authors
+- * SPDX-License-Identifier: Apache-2.0
+- */
++'use strict';
+ Object.defineProperty(exports, "__esModule", { value: true });
+-exports.getStringListFromEnv = exports.getBooleanFromEnv = exports.getStringFromEnv = exports.getNumberFromEnv = void 0;
+-const api_1 = require("@opentelemetry/api");
+-const util_1 = require("util");
+-/**
+- * Retrieves a number from an environment variable.
+- * - Returns `undefined` if the environment variable is empty, unset, contains only whitespace, or is not a number.
+- * - Returns a number in all other cases.
+- *
+- * @param {string} key - The name of the environment variable to retrieve.
+- * @returns {number | undefined} - The number value or `undefined`.
+- */
+-function getNumberFromEnv(key) {
+-    const raw = process.env[key];
+-    if (raw == null || raw.trim() === '') {
+-        return undefined;
+-    }
+-    const value = Number(raw);
+-    if (isNaN(value)) {
+-        api_1.diag.warn(`Unknown value ${(0, util_1.inspect)(raw)} for ${key}, expected a number, using defaults`);
+-        return undefined;
+-    }
+-    return value;
++exports.getEnvWithoutDefaults = exports.getEnv = void 0;
++const environment_1 = require("../../utils/environment");
++function getEnv() {
++    const processEnv = (0, environment_1.parseEnvironment)(process.env);
++    return Object.assign({}, environment_1.DEFAULT_ENVIRONMENT, processEnv);
+ }
+-exports.getNumberFromEnv = getNumberFromEnv;
+-/**
+- * Retrieves a string from an environment variable.
+- * - Returns `undefined` if the environment variable is empty, unset, or contains only whitespace.
+- *
+- * @param {string} key - The name of the environment variable to retrieve.
+- * @returns {string | undefined} - The string value or `undefined`.
+- */
+-function getStringFromEnv(key) {
+-    const raw = process.env[key];
+-    if (raw == null || raw.trim() === '') {
+-        return undefined;
+-    }
+-    return raw;
++exports.getEnv = getEnv;
++function getEnvWithoutDefaults() {
++    return (0, environment_1.parseEnvironment)(process.env);
+ }
+-exports.getStringFromEnv = getStringFromEnv;
+-/**
+- * Retrieves a boolean value from an environment variable.
+- * - Trims leading and trailing whitespace and ignores casing.
+- * - Returns `false` if the environment variable is empty, unset, or contains only whitespace.
+- * - Returns `false` for strings that cannot be mapped to a boolean.
+- *
+- * @param {string} key - The name of the environment variable to retrieve.
+- * @returns {boolean} - The boolean value or `false` if the environment variable is unset empty, unset, or contains only whitespace.
+- */
+-function getBooleanFromEnv(key) {
+-    const raw = process.env[key]?.trim().toLowerCase();
+-    if (raw == null || raw === '') {
+-        // NOTE: falling back to `false` instead of `undefined` as required by the specification.
+-        // If you have a use-case that requires `undefined`, consider using `getStringFromEnv()` and applying the necessary
+-        // normalizations in the consuming code.
+-        return false;
+-    }
+-    if (raw === 'true') {
+-        return true;
+-    }
+-    else if (raw === 'false') {
+-        return false;
+-    }
+-    else {
+-        api_1.diag.warn(`Unknown value ${(0, util_1.inspect)(raw)} for ${key}, expected 'true' or 'false', falling back to 'false' (default)`);
+-        return false;
+-    }
+-}
+-exports.getBooleanFromEnv = getBooleanFromEnv;
+-/**
+- * Retrieves a list of strings from an environment variable.
+- * - Uses ',' as the delimiter.
+- * - Trims leading and trailing whitespace from each entry.
+- * - Excludes empty entries.
+- * - Returns `undefined` if the environment variable is empty or contains only whitespace.
+- * - Returns an empty array if all entries are empty or whitespace.
+- *
+- * @param {string} key - The name of the environment variable to retrieve.
+- * @returns {string[] | undefined} - The list of strings or `undefined`.
+- */
+-function getStringListFromEnv(key) {
+-    return getStringFromEnv(key)
+-        ?.split(',')
+-        .map(v => v.trim())
+-        .filter(s => s !== '');
+-}
+-exports.getStringListFromEnv = getStringListFromEnv;
+-//# sourceMappingURL=environment.js.map
+\ No newline at end of file
++exports.getEnvWithoutDefaults = getEnvWithoutDefaults;
+diff --git a/build/src/platform/node/index.js b/build/src/platform/node/index.js
+index 0bcfb31564ec285d79b5c32e2e74a5149e04c5c7..5169ff468e9cba4af3e7048dece28a1ae0c4e299 100644
+--- a/build/src/platform/node/index.js
++++ b/build/src/platform/node/index.js
+@@ -7,6 +7,8 @@ Object.defineProperty(exports, "__esModule", { value: true });
+ exports.otperformance = exports.SDK_INFO = exports._globalThis = exports.getStringListFromEnv = exports.getNumberFromEnv = exports.getBooleanFromEnv = exports.getStringFromEnv = void 0;
+ var environment_1 = require("./environment");
+ Object.defineProperty(exports, "getStringFromEnv", { enumerable: true, get: function () { return environment_1.getStringFromEnv; } });
++Object.defineProperty(exports, "getEnv", { enumerable: true, get: function () { return environment_1.getEnv; } });
++Object.defineProperty(exports, "getEnvWithoutDefaults", { enumerable: true, get: function () { return environment_1.getEnvWithoutDefaults; } });
+ Object.defineProperty(exports, "getBooleanFromEnv", { enumerable: true, get: function () { return environment_1.getBooleanFromEnv; } });
+ Object.defineProperty(exports, "getNumberFromEnv", { enumerable: true, get: function () { return environment_1.getNumberFromEnv; } });
+ Object.defineProperty(exports, "getStringListFromEnv", { enumerable: true, get: function () { return environment_1.getStringListFromEnv; } });
+diff --git a/build/src/utils/environment.d.ts b/build/src/utils/environment.d.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..a1d0ed66d7c0d596d18e90856b9c9f7645aefbe5
+--- /dev/null
++++ b/build/src/utils/environment.d.ts
+@@ -0,0 +1,87 @@
++import { DiagLogLevel } from '@opentelemetry/api';
++/**
++ * Environment interface to define all names
++ */
++declare const ENVIRONMENT_BOOLEAN_KEYS: readonly ["OTEL_SDK_DISABLED"];
++declare type ENVIRONMENT_BOOLEANS = {
++    [K in (typeof ENVIRONMENT_BOOLEAN_KEYS)[number]]?: boolean;
++};
++declare const ENVIRONMENT_NUMBERS_KEYS: readonly ["OTEL_BSP_EXPORT_TIMEOUT", "OTEL_BSP_MAX_EXPORT_BATCH_SIZE", "OTEL_BSP_MAX_QUEUE_SIZE", "OTEL_BSP_SCHEDULE_DELAY", "OTEL_BLRP_EXPORT_TIMEOUT", "OTEL_BLRP_MAX_EXPORT_BATCH_SIZE", "OTEL_BLRP_MAX_QUEUE_SIZE", "OTEL_BLRP_SCHEDULE_DELAY", "OTEL_ATTRIBUTE_VALUE_LENGTH_LIMIT", "OTEL_ATTRIBUTE_COUNT_LIMIT", "OTEL_SPAN_ATTRIBUTE_VALUE_LENGTH_LIMIT", "OTEL_SPAN_ATTRIBUTE_COUNT_LIMIT", "OTEL_LOGRECORD_ATTRIBUTE_VALUE_LENGTH_LIMIT", "OTEL_LOGRECORD_ATTRIBUTE_COUNT_LIMIT", "OTEL_SPAN_EVENT_COUNT_LIMIT", "OTEL_SPAN_LINK_COUNT_LIMIT", "OTEL_SPAN_ATTRIBUTE_PER_EVENT_COUNT_LIMIT", "OTEL_SPAN_ATTRIBUTE_PER_LINK_COUNT_LIMIT", "OTEL_EXPORTER_OTLP_TIMEOUT", "OTEL_EXPORTER_OTLP_TRACES_TIMEOUT", "OTEL_EXPORTER_OTLP_METRICS_TIMEOUT", "OTEL_EXPORTER_OTLP_LOGS_TIMEOUT", "OTEL_EXPORTER_JAEGER_AGENT_PORT"];
++declare type ENVIRONMENT_NUMBERS = {
++    [K in (typeof ENVIRONMENT_NUMBERS_KEYS)[number]]?: number;
++};
++declare const ENVIRONMENT_LISTS_KEYS: readonly ["OTEL_NO_PATCH_MODULES", "OTEL_PROPAGATORS", "OTEL_SEMCONV_STABILITY_OPT_IN"];
++declare type ENVIRONMENT_LISTS = {
++    [K in (typeof ENVIRONMENT_LISTS_KEYS)[number]]?: string[];
++};
++export declare type ENVIRONMENT = {
++    CONTAINER_NAME?: string;
++    ECS_CONTAINER_METADATA_URI_V4?: string;
++    ECS_CONTAINER_METADATA_URI?: string;
++    HOSTNAME?: string;
++    KUBERNETES_SERVICE_HOST?: string;
++    NAMESPACE?: string;
++    OTEL_EXPORTER_JAEGER_AGENT_HOST?: string;
++    OTEL_EXPORTER_JAEGER_ENDPOINT?: string;
++    OTEL_EXPORTER_JAEGER_PASSWORD?: string;
++    OTEL_EXPORTER_JAEGER_USER?: string;
++    OTEL_EXPORTER_OTLP_ENDPOINT?: string;
++    OTEL_EXPORTER_OTLP_TRACES_ENDPOINT?: string;
++    OTEL_EXPORTER_OTLP_METRICS_ENDPOINT?: string;
++    OTEL_EXPORTER_OTLP_LOGS_ENDPOINT?: string;
++    OTEL_EXPORTER_OTLP_HEADERS?: string;
++    OTEL_EXPORTER_OTLP_TRACES_HEADERS?: string;
++    OTEL_EXPORTER_OTLP_METRICS_HEADERS?: string;
++    OTEL_EXPORTER_OTLP_LOGS_HEADERS?: string;
++    OTEL_EXPORTER_ZIPKIN_ENDPOINT?: string;
++    OTEL_LOG_LEVEL?: DiagLogLevel;
++    OTEL_RESOURCE_ATTRIBUTES?: string;
++    OTEL_SERVICE_NAME?: string;
++    OTEL_TRACES_EXPORTER?: string;
++    OTEL_TRACES_SAMPLER_ARG?: string;
++    OTEL_TRACES_SAMPLER?: string;
++    OTEL_LOGS_EXPORTER?: string;
++    OTEL_EXPORTER_OTLP_INSECURE?: string;
++    OTEL_EXPORTER_OTLP_TRACES_INSECURE?: string;
++    OTEL_EXPORTER_OTLP_METRICS_INSECURE?: string;
++    OTEL_EXPORTER_OTLP_LOGS_INSECURE?: string;
++    OTEL_EXPORTER_OTLP_CERTIFICATE?: string;
++    OTEL_EXPORTER_OTLP_TRACES_CERTIFICATE?: string;
++    OTEL_EXPORTER_OTLP_METRICS_CERTIFICATE?: string;
++    OTEL_EXPORTER_OTLP_LOGS_CERTIFICATE?: string;
++    OTEL_EXPORTER_OTLP_COMPRESSION?: string;
++    OTEL_EXPORTER_OTLP_TRACES_COMPRESSION?: string;
++    OTEL_EXPORTER_OTLP_METRICS_COMPRESSION?: string;
++    OTEL_EXPORTER_OTLP_LOGS_COMPRESSION?: string;
++    OTEL_EXPORTER_OTLP_CLIENT_KEY?: string;
++    OTEL_EXPORTER_OTLP_TRACES_CLIENT_KEY?: string;
++    OTEL_EXPORTER_OTLP_METRICS_CLIENT_KEY?: string;
++    OTEL_EXPORTER_OTLP_LOGS_CLIENT_KEY?: string;
++    OTEL_EXPORTER_OTLP_CLIENT_CERTIFICATE?: string;
++    OTEL_EXPORTER_OTLP_TRACES_CLIENT_CERTIFICATE?: string;
++    OTEL_EXPORTER_OTLP_METRICS_CLIENT_CERTIFICATE?: string;
++    OTEL_EXPORTER_OTLP_LOGS_CLIENT_CERTIFICATE?: string;
++    OTEL_EXPORTER_OTLP_PROTOCOL?: string;
++    OTEL_EXPORTER_OTLP_TRACES_PROTOCOL?: string;
++    OTEL_EXPORTER_OTLP_METRICS_PROTOCOL?: string;
++    OTEL_EXPORTER_OTLP_LOGS_PROTOCOL?: string;
++    OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE?: string;
++} & ENVIRONMENT_BOOLEANS & ENVIRONMENT_NUMBERS & ENVIRONMENT_LISTS;
++export declare type RAW_ENVIRONMENT = {
++    [key: string]: string | number | undefined | string[];
++};
++export declare const DEFAULT_ATTRIBUTE_VALUE_LENGTH_LIMIT: number;
++export declare const DEFAULT_ATTRIBUTE_COUNT_LIMIT = 128;
++export declare const DEFAULT_SPAN_ATTRIBUTE_PER_EVENT_COUNT_LIMIT = 128;
++export declare const DEFAULT_SPAN_ATTRIBUTE_PER_LINK_COUNT_LIMIT = 128;
++/**
++ * Default environment variables
++ */
++export declare const DEFAULT_ENVIRONMENT: Required<ENVIRONMENT>;
++/**
++ * Parses environment values
++ * @param values
++ */
++export declare function parseEnvironment(values: RAW_ENVIRONMENT): ENVIRONMENT;
++export {};
++//# sourceMappingURL=environment.d.ts.map
+\ No newline at end of file
+diff --git a/build/src/utils/environment.js b/build/src/utils/environment.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..4084e0d3eddd0d262515421a994565faaed65357
+--- /dev/null
++++ b/build/src/utils/environment.js
+@@ -0,0 +1,260 @@
++"use strict";
++/*
++ * Copyright The OpenTelemetry Authors
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      https://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++Object.defineProperty(exports, "__esModule", { value: true });
++exports.parseEnvironment = exports.DEFAULT_ENVIRONMENT = exports.DEFAULT_SPAN_ATTRIBUTE_PER_LINK_COUNT_LIMIT = exports.DEFAULT_SPAN_ATTRIBUTE_PER_EVENT_COUNT_LIMIT = exports.DEFAULT_ATTRIBUTE_COUNT_LIMIT = exports.DEFAULT_ATTRIBUTE_VALUE_LENGTH_LIMIT = void 0;
++const api_1 = require("@opentelemetry/api");
++const sampling_1 = require("./sampling");
++const DEFAULT_LIST_SEPARATOR = ',';
++/**
++ * Environment interface to define all names
++ */
++const ENVIRONMENT_BOOLEAN_KEYS = ['OTEL_SDK_DISABLED'];
++function isEnvVarABoolean(key) {
++    return (ENVIRONMENT_BOOLEAN_KEYS.indexOf(key) > -1);
++}
++const ENVIRONMENT_NUMBERS_KEYS = [
++    'OTEL_BSP_EXPORT_TIMEOUT',
++    'OTEL_BSP_MAX_EXPORT_BATCH_SIZE',
++    'OTEL_BSP_MAX_QUEUE_SIZE',
++    'OTEL_BSP_SCHEDULE_DELAY',
++    'OTEL_BLRP_EXPORT_TIMEOUT',
++    'OTEL_BLRP_MAX_EXPORT_BATCH_SIZE',
++    'OTEL_BLRP_MAX_QUEUE_SIZE',
++    'OTEL_BLRP_SCHEDULE_DELAY',
++    'OTEL_ATTRIBUTE_VALUE_LENGTH_LIMIT',
++    'OTEL_ATTRIBUTE_COUNT_LIMIT',
++    'OTEL_SPAN_ATTRIBUTE_VALUE_LENGTH_LIMIT',
++    'OTEL_SPAN_ATTRIBUTE_COUNT_LIMIT',
++    'OTEL_LOGRECORD_ATTRIBUTE_VALUE_LENGTH_LIMIT',
++    'OTEL_LOGRECORD_ATTRIBUTE_COUNT_LIMIT',
++    'OTEL_SPAN_EVENT_COUNT_LIMIT',
++    'OTEL_SPAN_LINK_COUNT_LIMIT',
++    'OTEL_SPAN_ATTRIBUTE_PER_EVENT_COUNT_LIMIT',
++    'OTEL_SPAN_ATTRIBUTE_PER_LINK_COUNT_LIMIT',
++    'OTEL_EXPORTER_OTLP_TIMEOUT',
++    'OTEL_EXPORTER_OTLP_TRACES_TIMEOUT',
++    'OTEL_EXPORTER_OTLP_METRICS_TIMEOUT',
++    'OTEL_EXPORTER_OTLP_LOGS_TIMEOUT',
++    'OTEL_EXPORTER_JAEGER_AGENT_PORT',
++];
++function isEnvVarANumber(key) {
++    return (ENVIRONMENT_NUMBERS_KEYS.indexOf(key) > -1);
++}
++const ENVIRONMENT_LISTS_KEYS = [
++    'OTEL_NO_PATCH_MODULES',
++    'OTEL_PROPAGATORS',
++    'OTEL_SEMCONV_STABILITY_OPT_IN',
++];
++function isEnvVarAList(key) {
++    return ENVIRONMENT_LISTS_KEYS.indexOf(key) > -1;
++}
++exports.DEFAULT_ATTRIBUTE_VALUE_LENGTH_LIMIT = Infinity;
++exports.DEFAULT_ATTRIBUTE_COUNT_LIMIT = 128;
++exports.DEFAULT_SPAN_ATTRIBUTE_PER_EVENT_COUNT_LIMIT = 128;
++exports.DEFAULT_SPAN_ATTRIBUTE_PER_LINK_COUNT_LIMIT = 128;
++/**
++ * Default environment variables
++ */
++exports.DEFAULT_ENVIRONMENT = {
++    OTEL_SDK_DISABLED: false,
++    CONTAINER_NAME: '',
++    ECS_CONTAINER_METADATA_URI_V4: '',
++    ECS_CONTAINER_METADATA_URI: '',
++    HOSTNAME: '',
++    KUBERNETES_SERVICE_HOST: '',
++    NAMESPACE: '',
++    OTEL_BSP_EXPORT_TIMEOUT: 30000,
++    OTEL_BSP_MAX_EXPORT_BATCH_SIZE: 512,
++    OTEL_BSP_MAX_QUEUE_SIZE: 2048,
++    OTEL_BSP_SCHEDULE_DELAY: 5000,
++    OTEL_BLRP_EXPORT_TIMEOUT: 30000,
++    OTEL_BLRP_MAX_EXPORT_BATCH_SIZE: 512,
++    OTEL_BLRP_MAX_QUEUE_SIZE: 2048,
++    OTEL_BLRP_SCHEDULE_DELAY: 5000,
++    OTEL_EXPORTER_JAEGER_AGENT_HOST: '',
++    OTEL_EXPORTER_JAEGER_AGENT_PORT: 6832,
++    OTEL_EXPORTER_JAEGER_ENDPOINT: '',
++    OTEL_EXPORTER_JAEGER_PASSWORD: '',
++    OTEL_EXPORTER_JAEGER_USER: '',
++    OTEL_EXPORTER_OTLP_ENDPOINT: '',
++    OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: '',
++    OTEL_EXPORTER_OTLP_METRICS_ENDPOINT: '',
++    OTEL_EXPORTER_OTLP_LOGS_ENDPOINT: '',
++    OTEL_EXPORTER_OTLP_HEADERS: '',
++    OTEL_EXPORTER_OTLP_TRACES_HEADERS: '',
++    OTEL_EXPORTER_OTLP_METRICS_HEADERS: '',
++    OTEL_EXPORTER_OTLP_LOGS_HEADERS: '',
++    OTEL_EXPORTER_OTLP_TIMEOUT: 10000,
++    OTEL_EXPORTER_OTLP_TRACES_TIMEOUT: 10000,
++    OTEL_EXPORTER_OTLP_METRICS_TIMEOUT: 10000,
++    OTEL_EXPORTER_OTLP_LOGS_TIMEOUT: 10000,
++    OTEL_EXPORTER_ZIPKIN_ENDPOINT: 'http://localhost:9411/api/v2/spans',
++    OTEL_LOG_LEVEL: api_1.DiagLogLevel.INFO,
++    OTEL_NO_PATCH_MODULES: [],
++    OTEL_PROPAGATORS: ['tracecontext', 'baggage'],
++    OTEL_RESOURCE_ATTRIBUTES: '',
++    OTEL_SERVICE_NAME: '',
++    OTEL_ATTRIBUTE_VALUE_LENGTH_LIMIT: exports.DEFAULT_ATTRIBUTE_VALUE_LENGTH_LIMIT,
++    OTEL_ATTRIBUTE_COUNT_LIMIT: exports.DEFAULT_ATTRIBUTE_COUNT_LIMIT,
++    OTEL_SPAN_ATTRIBUTE_VALUE_LENGTH_LIMIT: exports.DEFAULT_ATTRIBUTE_VALUE_LENGTH_LIMIT,
++    OTEL_SPAN_ATTRIBUTE_COUNT_LIMIT: exports.DEFAULT_ATTRIBUTE_COUNT_LIMIT,
++    OTEL_LOGRECORD_ATTRIBUTE_VALUE_LENGTH_LIMIT: exports.DEFAULT_ATTRIBUTE_VALUE_LENGTH_LIMIT,
++    OTEL_LOGRECORD_ATTRIBUTE_COUNT_LIMIT: exports.DEFAULT_ATTRIBUTE_COUNT_LIMIT,
++    OTEL_SPAN_EVENT_COUNT_LIMIT: 128,
++    OTEL_SPAN_LINK_COUNT_LIMIT: 128,
++    OTEL_SPAN_ATTRIBUTE_PER_EVENT_COUNT_LIMIT: exports.DEFAULT_SPAN_ATTRIBUTE_PER_EVENT_COUNT_LIMIT,
++    OTEL_SPAN_ATTRIBUTE_PER_LINK_COUNT_LIMIT: exports.DEFAULT_SPAN_ATTRIBUTE_PER_LINK_COUNT_LIMIT,
++    OTEL_TRACES_EXPORTER: '',
++    OTEL_TRACES_SAMPLER: sampling_1.TracesSamplerValues.ParentBasedAlwaysOn,
++    OTEL_TRACES_SAMPLER_ARG: '',
++    OTEL_LOGS_EXPORTER: '',
++    OTEL_EXPORTER_OTLP_INSECURE: '',
++    OTEL_EXPORTER_OTLP_TRACES_INSECURE: '',
++    OTEL_EXPORTER_OTLP_METRICS_INSECURE: '',
++    OTEL_EXPORTER_OTLP_LOGS_INSECURE: '',
++    OTEL_EXPORTER_OTLP_CERTIFICATE: '',
++    OTEL_EXPORTER_OTLP_TRACES_CERTIFICATE: '',
++    OTEL_EXPORTER_OTLP_METRICS_CERTIFICATE: '',
++    OTEL_EXPORTER_OTLP_LOGS_CERTIFICATE: '',
++    OTEL_EXPORTER_OTLP_COMPRESSION: '',
++    OTEL_EXPORTER_OTLP_TRACES_COMPRESSION: '',
++    OTEL_EXPORTER_OTLP_METRICS_COMPRESSION: '',
++    OTEL_EXPORTER_OTLP_LOGS_COMPRESSION: '',
++    OTEL_EXPORTER_OTLP_CLIENT_KEY: '',
++    OTEL_EXPORTER_OTLP_TRACES_CLIENT_KEY: '',
++    OTEL_EXPORTER_OTLP_METRICS_CLIENT_KEY: '',
++    OTEL_EXPORTER_OTLP_LOGS_CLIENT_KEY: '',
++    OTEL_EXPORTER_OTLP_CLIENT_CERTIFICATE: '',
++    OTEL_EXPORTER_OTLP_TRACES_CLIENT_CERTIFICATE: '',
++    OTEL_EXPORTER_OTLP_METRICS_CLIENT_CERTIFICATE: '',
++    OTEL_EXPORTER_OTLP_LOGS_CLIENT_CERTIFICATE: '',
++    OTEL_EXPORTER_OTLP_PROTOCOL: 'http/protobuf',
++    OTEL_EXPORTER_OTLP_TRACES_PROTOCOL: 'http/protobuf',
++    OTEL_EXPORTER_OTLP_METRICS_PROTOCOL: 'http/protobuf',
++    OTEL_EXPORTER_OTLP_LOGS_PROTOCOL: 'http/protobuf',
++    OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE: 'cumulative',
++    OTEL_SEMCONV_STABILITY_OPT_IN: [],
++};
++/**
++ * @param key
++ * @param environment
++ * @param values
++ */
++function parseBoolean(key, environment, values) {
++    if (typeof values[key] === 'undefined') {
++        return;
++    }
++    const value = String(values[key]);
++    // support case-insensitive "true"
++    environment[key] = value.toLowerCase() === 'true';
++}
++/**
++ * Parses a variable as number with number validation
++ * @param name
++ * @param environment
++ * @param values
++ * @param min
++ * @param max
++ */
++function parseNumber(name, environment, values, min = -Infinity, max = Infinity) {
++    if (typeof values[name] !== 'undefined') {
++        const value = Number(values[name]);
++        if (!isNaN(value)) {
++            if (value < min) {
++                environment[name] = min;
++            }
++            else if (value > max) {
++                environment[name] = max;
++            }
++            else {
++                environment[name] = value;
++            }
++        }
++    }
++}
++/**
++ * Parses list-like strings from input into output.
++ * @param name
++ * @param environment
++ * @param values
++ * @param separator
++ */
++function parseStringList(name, output, input, separator = DEFAULT_LIST_SEPARATOR) {
++    const givenValue = input[name];
++    if (typeof givenValue === 'string') {
++        output[name] = givenValue.split(separator).map(v => v.trim());
++    }
++}
++// The support string -> DiagLogLevel mappings
++const logLevelMap = {
++    ALL: api_1.DiagLogLevel.ALL,
++    VERBOSE: api_1.DiagLogLevel.VERBOSE,
++    DEBUG: api_1.DiagLogLevel.DEBUG,
++    INFO: api_1.DiagLogLevel.INFO,
++    WARN: api_1.DiagLogLevel.WARN,
++    ERROR: api_1.DiagLogLevel.ERROR,
++    NONE: api_1.DiagLogLevel.NONE,
++};
++/**
++ * Environmentally sets log level if valid log level string is provided
++ * @param key
++ * @param environment
++ * @param values
++ */
++function setLogLevelFromEnv(key, environment, values) {
++    const value = values[key];
++    if (typeof value === 'string') {
++        const theLevel = logLevelMap[value.toUpperCase()];
++        if (theLevel != null) {
++            environment[key] = theLevel;
++        }
++    }
++}
++/**
++ * Parses environment values
++ * @param values
++ */
++function parseEnvironment(values) {
++    const environment = {};
++    for (const env in exports.DEFAULT_ENVIRONMENT) {
++        const key = env;
++        switch (key) {
++            case 'OTEL_LOG_LEVEL':
++                setLogLevelFromEnv(key, environment, values);
++                break;
++            default:
++                if (isEnvVarABoolean(key)) {
++                    parseBoolean(key, environment, values);
++                }
++                else if (isEnvVarANumber(key)) {
++                    parseNumber(key, environment, values);
++                }
++                else if (isEnvVarAList(key)) {
++                    parseStringList(key, environment, values);
++                }
++                else {
++                    const value = values[key];
++                    if (typeof value !== 'undefined' && value !== null) {
++                        environment[key] = String(value);
++                    }
++                }
++        }
++    }
++    return environment;
++}
++exports.parseEnvironment = parseEnvironment;
++//# sourceMappingURL=environment.js.map
+\ No newline at end of file
+diff --git a/build/src/utils/sampling.d.ts b/build/src/utils/sampling.d.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..aad00d6d34aad3df365e01f556fbb7612af82619
+--- /dev/null
++++ b/build/src/utils/sampling.d.ts
+@@ -0,0 +1,9 @@
++export declare enum TracesSamplerValues {
++    AlwaysOff = "always_off",
++    AlwaysOn = "always_on",
++    ParentBasedAlwaysOff = "parentbased_always_off",
++    ParentBasedAlwaysOn = "parentbased_always_on",
++    ParentBasedTraceIdRatio = "parentbased_traceidratio",
++    TraceIdRatio = "traceidratio"
++}
++//# sourceMappingURL=sampling.d.ts.map
+\ No newline at end of file
+diff --git a/build/src/utils/sampling.js b/build/src/utils/sampling.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..7e7258e2a8b135cd235a55a7b836c3f93b0d9566
+--- /dev/null
++++ b/build/src/utils/sampling.js
+@@ -0,0 +1,28 @@
++"use strict";
++/*
++ * Copyright The OpenTelemetry Authors
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      https://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++Object.defineProperty(exports, "__esModule", { value: true });
++exports.TracesSamplerValues = void 0;
++var TracesSamplerValues;
++(function (TracesSamplerValues) {
++    TracesSamplerValues["AlwaysOff"] = "always_off";
++    TracesSamplerValues["AlwaysOn"] = "always_on";
++    TracesSamplerValues["ParentBasedAlwaysOff"] = "parentbased_always_off";
++    TracesSamplerValues["ParentBasedAlwaysOn"] = "parentbased_always_on";
++    TracesSamplerValues["ParentBasedTraceIdRatio"] = "parentbased_traceidratio";
++    TracesSamplerValues["TraceIdRatio"] = "traceidratio";
++})(TracesSamplerValues = exports.TracesSamplerValues || (exports.TracesSamplerValues = {}));
++//# sourceMappingURL=sampling.js.map
