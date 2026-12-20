@@ -20,4 +20,7 @@ export class UserNotification {
 
   @Field(() => String)
   createdAt!: string;
+
+  @Field()
+  update!: boolean;
 }

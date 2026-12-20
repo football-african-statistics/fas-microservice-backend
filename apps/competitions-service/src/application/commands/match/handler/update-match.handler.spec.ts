@@ -10,6 +10,7 @@ import { EventBusService } from '@fas/shared';
 import { StandingsService } from '@application/services/standings.service';
 import { BracketAdvancementService } from '@application/services/bracket-advancement.service';
 import { HybridService } from '@application/services/hybrid.service';
+import { MatchEventNotificationPublisher } from '@application/services/match-event-notification.publisher';
 
 describe('UpdateMatchHandler', () => {
   let handler: UpdateMatchHandler;
@@ -20,8 +21,13 @@ describe('UpdateMatchHandler', () => {
   let bracket: any;
   let hybrid: any;
   let eventBus: any;
+  let goalNotifications: any;
 
   beforeEach(async () => {
+    goalNotifications = {
+      publishGoal: jest.fn().mockResolvedValue(undefined),
+      publishResult: jest.fn().mockResolvedValue(undefined),
+    };
     repo = { findOne: jest.fn(), preload: jest.fn(), save: jest.fn((e) => Promise.resolve(e)) };
     fixtureRepo = { findOne: jest.fn() };
     stageRepo = { findOne: jest.fn() };
@@ -43,6 +49,7 @@ describe('UpdateMatchHandler', () => {
         { provide: BracketAdvancementService, useValue: bracket },
         { provide: HybridService, useValue: hybrid },
         { provide: EventBusService, useValue: eventBus },
+        { provide: MatchEventNotificationPublisher, useValue: goalNotifications },
       ],
     }).compile();
 
@@ -115,6 +122,64 @@ describe('UpdateMatchHandler', () => {
     expect(standings.recalculate).toHaveBeenCalledWith('st-1');
     // A correction is not a new result announcement.
     expect(eventBus.publish).not.toHaveBeenCalled();
+  });
+
+  it('updates the final-result notification when a finished score is corrected', async () => {
+    repo.findOne.mockResolvedValue({
+      id: 'm-1',
+      status: 'FINISHED',
+      fixtureId: 'f-1',
+      homeScore: 1,
+      awayScore: 0,
+    });
+    repo.preload.mockResolvedValue({
+      id: 'm-1',
+      status: 'FINISHED',
+      fixtureId: 'f-1',
+      homeScore: 1,
+      awayScore: 1,
+    });
+    fixtureRepo.findOne.mockResolvedValue({ id: 'f-1', stageId: 'st-1' });
+
+    await handler.execute(
+      new UpdateMatchCommand({ id: 'm-1', status: 'FINISHED', awayScore: 1 } as any),
+    );
+
+    expect(goalNotifications.publishResult).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'm-1', awayScore: 1 }),
+      'corrected',
+    );
+    // The original match.finished event must not be re-published.
+    expect(eventBus.publish).not.toHaveBeenCalledWith(
+      'match.finished',
+      expect.anything(),
+      expect.anything(),
+    );
+  });
+
+  it('cancels the final-result notification when a finished match is reopened', async () => {
+    repo.findOne.mockResolvedValue({
+      id: 'm-1',
+      status: 'FINISHED',
+      fixtureId: 'f-1',
+      homeScore: 1,
+      awayScore: 0,
+    });
+    repo.preload.mockResolvedValue({
+      id: 'm-1',
+      status: 'LIVE',
+      fixtureId: 'f-1',
+      homeScore: 1,
+      awayScore: 0,
+    });
+    fixtureRepo.findOne.mockResolvedValue({ id: 'f-1', stageId: 'st-1' });
+
+    await handler.execute(new UpdateMatchCommand({ id: 'm-1', status: 'LIVE' } as any));
+
+    expect(goalNotifications.publishResult).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'm-1' }),
+      'cancelled',
+    );
   });
 
   it('recalculates both stages when a finished match is moved to another stage', async () => {

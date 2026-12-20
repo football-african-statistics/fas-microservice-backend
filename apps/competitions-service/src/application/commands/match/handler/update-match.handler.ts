@@ -10,6 +10,7 @@ import { EventBusService, EVENTS, MatchFinishedPayload } from '@fas/shared';
 import { StandingsService } from '@application/services/standings.service';
 import { BracketAdvancementService } from '@application/services/bracket-advancement.service';
 import { HybridService } from '@application/services/hybrid.service';
+import { MatchEventNotificationPublisher } from '@application/services/match-event-notification.publisher';
 
 @CommandHandler(UpdateMatchCommand)
 export class UpdateMatchHandler implements ICommandHandler<UpdateMatchCommand> {
@@ -24,6 +25,7 @@ export class UpdateMatchHandler implements ICommandHandler<UpdateMatchCommand> {
     private readonly bracketAdvancement: BracketAdvancementService,
     private readonly hybrid: HybridService,
     private readonly eventBus: EventBusService,
+    private readonly goalNotifications: MatchEventNotificationPublisher,
   ) {}
 
   async execute(command: UpdateMatchCommand) {
@@ -104,6 +106,14 @@ export class UpdateMatchHandler implements ICommandHandler<UpdateMatchCommand> {
           payload as unknown as Record<string, unknown>,
           'competitions-service',
         );
+      } else if (
+        previous.status === 'FINISHED' &&
+        saved.status === 'FINISHED' &&
+        (previous.homeScore !== saved.homeScore || previous.awayScore !== saved.awayScore)
+      ) {
+        await this.goalNotifications.publishResult(saved, 'corrected').catch(() => undefined);
+      } else if (previous.status === 'FINISHED' && saved.status !== 'FINISHED') {
+        await this.goalNotifications.publishResult(saved, 'cancelled').catch(() => undefined);
       }
     }
 

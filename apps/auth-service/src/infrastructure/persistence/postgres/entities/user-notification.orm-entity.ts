@@ -1,6 +1,5 @@
+import { UserNotificationType } from '@domain/types/user-notification.type';
 import { Column, CreateDateColumn, Entity, Index, PrimaryGeneratedColumn } from 'typeorm';
-
-export type UserNotificationType = 'GOAL' | 'RESULT';
 
 /** Durable in-app notification delivered to a single user (FP-71). */
 @Entity('user_notifications')
@@ -16,7 +15,7 @@ export class UserNotificationOrmEntity {
   @Column({ name: 'event_id', length: 160 })
   eventId!: string;
 
-  @Column({ name: 'notification_type', length: 20 })
+  @Column({ name: 'notification_type', type: 'varchar', length: 20 })
   type!: UserNotificationType;
 
   @Column({ length: 120 })

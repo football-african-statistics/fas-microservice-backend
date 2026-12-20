@@ -13,6 +13,8 @@ export interface SportsNotificationPayload {
   teamIds?: string[];
   playerId?: string;
   occurredAt: string;
+  /** Replace an existing notification with the same event id. */
+  update?: boolean;
 }
 
 /** Calls auth-service's internal fan-out endpoint (source of preferences/users). */

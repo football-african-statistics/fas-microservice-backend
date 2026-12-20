@@ -27,6 +27,7 @@ import { STANDINGS_NOTIFIER } from '@domain/ports/standings-notifier.interface';
 import { StandingsNotifierGrpcAdapter } from '@infrastructure/adapters/standings-notifier.grpc.adapter';
 import { CompetitionsScopeResolver } from '@infrastructure/authz/competitions-scope.resolver';
 import { StandingsCacheService } from '@infrastructure/cache/standings-cache.service';
+import { MatchEventNotificationPublisher } from '@application/services/match-event-notification.publisher';
 
 @Module({
   imports: [
@@ -60,6 +61,7 @@ import { StandingsCacheService } from '@infrastructure/cache/standings-cache.ser
     StatsRecalcWorker,
     CompetitionsScopeResolver,
     StandingsCacheService,
+    MatchEventNotificationPublisher,
   ],
 })
 export class AppModule {}

@@ -2,11 +2,9 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { IsNull, Repository } from 'typeorm';
 import { NotificationPreferenceOrmEntity } from '@infrastructure/persistence/postgres/entities/notification-preference.orm-entity';
-import {
-  UserNotificationOrmEntity,
-  UserNotificationType,
-} from '@infrastructure/persistence/postgres/entities/user-notification.orm-entity';
+import { UserNotificationOrmEntity } from '@infrastructure/persistence/postgres/entities/user-notification.orm-entity';
 import { UserOrmEntity } from '@infrastructure/persistence/postgres/entities/user.orm-entity';
+import { UserNotificationType } from '@domain/types/user-notification.type';
 
 export interface NotificationPreferencesInput {
   goalsEnabled?: boolean;
@@ -29,6 +27,8 @@ export interface SportsNotificationPayload {
   teamIds?: string[];
   playerId?: string;
   occurredAt: string;
+  /** When true, replace the existing notification with this event id. */
+  update?: boolean;
 }
 
 export interface NotificationFanoutResult {
@@ -127,23 +127,73 @@ export class NotificationService {
       const user = userById.get(preference.userId);
       if (!user || !this.matches(preference, payload)) continue;
 
-      const notification = this.notificationRepo.create({
-        userId: preference.userId,
-        eventId: payload.eventId,
-        type: payload.type,
-        title: payload.title,
-        body: payload.body,
-        data: {
-          competitionId: payload.competitionId,
-          stageId: payload.stageId,
-          matchId: payload.matchId,
-          teamId: payload.teamId,
-          teamIds: payload.teamIds,
-          playerId: payload.playerId,
-          occurredAt: payload.occurredAt,
-        },
-      });
       try {
+        if (payload.update) {
+          const existing = await this.notificationRepo.findOne({
+            where: { userId: preference.userId, eventId: payload.eventId },
+          });
+          if (!existing) {
+            // The corrected entity changed to a different recipient (e.g. the
+            // goal was reassigned to another player/team). Create the
+            // notification for this newly matching user instead of dropping
+            // the update as if it were a retry.
+            const created = this.notificationRepo.create({
+              userId: preference.userId,
+              eventId: payload.eventId,
+              type: payload.type,
+              title: payload.title,
+              body: payload.body,
+              data: {
+                competitionId: payload.competitionId,
+                stageId: payload.stageId,
+                matchId: payload.matchId,
+                teamId: payload.teamId,
+                teamIds: payload.teamIds,
+                playerId: payload.playerId,
+                occurredAt: payload.occurredAt,
+              },
+            });
+            await this.notificationRepo.save(created);
+            recipients.push(user.cognitoSub);
+            continue;
+          }
+          await this.notificationRepo.update(
+            { id: existing.id },
+            {
+              type: payload.type,
+              title: payload.title,
+              body: payload.body,
+              data: {
+                competitionId: payload.competitionId,
+                stageId: payload.stageId,
+                matchId: payload.matchId,
+                teamId: payload.teamId,
+                teamIds: payload.teamIds,
+                playerId: payload.playerId,
+                occurredAt: payload.occurredAt,
+              },
+            },
+          );
+          recipients.push(user.cognitoSub);
+          continue;
+        }
+
+        const notification = this.notificationRepo.create({
+          userId: preference.userId,
+          eventId: payload.eventId,
+          type: payload.type,
+          title: payload.title,
+          body: payload.body,
+          data: {
+            competitionId: payload.competitionId,
+            stageId: payload.stageId,
+            matchId: payload.matchId,
+            teamId: payload.teamId,
+            teamIds: payload.teamIds,
+            playerId: payload.playerId,
+            occurredAt: payload.occurredAt,
+          },
+        });
         await this.notificationRepo.save(notification);
         recipients.push(user.cognitoSub);
       } catch (error: any) {

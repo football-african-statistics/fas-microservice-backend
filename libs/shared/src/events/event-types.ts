@@ -9,7 +9,11 @@ export const EVENTS = {
   // Sports domain events (emitted by competitions-service) that other services
   // react to — e.g. news-service auto-drafts an article from them.
   MATCH_FINISHED: 'match.finished',
+  MATCH_RESULT_CORRECTED: 'match.result-corrected',
+  MATCH_RESULT_CANCELLED: 'match.result-cancelled',
   GOAL_SCORED: 'goal.scored',
+  GOAL_CORRECTED: 'goal.corrected',
+  GOAL_CANCELLED: 'goal.cancelled',
 } as const;
 
 export type AuditOutcome = 'SUCCESS' | 'DENIED' | 'ERROR';
@@ -62,6 +66,9 @@ export interface GoalScoredPayload {
   competitionId?: string;
   competitionName?: string;
   stageId?: string;
+  /** Set for correction/cancellation so the client can update the item. */
+  notificationTitle?: string;
+  notificationBody?: string;
 }
 
 export interface IngestionApprovedPayload {

@@ -2,11 +2,7 @@ import { UseGuards } from '@nestjs/common';
 import { Args, ID, Int, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { CurrentUser, JwtAuthGuard } from '@fas/shared';
 import { NotificationService } from '@application/services/notification.service';
-import {
-  MyNotificationsType,
-  NotificationPreferencesType,
-  UserNotificationType,
-} from '../types/notification.type';
+import { MyNotificationsType, NotificationPreferencesType } from '../types/notification.type';
 import { UpdateNotificationPreferencesInput } from '../inputs/update-notification-preferences.input';
 
 interface Actor {

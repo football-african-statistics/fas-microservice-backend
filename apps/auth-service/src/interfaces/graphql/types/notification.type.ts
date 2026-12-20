@@ -1,6 +1,11 @@
-import { Field, ID, Int, ObjectType } from '@nestjs/graphql';
+import { Field, ID, Int, ObjectType, registerEnumType } from '@nestjs/graphql';
 import GraphQLJSON from 'graphql-type-json';
-import type { UserNotificationType as NotificationKind } from '@infrastructure/persistence/postgres/entities/user-notification.orm-entity';
+import { UserNotificationKind, UserNotificationType } from '@domain/types/user-notification.type';
+
+registerEnumType(UserNotificationKind, {
+  name: 'UserNotificationKind',
+  description: 'Sports in-app notification kind',
+});
 
 @ObjectType({ description: 'Delivery preferences for in-app sports notifications' })
 export class NotificationPreferencesType {
@@ -21,12 +26,12 @@ export class NotificationPreferencesType {
 }
 
 @ObjectType({ description: 'In-app notification stored for the current user' })
-export class UserNotificationType {
+export class UserNotificationInfoType {
   @Field(() => ID)
   id!: string;
 
-  @Field()
-  type!: NotificationKind;
+  @Field(() => UserNotificationKind)
+  type!: UserNotificationType;
 
   @Field()
   title!: string;
@@ -49,8 +54,8 @@ export class UserNotificationType {
 
 @ObjectType({ description: 'Paginated in-app notifications' })
 export class MyNotificationsType {
-  @Field(() => [UserNotificationType])
-  items!: UserNotificationType[];
+  @Field(() => [UserNotificationInfoType])
+  items!: UserNotificationInfoType[];
 
   @Field(() => Int)
   unreadCount!: number;

@@ -19,6 +19,7 @@ describe('NotificationService', () => {
   };
   const notificationRepo = {
     find: jest.fn(),
+    findOne: jest.fn(),
     count: jest.fn(),
     update: jest.fn(),
     delete: jest.fn(),
@@ -39,6 +40,7 @@ describe('NotificationService', () => {
     preferenceRepo.save
       .mockReset()
       .mockImplementation(async (value) => ({ id: 'pref-1', ...value }));
+    notificationRepo.findOne.mockReset().mockResolvedValue(null);
     notificationRepo.count.mockReset().mockResolvedValue(1);
     notificationRepo.update.mockReset().mockResolvedValue({ affected: 1 });
     notificationRepo.save
@@ -145,6 +147,58 @@ describe('NotificationService', () => {
       occurredAt: new Date().toISOString(),
     });
     expect(result.delivered).toBe(0);
+  });
+
+  it('updates an existing notification without duplicating unread state', async () => {
+    notificationRepo.findOne.mockResolvedValue({
+      id: 'n-existing',
+      userId: 'user-1',
+      eventId: 'goal-1',
+      readAt: null,
+    });
+    const svc = service();
+    const result = await svc.fanout({
+      eventId: 'goal-1',
+      type: 'GOAL',
+      title: 'Goal corrected',
+      body: "Goal corrected · NPFL · 60'",
+      matchId: 'match-1',
+      competitionId: 'comp-1',
+      teamId: 'team-1',
+      playerId: 'player-1',
+      occurredAt: new Date().toISOString(),
+      update: true,
+    });
+
+    expect(result).toEqual({ delivered: 1, recipients: ['sub-1'] });
+    expect(notificationRepo.update).toHaveBeenCalledWith(
+      { id: 'n-existing' },
+      expect.objectContaining({
+        title: 'Goal corrected',
+        body: expect.stringContaining('60'),
+      }),
+    );
+    expect(notificationRepo.save).not.toHaveBeenCalled();
+  });
+
+  it('creates a notification for a newly matching recipient on a correction', async () => {
+    notificationRepo.findOne.mockResolvedValue(null);
+    const svc = service();
+    const result = await svc.fanout({
+      eventId: 'goal-1',
+      type: 'GOAL',
+      title: 'Goal corrected',
+      body: 'Goal corrected',
+      matchId: 'match-1',
+      competitionId: 'comp-1',
+      teamId: 'team-1',
+      occurredAt: new Date().toISOString(),
+      update: true,
+    });
+    expect(result).toEqual({ delivered: 1, recipients: ['sub-1'] });
+    expect(notificationRepo.save).toHaveBeenCalledWith(
+      expect.objectContaining({ eventId: 'goal-1', title: 'Goal corrected' }),
+    );
   });
 
   it('delivers a result to followers of either participating club', async () => {
