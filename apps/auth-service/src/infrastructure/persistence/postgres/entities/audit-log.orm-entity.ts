@@ -1,3 +1,4 @@
+import { OutcomeType } from '@interfaces/graphql/types/outcome.type';
 import { Column, CreateDateColumn, Entity, Index, PrimaryGeneratedColumn } from 'typeorm';
 
 /**
@@ -48,8 +49,8 @@ export class AuditLogOrmEntity {
   @Column({ name: 'payload_json', type: 'jsonb', nullable: true })
   payloadJson?: Record<string, unknown>;
 
-  @Column({ length: 20, default: 'SUCCESS' })
-  outcome!: 'SUCCESS' | 'DENIED' | 'ERROR';
+  @Column({ type: 'varchar', length: 20, default: OutcomeType.SUCCESS })
+  outcome!: OutcomeType;
 
   @Column({ name: 'error_message', type: 'text', nullable: true })
   errorMessage?: string;

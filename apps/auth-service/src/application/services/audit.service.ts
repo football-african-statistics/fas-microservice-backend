@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { AuditActionPayload, sanitizeAuditValue } from '@fas/shared';
 import { AuditLogOrmEntity } from '@infrastructure/persistence/postgres/entities/audit-log.orm-entity';
+import { OutcomeType } from '@interfaces/graphql/types/outcome.type';
 
 export interface AuditQueryFilters {
   page: number;
@@ -47,7 +48,7 @@ export class AuditService {
           countryCode: payload.countryCode,
           competitionId: payload.competitionId,
           payloadJson: sanitizeAuditValue(payload.payload) as Record<string, unknown> | undefined,
-          outcome: payload.outcome ?? 'SUCCESS',
+          outcome: (payload.outcome as OutcomeType) ?? OutcomeType.SUCCESS,
           errorMessage: payload.errorMessage,
         }),
       );
