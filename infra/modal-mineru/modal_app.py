@@ -44,6 +44,7 @@ token = modal.Secret.from_name("fas-mineru-token")
 @app.function(
     image=image,
     gpu="t4",
+    cpu=4,                     # preprocesado de PDF/imagenes en mineru-kit
     volumes={"/models": models},  # solo los 2 GGUF de MinerU (1.24 GB)
     secrets=[token],
     timeout=900,
@@ -52,7 +53,7 @@ token = modal.Secret.from_name("fas-mineru-token")
     region="eu",               # computo en el Espacio Economico Europeo (no region AWS concreta)
     routing_region="eu-west",  # entrada de peticiones por Dublin (UE)
 )
-@modal.concurrent(max_inputs=3)  # 3 OCR tasks can run in one T4 container
+@modal.concurrent(max_inputs=6)  # 6 OCR tasks in one T4 container (~4 GB VRAM)
 @modal.asgi_app()
 def web_app_eu():
     import sys

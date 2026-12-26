@@ -14,7 +14,9 @@ A single Modal Function (`fas-mineru`, `web_app_eu`, `gpu="t4"`, `region="eu"`,
 | `llama-server` + `mineru-kit api-server` | MinerU2.5-Pro-1.2B Q8 + mmproj | `:30002`, `:8000` | `/v1/*` | On container start |
 
 - `scaledown_window=30` (30 s idle before shutdown), `max_containers=1`,
-  `timeout=900`, `@modal.concurrent(max_inputs=3)`.
+  `cpu=4`, `timeout=900`, `@modal.concurrent(max_inputs=6)`,
+  `llama-server -c 16384 -np 6`, `mineru-kit --concurrency 6 --vlm-max-concurrency 6`
+  (~4 GB VRAM of 16 GB used; worker `OCR_WORKER_CONCURRENCY=6`).
 - Authentication: `MODAL_API_TOKEN` (Modal secret `fas-mineru-token`).
 - **LLM**: Bedrock Haiku 4.5 text (`eu.anthropic.claude-haiku-4-5-20251001-v1:0`)
   runs outside Modal for preclassification and structured extraction. No vision
@@ -119,15 +121,15 @@ Uploaded: 210 docs (0 errors) -> 206 REVIEW, 4 POOR_QUALITY
 
 ## 5. Projected cost per ingestion batch
 
-Assumptions: one batch of ~210 documents, OCR on the T4 (up to 3 concurrent
-tasks in one container), classification + extraction via Bedrock Haiku text,
-30 s tail after the last request.
+Assumptions: one batch of ~210 documents, OCR on the T4 (6 concurrent tasks in
+one container), classification + extraction via Bedrock Haiku text, 30 s tail
+after the last request.
 
 | Batch duration | T4 GPU cost (EU) | Bedrock Haiku text | Total |
 |---:|---:|---:|---:|
+| 15 min | ~$0.16 | ~$0.30–0.50 | ~$0.46–0.66 |
 | 20 min | ~$0.21 | ~$0.30–0.50 | ~$0.51–0.71 |
 | 30 min | ~$0.31 | ~$0.30–0.50 | ~$0.61–0.81 |
-| 60 min | ~$0.62 | ~$0.30–0.50 | ~$0.92–1.12 |
 
 Add ~$0.11/month storage. When the app is stopped
 (`modal app stop fas-mineru`), GPU cost is **$0**.
@@ -162,9 +164,12 @@ Credit balance covers current Modal usage; `Billed Cost: $0.00`.
 1. Keep `scaledown_window=30` (or 60 s if batches have short gaps).
 2. Keep `fas-mineru-models` OCR-only (~$0.11/month).
 3. Stop the app when no ingestion is scheduled (`modal app stop fas-mineru`).
-4. Keep deterministic filename cues before calling Haiku (saves one LLM call
+4. Keep 6 concurrent OCR tasks in the single T4 container (`max_inputs=6`,
+   `cpu=4`, `OCR_WORKER_CONCURRENCY=6`); benchmark with
+   `infra/modal-mineru/bench_concurrency.py` before trying 8.
+5. Keep deterministic filename cues before calling Haiku (saves one LLM call
    per unambiguous document and removes classification non-determinism).
-5. Reuse the cached OCR markdown via `extractedData.ocrTextKey` so the worker
+6. Reuse the cached OCR markdown via `extractedData.ocrTextKey` so the worker
    does not run MinerU a second time.
-6. Batch ingestion work into a single session; very small separate batches pay
+7. Batch ingestion work into a single session; very small separate batches pay
    the ~80 s MinerU cold start (~$0.014) each time.

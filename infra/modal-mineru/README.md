@@ -61,7 +61,7 @@ In `apps/data-ingestion-service/.env`:
 MINERU_URLS=https://fabiananillo--fas-mineru-web-app-eu.modal.run:advanced
 MINERU_API_KEY=<TOKEN>
 OCR_TEXTRACT_ENABLED=false
-OCR_WORKER_CONCURRENCY=6
+OCR_WORKER_CONCURRENCY=6   # matches max_inputs=6 on the T4 container
 LLM_PROVIDER=bedrock
 BEDROCK_MODEL_ID=eu.anthropic.claude-haiku-4-5-20251001-v1:0
 ```
@@ -115,12 +115,21 @@ A ~210-document OCR batch costs ~$0.30–0.65 on the T4, plus ~$0.30–0.50 for
 Bedrock Haiku text classification + extraction. See `COST_REPORT.md` for the
 full breakdown.
 
-## Notes
+## Concurrency tuning
 
-- `max_containers=1`: MinerU task state lives in process memory; with a single
-  container, polls always reach the same place.
-- If you need more throughput, increase `max_inputs` (not the number of
-  containers) or change to `gpu="l4"`.
+The container is tuned for **6 concurrent OCR tasks** on one T4 (16 GB VRAM,
+~4 GB used): `cpu=4`, `@modal.concurrent(max_inputs=6)`, `llama-server -c 16384
+-np 6`, and `mineru-kit --concurrency 6 --vlm-max-concurrency 6`. On the worker
+set `OCR_WORKER_CONCURRENCY=6`; for preclassification use `--workers 6` against
+the Modal URL.
+
+- `max_containers=1` is mandatory: MinerU task state lives in process memory,
+  so a second container would 404 on polls for tasks created elsewhere. Scale
+  up `max_inputs`/`cpu` inside the single container instead.
+- To find the real ceiling (3 vs 6 vs 8), deploy each level and run
+  `python3 infra/modal-mineru/bench_concurrency.py --base-url <URL> --token <TOKEN> --workers <N>`.
+  It measures wall clock, p50/p95 latency, throughput and GPU cost/document
+  without touching the DB or S3.
 - To return to local mode, simply restore `MINERU_URLS=http://localhost:8000:advanced`.
 - The Nginx proxy is enabled with `OCR_PROXY_DOMAIN=ocr.fas-dev.site` and
   `OCR_UPSTREAM=https://fabiananillo--fas-mineru-web-app-eu.eu-west.modal.run`
