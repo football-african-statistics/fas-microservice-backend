@@ -53,7 +53,7 @@ token = modal.Secret.from_name("fas-mineru-token")
     region="eu",               # computo en el Espacio Economico Europeo (no region AWS concreta)
     routing_region="eu-west",  # entrada de peticiones por Dublin (UE)
 )
-@modal.concurrent(max_inputs=6)  # 6 OCR tasks in one T4 container (~4 GB VRAM)
+@modal.concurrent(max_inputs=4)  # measured sweet spot: 4 OCR tasks in one T4
 @modal.asgi_app()
 def web_app_eu():
     import sys

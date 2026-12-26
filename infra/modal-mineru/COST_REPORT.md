@@ -14,9 +14,10 @@ A single Modal Function (`fas-mineru`, `web_app_eu`, `gpu="t4"`, `region="eu"`,
 | `llama-server` + `mineru-kit api-server` | MinerU2.5-Pro-1.2B Q8 + mmproj | `:30002`, `:8000` | `/v1/*` | On container start |
 
 - `scaledown_window=30` (30 s idle before shutdown), `max_containers=1`,
-  `cpu=4`, `timeout=900`, `@modal.concurrent(max_inputs=6)`,
-  `llama-server -c 16384 -np 6`, `mineru-kit --concurrency 6 --vlm-max-concurrency 6`
-  (~4 GB VRAM of 16 GB used; worker `OCR_WORKER_CONCURRENCY=6`).
+  `cpu=4`, `timeout=900`, `@modal.concurrent(max_inputs=4)`,
+  `llama-server -c 12288 -np 4`, `mineru-kit --concurrency 4 --vlm-max-concurrency 4`
+  (worker `OCR_WORKER_CONCURRENCY=4`). Bench-measured optimum: 15.3 docs/min,
+  $0.0007/doc; 6 concurrent tasks collapsed to 4.6 docs/min.
 - Authentication: `MODAL_API_TOKEN` (Modal secret `fas-mineru-token`).
 - **LLM**: Bedrock Haiku 4.5 text (`eu.anthropic.claude-haiku-4-5-20251001-v1:0`)
   runs outside Modal for preclassification and structured extraction. No vision
@@ -121,9 +122,9 @@ Uploaded: 210 docs (0 errors) -> 206 REVIEW, 4 POOR_QUALITY
 
 ## 5. Projected cost per ingestion batch
 
-Assumptions: one batch of ~210 documents, OCR on the T4 (6 concurrent tasks in
-one container), classification + extraction via Bedrock Haiku text, 30 s tail
-after the last request.
+Assumptions: one batch of ~210 documents, OCR on the T4 (4 concurrent tasks in
+one container, ~15 docs/min measured on small images), classification +
+extraction via Bedrock Haiku text, 30 s tail after the last request.
 
 | Batch duration | T4 GPU cost (EU) | Bedrock Haiku text | Total |
 |---:|---:|---:|---:|
@@ -164,9 +165,9 @@ Credit balance covers current Modal usage; `Billed Cost: $0.00`.
 1. Keep `scaledown_window=30` (or 60 s if batches have short gaps).
 2. Keep `fas-mineru-models` OCR-only (~$0.11/month).
 3. Stop the app when no ingestion is scheduled (`modal app stop fas-mineru`).
-4. Keep 6 concurrent OCR tasks in the single T4 container (`max_inputs=6`,
-   `cpu=4`, `OCR_WORKER_CONCURRENCY=6`); benchmark with
-   `infra/modal-mineru/bench_concurrency.py` before trying 8.
+4. Keep 4 concurrent OCR tasks in the single T4 container (`max_inputs=4`,
+   `cpu=4`, `OCR_WORKER_CONCURRENCY=4`); benchmark with
+   `infra/modal-mineru/bench_concurrency.py` before raising it.
 5. Keep deterministic filename cues before calling Haiku (saves one LLM call
    per unambiguous document and removes classification non-determinism).
 6. Reuse the cached OCR markdown via `extractedData.ocrTextKey` so the worker
