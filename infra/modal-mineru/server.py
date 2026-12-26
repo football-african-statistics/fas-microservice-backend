@@ -1,16 +1,15 @@
 """Proxy HTTP con autenticacion delante de mineru-kit api-server.
 
-Arranca dentro del mismo contenedor:
-  1. llama-server (MinerU2.5 1.2B Q8) en :30002
+Arranca dentro del mismo contenedor T4:
+  1. llama-server (MinerU2.5 1.2B Q8) en :30002  — OCR
   2. mineru-kit api-server en :8000 apuntando a ese VLM
 
-y expone la API v1 de MinerU con Bearer token. Así el worker FAS usa su
-MineruAdapter sin cambios (MINERU_URLS + MINERU_API_KEY).
+Expone la API v1 de MinerU tal cual para el worker FAS. La clasificacion y la
+extraccion de campos las hace Bedrock Haiku 4.5 (texto) fuera de este contenedor.
 """
 import os
 import subprocess
 import time
-import asyncio
 
 import httpx
 import uvicorn
@@ -26,13 +25,13 @@ TOKEN = os.environ.get("MODAL_API_TOKEN", "")
 GGUF = f"{MODEL_DIR}/MinerU2.5-Pro-2605-1.2B-Q8_0.gguf"
 MMPROJ = f"{MODEL_DIR}/mmproj-MinerU2.5-Pro-2605-1.2B-Q8_0.gguf"
 
-app = FastAPI(title="FAS MinerU proxy")
+app = FastAPI(title="FAS MinerU OCR proxy")
 procs: list[subprocess.Popen] = []
 
 
 def wait_http(url: str, timeout: int = 300) -> None:
     deadline = time.time() + timeout
-    while time.time() < deadline:
+    while deadline - time.time() > 0:
         try:
             if httpx.get(url, timeout=3).status_code < 500:
                 return
@@ -101,7 +100,7 @@ async def proxy(path: str, request: Request):
     url = f"http://127.0.0.1:{API_PORT}/{path}"
     headers = {k: v for k, v in request.headers.items()
                if k.lower() not in ("host", "authorization", "content-length")}
-    async with httpx.AsyncClient(timeout=httpx.Timeout(300.0)) as client:
+    async with httpx.AsyncClient(timeout=httpx.Timeout(900.0)) as client:
         upstream = await client.request(
             request.method, url, params=request.query_params,
             content=await request.body(), headers=headers,

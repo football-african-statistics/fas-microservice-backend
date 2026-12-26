@@ -62,6 +62,8 @@ MINERU_URLS=https://fabiananillo--fas-mineru-web-app-eu.modal.run:advanced
 MINERU_API_KEY=<TOKEN>
 OCR_TEXTRACT_ENABLED=false
 OCR_WORKER_CONCURRENCY=6
+LLM_PROVIDER=bedrock
+BEDROCK_MODEL_ID=eu.anthropic.claude-haiku-4-5-20251001-v1:0
 ```
 
 For production, use the custom domain `ocr.fas-dev.site`, which Elastic Beanstalk
@@ -86,13 +88,32 @@ It should return JSON from the api-server. Then test a real document from the
 ingestion UI and check that `mineru_task_id` starts with `job_` and that the
 markdown is not empty.
 
+## Production layout (OCR on T4, LLM on Bedrock Haiku)
+
+The container runs two processes:
+
+1. `MinerU2.5-Pro-1.2B` (`llama-server`, `:30002`) + `mineru-kit api-server`
+   (`:8000`): OCR, exposed as `/v1/*` for `MINERU_URLS`.
+2. All document classification and field extraction is done by **Bedrock
+   Haiku 4.5 (text only, no Vision)** from the OCR markdown — see
+   `.kiro/Progreso/Script Signal/ingest/preclassify_llm_text.py` for the
+   preclassifier and `LLM_PROVIDER=bedrock` in the worker.
+
+The `fas-mineru-models` volume holds only the two MinerU GGUFs (~1.24 GB).
+Everything is behind `MODAL_API_TOKEN`; no LLM is loaded in Modal and
+`/llm/v1/*` is no longer exposed.
+
 ## Cost
 
 T4 at $0.000150/s base (~$0.54/h; with region="eu" the region multiplier is
-1.15x). Scales to 0. The initial $30 credit covers several hours of OCR. The
-container shuts down after 30 s without requests (`scaledown_window=30`, Modal's
-minimum allowed: 2 s). If requests arrive in separate batches, consider
-increasing it to 60–120 s to avoid more cold starts.
+1.15x → ~$0.62/h). Scales to 0. The container shuts down after 30 s without
+requests (`scaledown_window=30`). If requests arrive in separate batches,
+consider increasing it to 60–120 s to avoid more cold starts.
+
+Volume storage: 1.24 GB × $0.09/GiB/month ≈ **$0.11/month**.
+A ~210-document OCR batch costs ~$0.30–0.65 on the T4, plus ~$0.30–0.50 for
+Bedrock Haiku text classification + extraction. See `COST_REPORT.md` for the
+full breakdown.
 
 ## Notes
 
