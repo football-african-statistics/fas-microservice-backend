@@ -129,9 +129,13 @@ export class OcrExtractionWorker implements OnModuleInit {
         ? previous.additionalFiles
         : [];
       const detectedEntity = previous.detectedEntity;
+      // Sidecar de markdown OCR producido por el preclasificador LLM: evita
+      // repetir MinerU sobre documentos ya OCR-eados durante la importacion.
+      const cachedOcrTextKey = typeof previous.ocrTextKey === 'string' ? previous.ocrTextKey : '';
       doc.extractedData = {
         ...(additionalFiles.length ? { additionalFiles } : {}),
         ...(detectedEntity ? { detectedEntity } : {}),
+        ...(cachedOcrTextKey ? { ocrTextKey: cachedOcrTextKey } : {}),
       };
       await this.docRepo.save(doc);
 
@@ -184,6 +188,13 @@ export class OcrExtractionWorker implements OnModuleInit {
           message: 'Text document (no OCR needed)',
           ocrRawText: combinedMarkdown,
         });
+      } else if (cachedOcrTextKey) {
+        const cachedUrl = await this.mediaService.getReadUrl(cachedOcrTextKey);
+        const cachedBuffer = await this.fetchWithRetry(cachedUrl);
+        combinedMarkdown = cachedBuffer.toString('utf-8');
+        this.logger.log(
+          `Document ${documentId} reusing cached OCR markdown from ${cachedOcrTextKey}; skipping MinerU`,
+        );
       } else {
         for (const file of allBuffers) {
           const taskId = await this.ocrProvider.submitTask(
