@@ -4,7 +4,7 @@ Date: 2026-12-26
 Scope: production OCR on a single Modal T4 GPU (`infra/modal-mineru/`), with
 document classification and field extraction via Bedrock Haiku 4.5 (text only).
 
-## 1. Architecture (target production layout)
+## 1. Architecture (deployed production layout)
 
 A single Modal Function (`fas-mineru`, `web_app_eu`, `gpu="t4"`, `region="eu"`,
 `routing_region="eu-west"`) hosts MinerU OCR only:
@@ -16,8 +16,9 @@ A single Modal Function (`fas-mineru`, `web_app_eu`, `gpu="t4"`, `region="eu"`,
 - `scaledown_window=30` (30 s idle before shutdown), `max_containers=1`,
   `cpu=4`, `timeout=900`, `@modal.concurrent(max_inputs=4)`,
   `llama-server -c 12288 -np 4`, `mineru-kit --concurrency 4 --vlm-max-concurrency 4`
-  (worker `OCR_WORKER_CONCURRENCY=4`). Bench-measured optimum: 15.3 docs/min,
-  $0.0007/doc; 6 concurrent tasks collapsed to 4.6 docs/min.
+  (worker `OCR_WORKER_CONCURRENCY=4`). Bench-measured optimum: 13.6–15.3 docs/min,
+  $0.0007/doc GPU-only (~$0.0009/doc all-in); 6 concurrent tasks collapsed to
+  4.6 docs/min.
 - Authentication: `MODAL_API_TOKEN` (Modal secret `fas-mineru-token`).
 - **LLM**: Bedrock Haiku 4.5 text (`eu.anthropic.claude-haiku-4-5-20251001-v1:0`)
   runs outside Modal for preclassification and structured extraction. No vision
@@ -38,6 +39,11 @@ full markdown in `state/ocr-cache/`, and the bulk loader uploads it as an S3
 sidecar (`extractedData.ocrTextKey`). The worker reads that sidecar and skips
 MinerU, so each document is OCR'd exactly once.
 
+**Environment split:** production uses the Modal T4 endpoint above
+(`OCR_WORKER_CONCURRENCY=4`, `max_inputs=4`). The local workstation keeps its
+own `.env` unchanged with RTX tunnel + GTX 1650 and
+`OCR_WORKER_CONCURRENCY=6`; no local GPU cost is attributed to Modal.
+
 ## 2. Modal rates (verified with `modal billing rates`)
 
 | Resource | Rate |
@@ -52,6 +58,12 @@ MinerU, so each document is OCR'd exactly once.
 Billing is per second of running container, not per whole hour. With
 `scaledown_window=30`, an idle container costs ~$0.005 for its shutdown window.
 
+With `cpu=4` the CPU and memory charges are **additive** to the T4 GPU charge:
+$0.62/h (T4, EU) + ~$0.19/h (4 vCPU) + ~$0.02/h (memory) ≈ **$0.80–0.82/h
+(~$0.00022/s all-in)**. Verified from `modal billing report --for today
+--show-resources` on 2026-12-26: T4 $0.2550, CPU $0.0709, Memory $0.0073,
+Network Egress $0.0001 → **$0.3333 total** (CPU = +28% over GPU).
+
 ## 3. Measured usage (verified with `modal billing report`)
 
 Historical T4 usage from earlier deployments/tests (2026-12-21 / 2026-12-24):
@@ -62,19 +74,20 @@ Historical T4 usage from earlier deployments/tests (2026-12-21 / 2026-12-24):
 | 2026-12-24 | $0.0340 | ~3.3 min | Deploy verification: OCR + 7B LLM health + chat |
 | 2026-12-24 | $0.2029 | ~19.6 min | 3 end-to-end massive-ingestion test runs on the same 3 docs |
 | **2026-12-24 total** | **$0.2369** | **~23 min** | All activity on the deploy day |
+| 2026-12-26 | $0.3333 (all-in: $0.2550 T4 + $0.0709 CPU + $0.0073 mem + $0.0001 egress) | ~25 min | OCR-only redeploy (2), cold starts and concurrency benchmarks |
 
-Workspace metering (as of 2026-12-24):
+Workspace metering (as of 2026-12-26):
 
 ```text
-Metered Cost:   $10.55
-  Deployed Apps:  $10.41
-  Volumes:         $0.13
+Metered Cost:   $10.99
+  Deployed Apps:  $10.82
+  Volumes:         $0.16
   Ephemeral Apps:  $0.01
-Credits:        -$10.42
+Credits:        -$10.83
 Billed Cost:     $0.00   (fully covered by the initial $30 credit)
 ```
 
-Measured MinerU OCR latency (warm container, 3 concurrent inputs):
+Measured MinerU OCR latency (warm container, 3–4 concurrent inputs):
 
 ```text
 Cold start (MinerU):      ~73–81 s
@@ -106,6 +119,19 @@ OCR cache hits on load: 203/203 (single OCR per document)
 Uploaded: 210 docs (0 errors) -> 206 REVIEW, 4 POOR_QUALITY
 ```
 
+### Modal T4 concurrency benchmark (2026-12-26, `bench_concurrency.py`, 12 mixed samples)
+
+| Concurrent workers | Wall clock | docs/min | p50 / p95 | GPU-only cost/doc | All-in cost/doc (~1.31x) |
+|---:|---:|---:|---:|---:|---:|
+| 3 | 56.3 s | 12.8 | 13.4 / 16.4 s | $0.0008 | ~$0.0010 |
+| **4 (deployed)** | **47.2–52.9 s** | **13.6–15.3** | **14.1–15.2 / 20.0–22.6 s** | **$0.0007** | **~$0.0009** |
+| 5 | 45.3 s | 15.9 | 16.8 / 20.3 s | $0.0006 | ~$0.0008 |
+| 6 | 156.8 s | 4.6 | 74.7 / 134.1 s | $0.0022 | ~$0.0029 |
+
+Above 5 concurrent tasks throughput collapses; **4** is the deployed sweet spot
+(same throughput as 5, lower latency, headroom before the cliff). A transient
+local DNS/TLS outage invalidated one run; the retry confirmed 12/12 OK.
+
 ## 4. Volume storage
 
 `fas-mineru-models` volume contents after OCR-only cleanup:
@@ -123,17 +149,18 @@ Uploaded: 210 docs (0 errors) -> 206 REVIEW, 4 POOR_QUALITY
 ## 5. Projected cost per ingestion batch
 
 Assumptions: one batch of ~210 documents, OCR on the T4 (4 concurrent tasks in
-one container, ~15 docs/min measured on small images), classification +
+one container, ~14–15 docs/min measured on small images), classification +
 extraction via Bedrock Haiku text, 30 s tail after the last request.
+Modal cost uses the **all-in rate ~$0.00022/s** (GPU + 4 vCPU + memory).
 
-| Batch duration | T4 GPU cost (EU) | Bedrock Haiku text | Total |
+| Batch duration | Modal all-in (T4 + CPU + mem) | Bedrock Haiku text | Total |
 |---:|---:|---:|---:|
-| 15 min | ~$0.16 | ~$0.30–0.50 | ~$0.46–0.66 |
-| 20 min | ~$0.21 | ~$0.30–0.50 | ~$0.51–0.71 |
-| 30 min | ~$0.31 | ~$0.30–0.50 | ~$0.61–0.81 |
+| 15 min | ~$0.20 | ~$0.30–0.50 | ~$0.50–0.70 |
+| 20 min | ~$0.26 | ~$0.30–0.50 | ~$0.56–0.76 |
+| 30 min | ~$0.40 | ~$0.30–0.50 | ~$0.70–0.90 |
 
 Add ~$0.11/month storage. When the app is stopped
-(`modal app stop fas-mineru`), GPU cost is **$0**.
+(`modal app stop fas-mineru`), GPU/CPU cost is **$0**.
 
 ## 6. Comparison vs previous pipeline (Bedrock Vision)
 
@@ -143,9 +170,9 @@ Add ~$0.11/month storage. When the app is stopped
 | OCR | local RTX / GTX | Modal T4 (scales to 0) |
 | Structured extraction (210 docs) | ~$0.5–1 | ~$0.2–0.3 |
 | Idle cost | pay per request | $0 (scale to zero) |
-| **Total per ~210-doc batch** | **~$3–4** | **~$0.6–1.1** |
+| **Total per ~210-doc batch** | **~$3–4** | **~$0.5–0.9** |
 
-Estimated savings: **~70–80%**, with no local GPU required in production.
+Estimated savings: **~75–85%**, with no local GPU required in production.
 Credit balance covers current Modal usage; `Billed Cost: $0.00`.
 
 ## 7. Accuracy notes
