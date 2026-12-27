@@ -89,6 +89,17 @@ export class CognitoAdapter implements AuthProvider {
     return { userSub };
   }
 
+  async adminSetUserPassword(email: string, password: string): Promise<void> {
+    await this.client.send(
+      new AdminSetUserPasswordCommand({
+        UserPoolId: this.userPoolId,
+        Username: email,
+        Password: password,
+        Permanent: true,
+      }),
+    );
+  }
+
   async signUp(credentials: SignUpCredentials): Promise<SignUpResult> {
     const { email, password, role, phone } = credentials;
 

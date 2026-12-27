@@ -33,6 +33,7 @@ export class EditorAccessResolver {
     ]);
     return {
       userId,
+      email: access?.email,
       roles: access?.roles ?? [],
       scopes,
     };
@@ -54,6 +55,7 @@ export class EditorAccessResolver {
     }
     return {
       userId: access.userId,
+      email: access.email,
       roles: access.roles,
       scopes: await this.access.listScopes(access.userId),
     };

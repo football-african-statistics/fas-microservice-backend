@@ -32,6 +32,9 @@ export class UserEditorAccessType {
   @Field(() => ID)
   userId!: string;
 
+  @Field({ nullable: true, description: 'Email address of the account' })
+  email?: string;
+
   @Field(() => [String])
   roles!: string[];
 

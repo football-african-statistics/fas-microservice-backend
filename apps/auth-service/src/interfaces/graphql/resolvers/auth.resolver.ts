@@ -23,6 +23,7 @@ import { VerifyMfaSetupInput } from '../inputs/verify-mfa-setup-input';
 import { UpdateProfileInput } from '../inputs/update-profile.input';
 import { ChangePasswordInput } from '../inputs/change-password.input';
 import { AdminCreateUserInput } from '../inputs/admin-create-user.input';
+import { AdminUpdateUserInput } from '../inputs/admin-update-user.input';
 import { PermissionsArgs } from '../inputs/args/permissions.args';
 import { RoleType } from '../types/role.type';
 import { PermissionType } from '../types/permission.type';
@@ -152,6 +153,20 @@ export class AuthResolver {
     @CurrentUser() actor?: { sub: string; email?: string; role?: string },
   ): Promise<boolean> {
     return this.authService.adminCreateUser(actor, input);
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('SUPER_ADMIN', 'ADMIN')
+  @Mutation(() => Boolean, {
+    name: 'adminUserUpdate',
+    description:
+      'Edit an existing user: optional password, role and editorial scope. Internal use.',
+  })
+  adminUpdateUser(
+    @Args('input') input: AdminUpdateUserInput,
+    @CurrentUser() actor?: { sub: string; email?: string; role?: string },
+  ): Promise<boolean> {
+    return this.authService.adminUpdateUser(actor, input);
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)

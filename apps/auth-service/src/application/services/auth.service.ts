@@ -258,6 +258,65 @@ export class AuthService {
     return true;
   }
 
+  /**
+   * Edit an existing account from the admin panel: optional password, role
+   * replacement (keeping scopes in sync) and optional editorial scope
+   * replacement. Uses the same contract as adminCreateUser.
+   */
+  async adminUpdateUser(
+    actor: Actor | undefined,
+    input: {
+      userId: string;
+      password?: string;
+      roleCode?: string;
+      scopeType?: UserScopeType;
+      countryCode?: string;
+      competitionId?: string;
+    },
+  ): Promise<boolean> {
+    await this.requireAdminAccess(actor);
+    await this.userAccessService.assertCanAdministerUser(actor!.sub!, input.userId);
+
+    const target = await this.userRepository.findById(input.userId);
+    if (!target) throw new BadRequestException('User not found');
+
+    if (input.roleCode) {
+      await this.assertCanManageRole(actor, input.roleCode, target.email);
+      if (!(await this.rbacService.findActiveRole(input.roleCode))) {
+        throw new BadRequestException(`Unknown or inactive role: ${input.roleCode}`);
+      }
+      const roles = input.roleCode === 'PUBLIC' ? [Role.PUBLIC] : [input.roleCode as Role];
+      await this.userRepository.updateRoles(target.id, roles);
+      await this.userAccessService.removeScopesForRole(target.id, 'EDITOR_COUNTRY');
+      await this.userAccessService.removeScopesForRole(target.id, 'EDITOR_LEAGUE');
+      await this.userAccessService.invalidate(target.id);
+      await this.syncPrimaryRole(target.email);
+    }
+
+    if (input.scopeType) {
+      const required =
+        input.scopeType === UserScopeType.COUNTRY ? 'EDITOR_COUNTRY' : 'EDITOR_LEAGUE';
+      const currentRoles = (await this.userAccessService.refreshUser(target.id))?.roles ?? [];
+      if (!currentRoles.includes(required)) {
+        throw new BadRequestException(
+          `Role must be ${required} to assign a ${input.scopeType} scope`,
+        );
+      }
+      await this.userAccessService.replaceScope({
+        userId: target.id,
+        scopeType: input.scopeType,
+        countryCode: input.countryCode,
+        competitionId: input.competitionId,
+        assignedBy: actor!.sub!,
+      });
+    }
+
+    if (input.password) {
+      await this.authProvider.adminSetUserPassword(target.email, input.password);
+    }
+    return true;
+  }
+
   async removeRoleByEmail(
     actor: Actor | undefined,
     email: string,

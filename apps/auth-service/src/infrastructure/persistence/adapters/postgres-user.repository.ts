@@ -54,6 +54,13 @@ export class PostgresUserRepository implements UserRepository {
     return this.toDomain(entity, roles);
   }
 
+  async findById(id: string): Promise<User | null> {
+    const entity = await this.repo.findOne({ where: { id } });
+    if (!entity) return null;
+    const roles = await this.getUserRoles(entity.id);
+    return this.toDomain(entity, roles);
+  }
+
   async findPaginated(filter: ListUsersFilter): Promise<PaginatedUsers> {
     const { page, limit, role, email } = filter;
 

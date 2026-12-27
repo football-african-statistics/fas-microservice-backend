@@ -19,6 +19,8 @@ export interface UserAccess {
   version?: number;
   userId: string;
   cognitoSub: string;
+  /** Account email, included for admin views; not used for authorization. */
+  email?: string;
   roles: string[];
   scopes: UserScopeAssignment[];
   /** Persistent account state: suspended users lose all privileged access. */

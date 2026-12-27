@@ -21,6 +21,7 @@ export interface UserRepository {
   create(cognitoSub: string, email: string, roles: Role[]): Promise<User>;
   findByCognitoSub(cognitoSub: string): Promise<User | null>;
   findByEmail(email: string): Promise<User | null>;
+  findById(id: string): Promise<User | null>;
   findPaginated(filter: ListUsersFilter): Promise<PaginatedUsers>;
   updateRoles(id: string, roles: Role[]): Promise<User>;
   updateCognitoSub(id: string, cognitoSub: string): Promise<void>;

@@ -81,6 +81,7 @@ export class UserAccessService implements OnModuleInit, OnModuleDestroy {
     const access: UserAccess = {
       userId: user.id,
       cognitoSub: user.cognitoSub,
+      email: user.email,
       roles: userRoles.map((userRole) => userRole.role.code),
       scopes: scopes.map((scope) => this.toAssignment(scope)),
       suspended: user.isActive === false,
@@ -300,6 +301,18 @@ export class UserAccessService implements OnModuleInit, OnModuleDestroy {
     const saved = await this.scopeRepo.save(scope);
     await this.invalidate(user.id);
     return saved;
+  }
+
+  /** Replaces any existing scope of the same kind before assigning the new one. */
+  async replaceScope(input: {
+    userId: string;
+    scopeType: UserScopeType;
+    countryCode?: string;
+    competitionId?: string;
+    assignedBy: string;
+  }) {
+    await this.scopeRepo.delete({ userId: input.userId, scopeType: input.scopeType });
+    return this.assignScope(input);
   }
 
   async revokeScope(scopeId: string, userId: string): Promise<boolean> {

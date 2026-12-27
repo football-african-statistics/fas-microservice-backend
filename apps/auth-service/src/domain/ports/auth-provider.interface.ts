@@ -21,6 +21,8 @@ export const AUTH_PROVIDER = 'AUTH_PROVIDER';
 export interface AuthProvider {
   /** Admin: create a confirmed Cognito identity with a permanent password. */
   adminCreateUser(input: AdminCreateUserInput): Promise<AdminCreateUserResult>;
+  /** Admin: set a new permanent password for an existing Cognito identity. */
+  adminSetUserPassword(email: string, password: string): Promise<void>;
   signUp(credentials: SignUpCredentials): Promise<SignUpResult>;
   confirmSignUp(email: string, code: string): Promise<{ confirmed: boolean }>;
   signIn(credentials: SignInCredentials): Promise<SignInResult>;
