@@ -13,6 +13,7 @@ import { SignUpInput } from '@interfaces/graphql/inputs/signup.input';
 import { RbacService } from './rbac.service';
 import { UserAccessService } from './user-access.service';
 import { NotificationCleanupListener } from '../listeners/notification-cleanup.listener';
+import { UserScopeType } from '@infrastructure/persistence/postgres/entities/user-scope.orm-entity';
 
 const PRIVILEGED_ROLES = new Set(['SUPER_ADMIN', 'ADMIN', 'OPERATOR']);
 
@@ -187,6 +188,73 @@ export class AuthService {
     // cache also carries editorial scopes.
     await this.userAccessService.invalidate(user.id);
     await this.syncPrimaryRole(email);
+    return true;
+  }
+
+  /**
+   * Admin/operator onboarding in one operation: creates the Cognito identity
+   * with a permanent password, links the local user row, assigns the role and
+   * (optionally) the editorial scope. Removes the public self-registration
+   * step for accounts created from the admin panel.
+   */
+  async adminCreateUser(
+    actor: Actor | undefined,
+    input: {
+      email: string;
+      password: string;
+      roleCode: string;
+      firstName?: string;
+      lastName?: string;
+      phone?: string;
+      scopeType?: UserScopeType;
+      countryCode?: string;
+      competitionId?: string;
+    },
+  ): Promise<boolean> {
+    await this.assertCanManageRole(actor, input.roleCode, input.email);
+    if (!(await this.rbacService.findActiveRole(input.roleCode))) {
+      throw new BadRequestException(`Unknown or inactive role: ${input.roleCode}`);
+    }
+
+    const scopeType = input.scopeType;
+    if (scopeType) {
+      const required = scopeType === UserScopeType.COUNTRY ? 'EDITOR_COUNTRY' : 'EDITOR_LEAGUE';
+      if (input.roleCode !== required) {
+        throw new BadRequestException(`Role must be ${required} to assign a ${scopeType} scope`);
+      }
+      if (scopeType === UserScopeType.COUNTRY && !/^[A-Za-z]{2}$/.test(input.countryCode ?? '')) {
+        throw new BadRequestException('Country must be an ISO alpha-2 code');
+      }
+      if (scopeType === UserScopeType.LEAGUE && !input.competitionId) {
+        throw new BadRequestException('competitionId is required for LEAGUE scope');
+      }
+    }
+
+    if (await this.userRepository.findByEmail(input.email)) {
+      throw new BadRequestException('A user with this email already exists');
+    }
+
+    const { userSub } = await this.authProvider.adminCreateUser({
+      email: input.email,
+      password: input.password,
+      firstName: input.firstName,
+      lastName: input.lastName,
+      phone: input.phone,
+    });
+    const user = await this.userRepository.create(userSub, input.email, [input.roleCode as Role]);
+    await this.userAccessService.invalidate(user.id);
+
+    if (scopeType) {
+      await this.userAccessService.assignScope({
+        userId: user.id,
+        scopeType,
+        countryCode: input.countryCode,
+        competitionId: input.competitionId,
+        assignedBy: actor!.sub!,
+      });
+    }
+
+    await this.syncPrimaryRole(input.email);
     return true;
   }
 

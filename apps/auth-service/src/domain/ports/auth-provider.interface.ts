@@ -4,9 +4,23 @@ import { SignInCredentials } from './interfaces/sign-in-credentials.interface';
 import { AuthTokens } from './interfaces/auth-tokens.interface';
 import { SignUpCredentials } from './interfaces/sign-up-credentials.interface';
 
+export interface AdminCreateUserInput {
+  email: string;
+  password: string;
+  firstName?: string;
+  lastName?: string;
+  phone?: string;
+}
+
+export interface AdminCreateUserResult {
+  userSub: string;
+}
+
 export const AUTH_PROVIDER = 'AUTH_PROVIDER';
 
 export interface AuthProvider {
+  /** Admin: create a confirmed Cognito identity with a permanent password. */
+  adminCreateUser(input: AdminCreateUserInput): Promise<AdminCreateUserResult>;
   signUp(credentials: SignUpCredentials): Promise<SignUpResult>;
   confirmSignUp(email: string, code: string): Promise<{ confirmed: boolean }>;
   signIn(credentials: SignInCredentials): Promise<SignInResult>;

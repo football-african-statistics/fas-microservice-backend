@@ -16,12 +16,19 @@ import {
   AdminEnableUserCommand,
   AdminDeleteUserCommand,
   AdminUpdateUserAttributesCommand,
+  AdminCreateUserCommand,
+  AdminSetUserPasswordCommand,
+  MessageActionType,
   UpdateUserAttributesCommand,
   ChangePasswordCommand,
   AuthFlowType,
   ChallengeNameType,
 } from '@aws-sdk/client-cognito-identity-provider';
-import { AuthProvider } from '@domain/ports/auth-provider.interface';
+import {
+  AdminCreateUserInput,
+  AdminCreateUserResult,
+  AuthProvider,
+} from '@domain/ports/auth-provider.interface';
 import {
   SignUpResult,
   SignInResult,
@@ -51,6 +58,35 @@ export class CognitoAdapter implements AuthProvider {
     return createHmac('sha256', this.clientSecret)
       .update(username + this.clientId)
       .digest('base64');
+  }
+
+  async adminCreateUser(input: AdminCreateUserInput): Promise<AdminCreateUserResult> {
+    const created = await this.client.send(
+      new AdminCreateUserCommand({
+        UserPoolId: this.userPoolId,
+        Username: input.email,
+        MessageAction: MessageActionType.SUPPRESS,
+        UserAttributes: [
+          { Name: 'email', Value: input.email },
+          { Name: 'email_verified', Value: 'true' },
+          ...(input.firstName ? [{ Name: 'given_name', Value: input.firstName }] : []),
+          ...(input.lastName ? [{ Name: 'family_name', Value: input.lastName }] : []),
+          ...(input.phone ? [{ Name: 'phone_number', Value: input.phone }] : []),
+        ],
+      }),
+    );
+    const userSub = created.User?.Attributes?.find((a) => a.Name === 'sub')?.Value;
+    if (!userSub) throw new Error('Cognito did not return the new user sub');
+
+    await this.client.send(
+      new AdminSetUserPasswordCommand({
+        UserPoolId: this.userPoolId,
+        Username: input.email,
+        Password: input.password,
+        Permanent: true,
+      }),
+    );
+    return { userSub };
   }
 
   async signUp(credentials: SignUpCredentials): Promise<SignUpResult> {
