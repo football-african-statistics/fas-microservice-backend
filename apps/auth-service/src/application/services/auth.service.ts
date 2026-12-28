@@ -210,7 +210,7 @@ export class AuthService {
       countryCode?: string;
       competitionId?: string;
     },
-  ): Promise<boolean> {
+  ): Promise<{ id: string; email: string; roles: string[]; createdAt: Date; updatedAt: Date }> {
     await this.assertCanManageRole(actor, input.roleCode, input.email);
     if (!(await this.rbacService.findActiveRole(input.roleCode))) {
       throw new BadRequestException(`Unknown or inactive role: ${input.roleCode}`);
@@ -255,7 +255,14 @@ export class AuthService {
     }
 
     await this.syncPrimaryRole(input.email);
-    return true;
+    const created = await this.userRepository.findByEmail(input.email);
+    return {
+      id: created!.id,
+      email: created!.email,
+      roles: created!.roles as string[],
+      createdAt: created!.createdAt,
+      updatedAt: created!.updatedAt,
+    };
   }
 
   /**
