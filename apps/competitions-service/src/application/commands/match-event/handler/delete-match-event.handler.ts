@@ -5,7 +5,10 @@ import { NotFoundException } from '@nestjs/common';
 import { MatchEventOrmEntity } from '@infrastructure/persistence/postgres/entities/match-event.orm-entity';
 import { DeleteMatchEventCommand } from '../delete-match-event.command';
 import { PlayerStatsDerivationService } from '@application/services/player-stats-derivation.service';
-import { MatchEventNotificationPublisher } from '@application/services/match-event-notification.publisher';
+import {
+  GOAL_EVENT_TYPES,
+  MatchEventNotificationPublisher,
+} from '@application/services/match-event-notification.publisher';
 
 @CommandHandler(DeleteMatchEventCommand)
 export class DeleteMatchEventHandler implements ICommandHandler<DeleteMatchEventCommand> {
@@ -23,7 +26,7 @@ export class DeleteMatchEventHandler implements ICommandHandler<DeleteMatchEvent
     await this.repo.remove(entity);
     // Re-deriva las stats del match tras eliminar el evento.
     await this.playerStatsDerivation.deriveForMatch(matchId).catch(() => undefined);
-    if (eventType === 'GOAL') {
+    if (GOAL_EVENT_TYPES.has(eventType)) {
       await this.goalNotifications.publishGoal(entity, 'cancelled').catch(() => undefined);
     }
     return true;

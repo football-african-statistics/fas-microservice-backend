@@ -5,6 +5,7 @@ import { MatchOrmEntity } from '@infrastructure/persistence/postgres/entities/ma
 import { FixtureOrmEntity } from '@infrastructure/persistence/postgres/entities/fixture.orm-entity';
 import { CreateMatchCommand } from '../create-match.command';
 import { StandingsService } from '@application/services/standings.service';
+import { MatchEventNotificationPublisher } from '@application/services/match-event-notification.publisher';
 
 @CommandHandler(CreateMatchCommand)
 export class CreateMatchHandler implements ICommandHandler<CreateMatchCommand> {
@@ -14,6 +15,7 @@ export class CreateMatchHandler implements ICommandHandler<CreateMatchCommand> {
     @InjectRepository(FixtureOrmEntity)
     private readonly fixtureRepo: Repository<FixtureOrmEntity>,
     private readonly standingsService: StandingsService,
+    private readonly goalNotifications: MatchEventNotificationPublisher,
   ) {}
 
   async execute(command: CreateMatchCommand) {
@@ -30,6 +32,7 @@ export class CreateMatchHandler implements ICommandHandler<CreateMatchCommand> {
       if (fixture) {
         await this.standingsService.recalculate(fixture.stageId);
       }
+      await this.goalNotifications.publishResult(saved, 'created').catch(() => undefined);
     }
 
     return saved;

@@ -5,7 +5,10 @@ import { NotFoundException } from '@nestjs/common';
 import { MatchEventOrmEntity } from '@infrastructure/persistence/postgres/entities/match-event.orm-entity';
 import { UpdateMatchEventCommand } from '../update-match-event.command';
 import { PlayerStatsDerivationService } from '@application/services/player-stats-derivation.service';
-import { MatchEventNotificationPublisher } from '@application/services/match-event-notification.publisher';
+import {
+  GOAL_EVENT_TYPES,
+  MatchEventNotificationPublisher,
+} from '@application/services/match-event-notification.publisher';
 
 @CommandHandler(UpdateMatchEventCommand)
 export class UpdateMatchEventHandler implements ICommandHandler<UpdateMatchEventCommand> {
@@ -31,8 +34,8 @@ export class UpdateMatchEventHandler implements ICommandHandler<UpdateMatchEvent
     // Re-derive player stats after correcting the event.
     await this.playerStatsDerivation.deriveForMatch(saved.matchId).catch(() => undefined);
 
-    const wasGoal = existing.eventType === 'GOAL';
-    const isGoal = saved.eventType === 'GOAL';
+    const wasGoal = GOAL_EVENT_TYPES.has(existing.eventType);
+    const isGoal = GOAL_EVENT_TYPES.has(saved.eventType);
     const moved = existing.matchId !== saved.matchId;
 
     if (wasGoal && moved) {

@@ -65,6 +65,26 @@ describe('MatchEventNotificationPublisher', () => {
     );
   });
 
+  it('publishes penalties as goal notifications', async () => {
+    const service = publisher();
+    await service.publishGoal(
+      {
+        id: 'event-2',
+        matchId: 'm-1',
+        eventType: 'PENALTY',
+        teamId: 'team-1',
+        playerId: 'p-1',
+        minute: 70,
+      } as any,
+      'created',
+    );
+    expect(eventBus.publish).toHaveBeenCalledWith(
+      'goal.scored',
+      expect.objectContaining({ eventId: 'goal:event-2', teamId: 'team-1' }),
+      'competitions-service',
+    );
+  });
+
   it('does not publish non-goal updates as goal notifications', async () => {
     const service = publisher();
     await service.publishGoal(

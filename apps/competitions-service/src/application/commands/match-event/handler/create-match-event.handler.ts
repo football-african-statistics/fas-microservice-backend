@@ -4,7 +4,10 @@ import { Repository } from 'typeorm';
 import { MatchEventOrmEntity } from '@infrastructure/persistence/postgres/entities/match-event.orm-entity';
 import { CreateMatchEventCommand } from '../create-match-event.command';
 import { PlayerStatsDerivationService } from '@application/services/player-stats-derivation.service';
-import { MatchEventNotificationPublisher } from '@application/services/match-event-notification.publisher';
+import {
+  GOAL_EVENT_TYPES,
+  MatchEventNotificationPublisher,
+} from '@application/services/match-event-notification.publisher';
 
 @CommandHandler(CreateMatchEventCommand)
 export class CreateMatchEventHandler implements ICommandHandler<CreateMatchEventCommand> {
@@ -25,7 +28,7 @@ export class CreateMatchEventHandler implements ICommandHandler<CreateMatchEvent
 
     // Announce goals so other services can react (news draft, in-app
     // notifications). A bus failure must not fail the write.
-    if (saved.eventType === 'GOAL') {
+    if (GOAL_EVENT_TYPES.has(saved.eventType)) {
       await this.goalNotifications.publishGoal(saved, 'created').catch(() => undefined);
     }
     return saved;

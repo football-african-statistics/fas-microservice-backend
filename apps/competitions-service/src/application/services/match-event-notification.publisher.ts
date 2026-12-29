@@ -8,6 +8,8 @@ import { FixtureOrmEntity } from '@infrastructure/persistence/postgres/entities/
 import { StageOrmEntity } from '@infrastructure/persistence/postgres/entities/stage.orm-entity';
 
 export type MatchEventNotificationKind = 'created' | 'corrected' | 'cancelled';
+/** Events that change the score and should trigger goal notifications. */
+export const GOAL_EVENT_TYPES = new Set(['GOAL', 'PENALTY', 'OWN_GOAL']);
 export type MatchResultNotificationKind = 'created' | 'corrected' | 'cancelled';
 
 /**
@@ -38,7 +40,7 @@ export class MatchEventNotificationPublisher {
   }
 
   async publishGoal(event: MatchEventOrmEntity, kind: MatchEventNotificationKind): Promise<void> {
-    if (event.eventType !== 'GOAL' && kind !== 'cancelled') return;
+    if (!GOAL_EVENT_TYPES.has(event.eventType ?? '') && kind !== 'cancelled') return;
     const context = await this.context(event.matchId);
     const title =
       kind === 'created' ? 'Goal' : kind === 'corrected' ? 'Goal corrected' : 'Goal cancelled';

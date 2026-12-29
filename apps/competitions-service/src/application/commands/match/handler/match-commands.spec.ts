@@ -8,6 +8,7 @@ import { DeleteMatchCommand } from '../delete-match.command';
 import { MatchOrmEntity } from '@infrastructure/persistence/postgres/entities/match.orm-entity';
 import { FixtureOrmEntity } from '@infrastructure/persistence/postgres/entities/fixture.orm-entity';
 import { StandingsService } from '@application/services/standings.service';
+import { MatchEventNotificationPublisher } from '@application/services/match-event-notification.publisher';
 
 describe('Match command handlers (create/delete)', () => {
   let create: CreateMatchHandler;
@@ -15,6 +16,7 @@ describe('Match command handlers (create/delete)', () => {
   let repo: any;
   let fixtureRepo: any;
   let standings: any;
+  let goalNotifications: any;
 
   beforeEach(async () => {
     repo = {
@@ -25,6 +27,10 @@ describe('Match command handlers (create/delete)', () => {
     };
     fixtureRepo = { findOne: jest.fn().mockResolvedValue({ id: 'f-1', stageId: 'st-1' }) };
     standings = { recalculate: jest.fn().mockResolvedValue(undefined) };
+    goalNotifications = {
+      publishResult: jest.fn().mockResolvedValue(undefined),
+      publishGoal: jest.fn().mockResolvedValue(undefined),
+    };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         CreateMatchHandler,
@@ -32,6 +38,7 @@ describe('Match command handlers (create/delete)', () => {
         { provide: getRepositoryToken(MatchOrmEntity), useValue: repo },
         { provide: getRepositoryToken(FixtureOrmEntity), useValue: fixtureRepo },
         { provide: StandingsService, useValue: standings },
+        { provide: MatchEventNotificationPublisher, useValue: goalNotifications },
       ],
     }).compile();
     create = module.get(CreateMatchHandler);
@@ -63,6 +70,10 @@ describe('Match command handlers (create/delete)', () => {
     );
     expect(res.id).toBe('m-1');
     expect(standings.recalculate).toHaveBeenCalledWith('st-1');
+    expect(goalNotifications.publishResult).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'm-1', status: 'FINISHED' }),
+      'created',
+    );
   });
 
   it('delete removes and returns true', async () => {
@@ -76,6 +87,10 @@ describe('Match command handlers (create/delete)', () => {
     repo.findOne.mockResolvedValue({ id: 'm-1', status: 'FINISHED', fixtureId: 'f-1' });
     expect(await del.execute(new DeleteMatchCommand('m-1'))).toBe(true);
     expect(standings.recalculate).toHaveBeenCalledWith('st-1');
+    expect(goalNotifications.publishResult).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'm-1', status: 'FINISHED' }),
+      'cancelled',
+    );
   });
 
   it('delete throws NotFound when missing', async () => {

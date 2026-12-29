@@ -6,6 +6,7 @@ import { MatchOrmEntity } from '@infrastructure/persistence/postgres/entities/ma
 import { FixtureOrmEntity } from '@infrastructure/persistence/postgres/entities/fixture.orm-entity';
 import { DeleteMatchCommand } from '../delete-match.command';
 import { StandingsService } from '@application/services/standings.service';
+import { MatchEventNotificationPublisher } from '@application/services/match-event-notification.publisher';
 
 @CommandHandler(DeleteMatchCommand)
 export class DeleteMatchHandler implements ICommandHandler<DeleteMatchCommand> {
@@ -15,6 +16,7 @@ export class DeleteMatchHandler implements ICommandHandler<DeleteMatchCommand> {
     @InjectRepository(FixtureOrmEntity)
     private readonly fixtureRepo: Repository<FixtureOrmEntity>,
     private readonly standingsService: StandingsService,
+    private readonly goalNotifications: MatchEventNotificationPublisher,
   ) {}
 
   async execute(command: DeleteMatchCommand) {
@@ -30,6 +32,9 @@ export class DeleteMatchHandler implements ICommandHandler<DeleteMatchCommand> {
       // A deleted result changes the table; rebuild and notify the same way
       // as any other mutation of a finished match.
       await this.standingsService.recalculate(fixture.stageId);
+    }
+    if (entity.status === 'FINISHED') {
+      await this.goalNotifications.publishResult(entity, 'cancelled').catch(() => undefined);
     }
     return true;
   }
