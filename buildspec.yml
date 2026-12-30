@@ -73,6 +73,7 @@ phases:
       - echo "Building Docker images [$IMAGE_TAG] for linux/arm64 with shared build cache..."
       - docker buildx create --use --name arm_builder || docker buildx use arm_builder
       - |
+        set -e
         # First build compiles everything and populates cache
         # Subsequent builds reuse the cached build layer
         CACHE_FROM="--cache-from type=registry,ref=$ECR_REGISTRY/$ECR_PREFIX/build-cache:latest"

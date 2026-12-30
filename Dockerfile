@@ -22,6 +22,7 @@ COPY apps/news-service/package.json apps/news-service/
 COPY apps/fascast-service/package.json apps/fascast-service/
 COPY libs/shared/package.json libs/shared/
 COPY libs/helpers/package.json libs/helpers/
+COPY patches ./patches
 RUN pnpm install --frozen-lockfile
 
 ###############################################
