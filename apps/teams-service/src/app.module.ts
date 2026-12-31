@@ -17,6 +17,7 @@ import { CommandHandlers } from '@application/commands';
 import { QueryHandlers } from '@application/queries';
 import { IngestionEventListener } from '@application/listeners/ingestion-event.listener';
 import { TeamsScopeResolver } from '@infrastructure/authz/teams-scope.resolver';
+import { AgentsCacheService } from '@infrastructure/cache/agents-cache.service';
 
 @Module({
   imports: [
@@ -41,6 +42,7 @@ import { TeamsScopeResolver } from '@infrastructure/authz/teams-scope.resolver';
     ...QueryHandlers,
     IngestionEventListener,
     TeamsScopeResolver,
+    AgentsCacheService,
   ],
 })
 export class AppModule {}

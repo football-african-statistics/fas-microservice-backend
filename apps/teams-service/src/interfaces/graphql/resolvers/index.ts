@@ -11,9 +11,11 @@ import { SquadCallUpResolver } from './squad-call-up.resolver';
 import { SearchResolver } from './search.resolver';
 import { RefereeEvaluationResolver } from './referee-evaluation.resolver';
 import { AcademyResolver } from './academy.resolver';
+import { AgentResolver } from './agent.resolver';
 
 export const Resolvers = [
   AcademyResolver,
+  AgentResolver,
   TeamResolver,
   PlayerResolver,
   CoachResolver,

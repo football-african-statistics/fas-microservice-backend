@@ -26,9 +26,15 @@ import { GetSquadCallUpByIdHandler } from '@application/queries/squad-call-up/ha
 import { SearchHandler } from '@application/queries/search/handler/search.handler';
 import { GetAcademiesHandler } from '@application/queries/academy/handler/get-academies.handler';
 import { GetAcademyByIdHandler } from '@application/queries/academy/handler/get-academy-by-id.handler';
+import { GetAgentsHandler } from '@application/queries/agent/handler/get-agents.handler';
+import { GetAgentByIdHandler } from '@application/queries/agent/handler/get-agent-by-id.handler';
+import { GetAgentContactsHandler } from '@application/queries/agent/handler/get-agent-contacts.handler';
 
 export const QueryHandlers = [
   GetAcademiesHandler,
+  GetAgentsHandler,
+  GetAgentByIdHandler,
+  GetAgentContactsHandler,
   GetAcademyByIdHandler,
   GetTeamsHandler,
   GetTeamByIdHandler,

@@ -129,6 +129,7 @@ export const ROLE_PERMISSIONS: Record<string, string[]> = {
     'academies:read',
     'academies:contact',
     'agents:read',
+    'agents:contact',
     'transfers:read',
     'competitions:read',
     'competitions:international',

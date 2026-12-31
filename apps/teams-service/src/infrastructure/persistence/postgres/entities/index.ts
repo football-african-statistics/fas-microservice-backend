@@ -14,9 +14,11 @@ import { RefereeEvaluationOrmEntity } from './referee-evaluation.orm-entity';
 import { SquadCallUpOrmEntity } from './squad-call-up.orm-entity';
 import { SquadCallUpPlayerOrmEntity } from './squad-call-up-player.orm-entity';
 import { AcademyOrmEntity } from './academy.orm-entity';
+import { AgentOrmEntity } from './agent.orm-entity';
 
 export const Entities = [
   AcademyOrmEntity,
+  AgentOrmEntity,
   TeamOrmEntity,
   PlayerOrmEntity,
   PlayerInternationalCapOrmEntity,
@@ -36,6 +38,7 @@ export const Entities = [
 
 export {
   AcademyOrmEntity,
+  AgentOrmEntity,
   TeamOrmEntity,
   PlayerOrmEntity,
   PlayerInternationalCapOrmEntity,
